@@ -34,4 +34,4 @@ EF Core on SQL Server (planned host: Azure SQL). Implements Core's repository in
 - Docker must be running. The first run downloads the SQL Server image.
 - Derive test classes from `DatabaseTests` and pass it the `SqlServerFixture`. All classes share one container, and each test gets its own database.
 - Read data back through a new `NewUnitOfWork()`, so it comes from the database and not from the change tracker.
-- Keep the image in `SqlServerFixture` the same as in `docker-compose.yml`.
+- Keep the image in `SqlServerFixture` and the Web API tests' `ApiFixture` the same as in `docker-compose.yml`.

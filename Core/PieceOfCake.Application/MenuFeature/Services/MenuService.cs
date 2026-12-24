@@ -41,7 +41,10 @@ public class MenuService : BaseService<IMenuRepository, Menu>, IMenuService
 
     public async Task<Result<MenuGetDto>> CreateAsync(MenuCreateDto createDto, CancellationToken cancellationToken)
     {
-        var mealTypes = await GetRelatedMealOfTheDayTypes(createDto.MealOfTheDayTypes, cancellationToken);
+        var mealTypesResult = await GetRelatedMealOfTheDayTypes(createDto.MealOfTheDayTypes, cancellationToken);
+        if (mealTypesResult.IsFailure)
+            return mealTypesResult.ConvertFailure<MenuGetDto>();
+        var mealTypes = mealTypesResult.Value;
         return await Menu.Create(
             startDate: createDto.StartDate,
             endDate: createDto.EndDate,
@@ -64,7 +67,10 @@ public class MenuService : BaseService<IMenuRepository, Menu>, IMenuService
         if (menuResult.IsFailure)
             return menuResult.ConvertFailure<MenuGetDto>();
         var menu = menuResult.Value;
-        var mealTypes = await GetRelatedMealOfTheDayTypes(updateDto.MealOfTheDayTypes, cancellationToken);
+        var mealTypesResult = await GetRelatedMealOfTheDayTypes(updateDto.MealOfTheDayTypes, cancellationToken);
+        if (mealTypesResult.IsFailure)
+            return mealTypesResult.ConvertFailure<MenuGetDto>();
+        var mealTypes = mealTypesResult.Value;
 
         return await menu.Update(
             startDate: updateDto.StartDate, 
@@ -109,10 +115,17 @@ public class MenuService : BaseService<IMenuRepository, Menu>, IMenuService
         return menu.MapToGetDto(menu.MealOfTheDayTypes, menu.Dishes);
     }
 
-    private Task<IReadOnlyCollection<MealOfTheDayType>> GetRelatedMealOfTheDayTypes(IEnumerable<Guid> mealOfTheDayTypeDtos, CancellationToken cancellationToken)
+    private async Task<Result<IReadOnlyCollection<MealOfTheDayType>>> GetRelatedMealOfTheDayTypes(IEnumerable<Guid> ids, CancellationToken cancellationToken)
     {
-        return UnitOfWork.MealOfTheDayTypeRepository
-            .GetAsync(new ByIdsSpecification<MealOfTheDayType>(mealOfTheDayTypeDtos), cancellationToken);
+        var mealTypes = await UnitOfWork.MealOfTheDayTypeRepository
+            .GetAsync(new ByIdsSpecification<MealOfTheDayType>(ids), cancellationToken);
+
+        var unknownIds = ids.Except(mealTypes.Select(x => x.Id)).ToList();
+        if (unknownIds.Count > 0)
+            return Result.Failure<IReadOnlyCollection<MealOfTheDayType>>(
+                I18N.GenereteSentence(x => x.UserErrors.IdNotFound, x => string.Join("; ", unknownIds)));
+
+        return Result.Success(mealTypes);
     }
 
     private async Task<(

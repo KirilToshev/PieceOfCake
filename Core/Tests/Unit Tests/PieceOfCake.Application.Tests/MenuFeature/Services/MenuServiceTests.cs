@@ -138,6 +138,38 @@ public class MenuServiceTests : TestsBase
     }
 
     [Fact]
+    public async Task Create_And_Update_Should_Return_Error_If_Meal_Type_Is_Not_Found()
+    {
+        //Arrange
+        var unknownId = Guid.NewGuid();
+        var updateDto = new MenuUpdateDto
+        {
+            Id = _menuFake.Id,
+            StartDate = DateTime.Now,
+            EndDate = DateTime.Now.AddDays(1),
+            NumberOfPeople = 1,
+            MealOfTheDayTypes = [_mealOfTheDayTypeFakes.Breakfast.Id, unknownId]
+        };
+        _menuRepoMock.GetByIdAsync(Arg.Is(_menuFake.Id), Arg.Any<CancellationToken>())
+            .Returns(_menuFake);
+        _mealOfTheDayTypeRepoMock.GetAsync(Arg.Any<Specification<MealOfTheDayType>>(), Arg.Any<CancellationToken>())
+            .Returns(new MealOfTheDayType[] { _mealOfTheDayTypeFakes.Breakfast });
+
+        //Act
+        var sut = new MenuService(Resources, _uowMock);
+        var created = await sut.CreateAsync(updateDto, CancellationToken.None);
+        var updated = await sut.UpdateAsync(updateDto, CancellationToken.None);
+
+        //Assert
+        Assert.All([created, updated], result =>
+        {
+            Assert.True(result.IsFailure);
+            Assert.Equal($"Element with Id={unknownId} does not exists.", result.Error);
+        });
+        await _uowMock.DidNotReceiveWithAnyArgs().SaveAsync(default);
+    }
+
+    [Fact]
     public async Task Create_Should_Succseed_If_Data_Is_Valid()
     {
         //Arrange

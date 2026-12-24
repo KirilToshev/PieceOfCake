@@ -14,7 +14,7 @@ If a dish makes more servings than one meal needs, the leftovers are planned int
 
 ## Project status
 
-PieceOfCake is in early development and isn't ready to use yet. The planning logic is in place, and the database and web API come next.
+PieceOfCake is in early development and isn't ready to use yet. The planning logic, database and web API are in place. Hosting, user accounts and dish approval come next.
 
 Ideas for later include shopping lists and menus for different diets, such as vegetarian, high-protein and low-carb. See [TODO.md](TODO.md) for the full list.
 

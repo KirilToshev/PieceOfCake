@@ -1,6 +1,46 @@
-@PieceOfCake.WebApi_HostAddress = http://localhost:5283
+@host = http://localhost:5283
+# Copy ids from the responses of the lists below.
+@id = 00000000-0000-0000-0000-000000000000
+@mealTypeId = 00000000-0000-0000-0000-000000000000
 
-GET {{PieceOfCake.WebApi_HostAddress}}/weatherforecast/
-Accept: application/json
+### The other lists: measure-units, meal-of-the-day-types, dishes and menus
+GET {{host}}/api/products
 
 ###
+POST {{host}}/api/products
+Content-Type: application/json
+
+{ "name": "Potatoes" }
+
+### Error in Bulgarian
+POST {{host}}/api/products
+Content-Type: application/json
+Accept-Language: bg-BG
+
+{ "name": "" }
+
+###
+PUT {{host}}/api/products/{{id}}
+Content-Type: application/json
+
+{ "id": "{{id}}", "name": "Sweet potatoes" }
+
+###
+DELETE {{host}}/api/products/{{id}}
+
+###
+GET {{host}}/api/meal-of-the-day-types
+
+###
+POST {{host}}/api/menus
+Content-Type: application/json
+
+{
+  "startDate": "2026-01-01",
+  "endDate": "2026-01-07",
+  "numberOfPeople": 2,
+  "mealOfTheDayTypes": [ "{{mealTypeId}}" ]
+}
+
+### Fill the calendar of the menu
+POST {{host}}/api/menus/{{id}}/calendar

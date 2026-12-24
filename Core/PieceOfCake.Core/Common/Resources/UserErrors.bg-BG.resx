@@ -118,7 +118,7 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="DescriptionExceedsMaxLength" xml:space="preserve">
-    <value>Описанието на {0} трябва да бъде не по-малко от {1} символа.</value>
+    <value>Описанието на {0} не трябва да надвишава {1} символа.</value>
   </data>
   <data name="DescriptionIsMandatory" xml:space="preserve">
     <value>Описанието на {0} е задължително.</value>
@@ -131,6 +131,9 @@
   </data>
   <data name="EndDateIsMandatory" xml:space="preserve">
     <value>Крайна дата е задължителна.</value>
+  </data>
+  <data name="IdMismatch" xml:space="preserve">
+    <value>Идентификационният номер в адреса е различен от този в заявката.</value>
   </data>
   <data name="IdNotFound" xml:space="preserve">
     <value>Елемент с идентификационен номер={0} не съществува.</value>
@@ -146,6 +149,12 @@
   </data>
   <data name="MealOfTheDayTypeAlreadyExists" xml:space="preserve">
     <value>Типовете на хранене от деня трябва да бъдат уникални.</value>
+  </data>
+  <data name="MenuExceedsMaxDays" xml:space="preserve">
+    <value>Менюто не може да бъде за повече от {0} дни.</value>
+  </data>
+  <data name="MenuExceedsMaxPeople" xml:space="preserve">
+    <value>Менюто не може да бъде за повече от {0} души.</value>
   </data>
   <data name="MenuMustHaveAtleastOnePerson" xml:space="preserve">
     <value>Менюто трябва да е съставено за един или повече човека.</value>
@@ -163,7 +172,7 @@
     <value>Името на {0} не трябва да надвишава {1} символа.</value>
   </data>
   <data name="NameIsMandatory" xml:space="preserve">
-    <value>{0} трябва има да име.</value>
+    <value>{0} трябва да има име.</value>
   </data>
   <data name="NotEnoughDishesOfMenuType" xml:space="preserve">
     <value>Не съществуват достатъчен брой ястия от тип {0} за създаването на вашето меню.</value>

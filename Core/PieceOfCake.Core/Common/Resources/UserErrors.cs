@@ -21,6 +21,8 @@ public class UserErrors : IUserErrors
 
     public string IdNotFound => GetString(nameof(IdNotFound));
 
+    public string IdMismatch => GetString(nameof(IdMismatch));
+
     public string NameBelowMinLength => GetString(nameof(NameBelowMinLength));
 
     public string QuantityMustBeGraterThanZero => GetString(nameof(QuantityMustBeGraterThanZero));
@@ -50,6 +52,10 @@ public class UserErrors : IUserErrors
     public string DishMustHaveIngredients => GetString(nameof(DishMustHaveIngredients));
 
     public string MenuMustHaveAtleastOnePerson => GetString(nameof(MenuMustHaveAtleastOnePerson));
+
+    public string MenuExceedsMaxDays => GetString(nameof(MenuExceedsMaxDays));
+
+    public string MenuExceedsMaxPeople => GetString(nameof(MenuExceedsMaxPeople));
 
     public string DishMustHaveMenuOfTheDayType => GetString(nameof(DishMustHaveMenuOfTheDayType));
 

@@ -7,8 +7,6 @@ using PieceOfCake.Application.MenuFeature.Dtos;
 using PieceOfCake.Application.MenuFeature.Services;
 using PieceOfCake.Core.DishFeature.Specifications;
 using PieceOfCake.Core.IngredientFeature.Entities;
-using MealTypeCreateDto = PieceOfCake.Application.DishFeature.Dtos.MealOfTheDayTypeCreateDto;
-using MeasureUnitCreateDto = PieceOfCake.Application.IngredientFeature.Dtos.MealOfTheDayTypeCreateDto;
 
 namespace PieceOfCake.DAL.Tests;
 
@@ -34,7 +32,7 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
     private async Task<Guid> AddMealType (string name)
     {
         using var service = new MealOfTheDayTypeService(Resources, NewUnitOfWork());
-        return (await service.CreateAsync(new MealTypeCreateDto { Name = name }, None)).Value.Id;
+        return (await service.CreateAsync(new MealOfTheDayTypeCreateDto { Name = name }, None)).Value.Id;
     }
 
     private async Task<Guid> AddDish (string name, Guid productId, Guid measureUnitId, params Guid[] mealTypeIds)

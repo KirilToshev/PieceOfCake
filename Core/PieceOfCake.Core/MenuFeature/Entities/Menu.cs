@@ -14,6 +14,9 @@ namespace PieceOfCake.Core.MenuFeature.Entities;
 
 public class Menu : GuidEntity
 {
+    public const int MaxDays = 31;
+    public const ushort MaxPeople = 20;
+
     private List<Dish> _dishes = [];
 
     protected Menu ()
@@ -65,6 +68,9 @@ public class Menu : GuidEntity
         if (duration.IsFailure)
             return duration.ConvertFailure<Menu>();
 
+        if (duration.Value.DaysDifference > MaxDays)
+            return Result.Failure<Menu>(resources.GenereteSentence(x => x.UserErrors.MenuExceedsMaxDays, x => MaxDays.ToString()));
+
         if (!mealOfTheDayTypes.Any())
             return Result.Failure<Menu>(resources.GenereteSentence(x => x.UserErrors.MenuMustHaveAtLeastOneServing));
 
@@ -73,6 +79,9 @@ public class Menu : GuidEntity
 
         if (numberOfPeople < 1)
             return Result.Failure<Menu>(resources.GenereteSentence(x => x.UserErrors.MenuMustHaveAtleastOnePerson));
+
+        if (numberOfPeople > MaxPeople)
+            return Result.Failure<Menu>(resources.GenereteSentence(x => x.UserErrors.MenuExceedsMaxPeople, x => MaxPeople.ToString()));
 
         return Result.Success(new Menu(duration.Value, numberOfPeople, mealOfTheDayTypes));
     }

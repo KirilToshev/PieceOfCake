@@ -1,3 +1,6 @@
+using PieceOfCake.Application.DishFeature.Services;
+using PieceOfCake.Application.IngredientFeature.Services;
+using PieceOfCake.Application.MenuFeature.Services;
 using PieceOfCake.Core.Common.Resources;
 using PieceOfCake.DAL;
 
@@ -12,7 +15,17 @@ builder.Services.AddLocalization();
 builder.Services.AddSingleton<IResources, Resources>();
 builder.Services.AddDataAccess(sqlConnectionString);
 
-builder.Services.AddControllers();
+builder.Services.AddScoped<IProductService, ProductService>();
+builder.Services.AddScoped<IMeasureUnitService, MeasureUnitService>();
+builder.Services.AddScoped<IMealOfTheDayTypeService, MealOfTheDayTypeService>();
+builder.Services.AddScoped<IDishService, DishService>();
+builder.Services.AddScoped<IMenuService, MenuService>();
+
+builder.Services
+    // Empty texts are left to the entities, whose messages are translated.
+    .AddControllers(options => options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true)
+    .AddJsonOptions(options => options.JsonSerializerOptions.RespectNullableAnnotations = true);
+builder.Services.AddProblemDetails();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
@@ -23,8 +36,19 @@ if(app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
+else
+{
+    app.UseExceptionHandler();
+}
 
 app.UseHttpsRedirection();
+
+// Picks the language of the error messages from the Accept-Language header.
+string[] cultures = ["en-US", "bg-BG"];
+app.UseRequestLocalization(options => options
+    .SetDefaultCulture(cultures[0])
+    .AddSupportedCultures(cultures)
+    .AddSupportedUICultures(cultures));
 
 app.UseAuthorization();
 

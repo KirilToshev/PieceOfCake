@@ -1,6 +1,6 @@
 ﻿namespace PieceOfCake.Application.IngredientFeature.Dtos;
 
-public record MealOfTheDayTypeCreateDto
+public record MeasureUnitCreateDto
 {
     public required string Name { get; init; }
 }

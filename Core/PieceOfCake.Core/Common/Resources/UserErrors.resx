@@ -132,6 +132,9 @@
   <data name="EndDateIsMandatory" xml:space="preserve">
     <value>End Date is mandatory.</value>
   </data>
+  <data name="IdMismatch" xml:space="preserve">
+    <value>The Id in the address is different from the Id in the request.</value>
+  </data>
   <data name="IdNotFound" xml:space="preserve">
     <value>Element with Id={0} does not exists.</value>
   </data>
@@ -146,6 +149,12 @@
   </data>
   <data name="MealOfTheDayTypeAlreadyExists" xml:space="preserve">
     <value>Meals of the day must be unique.</value>
+  </data>
+  <data name="MenuExceedsMaxDays" xml:space="preserve">
+    <value>A menu can't be longer than {0} days.</value>
+  </data>
+  <data name="MenuExceedsMaxPeople" xml:space="preserve">
+    <value>A menu can't be for more than {0} people.</value>
   </data>
   <data name="MenuMustHaveAtleastOnePerson" xml:space="preserve">
     <value>Menu should have one or more people.</value>

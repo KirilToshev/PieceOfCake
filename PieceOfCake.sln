@@ -35,6 +35,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PieceOfCake.DAL.Tests", "In
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PieceOfCake.DbMigrator", "Infrastructure\PieceOfCake.DbMigrator\PieceOfCake.DbMigrator.csproj", "{55EEA189-99A3-4F4A-A096-8B80D25E589C}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Tests", "Tests", "{8A85CFF6-9342-F01B-8877-20D73EAB139F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PieceOfCake.WebApi.Tests", "Presentation\Tests\PieceOfCake.WebApi.Tests\PieceOfCake.WebApi.Tests.csproj", "{8BEB8FBA-39FD-4C40-83D4-065B63AF7626}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -81,6 +85,10 @@ Global
 		{55EEA189-99A3-4F4A-A096-8B80D25E589C}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{55EEA189-99A3-4F4A-A096-8B80D25E589C}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{55EEA189-99A3-4F4A-A096-8B80D25E589C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8BEB8FBA-39FD-4C40-83D4-065B63AF7626}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8BEB8FBA-39FD-4C40-83D4-065B63AF7626}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8BEB8FBA-39FD-4C40-83D4-065B63AF7626}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8BEB8FBA-39FD-4C40-83D4-065B63AF7626}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -98,6 +106,8 @@ Global
 		{A60ECF3A-D73A-E315-1127-27E64F6DA120} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
 		{617A983C-B758-4998-91F6-19031F6F0A62} = {A60ECF3A-D73A-E315-1127-27E64F6DA120}
 		{55EEA189-99A3-4F4A-A096-8B80D25E589C} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
+		{8A85CFF6-9342-F01B-8877-20D73EAB139F} = {52D621D0-FBBC-4EA2-B67B-685CBE63DFE9}
+		{8BEB8FBA-39FD-4C40-83D4-065B63AF7626} = {8A85CFF6-9342-F01B-8877-20D73EAB139F}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {6FFE177B-1A5E-4368-A27E-C3AC5876E697}

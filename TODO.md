@@ -1,34 +1,58 @@
 # TODO
 
-## Next: one complete flow
+Work through the first three sections in order.
 
-- [x] Reference Core from DAL, then add EF Core mappings to `PocDbContext`
-- [x] Implement the repositories and `IUnitOfWork`
-- [x] Add the first migration, starting data, and run the DAL tests through the migration
-- [x] Apply migrations with a separate project, `PieceOfCake.DbMigrator`, which runs before the Web API in Docker Compose
-- [ ] Run `PieceOfCake.DbMigrator` as a deployment step on Azure, with its own database login
-- [ ] Register the application services in `Program.cs` (localization and data access are done)
-- [ ] Add controllers for products, measure units, meal types, dishes and menus
-- [ ] Remove the `WeatherForecast` template code
+**Decided:** PieceOfCake is a shared library with user accounts, not an app for one household. So dishes keep their approval step.
 
-## Known issues
+## 1. Host on Azure and try it out
 
-- [ ] `Menu.GenerateCalendar` ignores dish state, so unapproved dishes can end up in menus
-- [x] `DishesQueues.Create` throws when there are no matching dishes, instead of returning a failure
-- [x] `DishService.UpdateAsync` does not await `SaveAsync`
-- [x] `MenuService.GenerateDishesListAsync` returns the `Menu` entity instead of a DTO
-- [x] `HasUniqueValuesOnly` returns true when there are duplicates; callers rely on this, so rename it
-- [x] Tests fail at random: `DishFakes.Create` and one test in `DishServiceTests` use a random byte as serving size, and 255 is invalid
-- [x] Renaming a product, measure unit or meal type to the same name, or only changing its case, fails because the entity finds itself as the duplicate
+The plan, commands and open choices are in [docs/azure.md](docs/azure.md).
+
+- [ ] Commit the controllers work, if that isn't done yet
+- [ ] Install the Azure CLI and sign in with `az login`
+- [ ] Agree on the choices in the plan: registry, region, and how the apps log in to the database
+- [ ] Create the resource group, a budget alert and the free Azure SQL database
+- [ ] Build and push the two images
+- [ ] Run `PieceOfCake.DbMigrator` as a one-off job, with its own database login
+- [ ] Run the Web API, open only to our own IP address because it has no login yet
+- [ ] Try a few requests from `PieceOfCake.WebApi.http`: list dishes, create a menu, fill its calendar, delete it
+
+## 2. Authentication and authorization with claims
+
+Agree on these first:
+
+- [ ] Where accounts live: ASP.NET Core Identity in our own database, or an external provider such as Microsoft Entra External ID
+- [ ] Which claims exist and who gets them, e.g. `dishes.approve`, and how the first administrator is created
+- [ ] Who may change products, measure units and meal types, since everyone shares them
+- [ ] Whether menus are private to their user (suggested: yes)
+
+Then:
+
+- [ ] Require a signed-in user for every endpoint by default
+- [ ] Add a policy per claim, and use the policies in the controllers
+- [ ] Store the owner of a dish and of a menu (new migration). The seeded dishes have no owner
+- [ ] Only let owners change their dishes and menus
+- [ ] Test each endpoint without a login, without the claim, and with it
+- [ ] Remove the IP restriction on Azure
+
+## 3. Dish approval
+
+- [ ] Endpoints to submit, approve and reject a dish, with a rejection reason. `Dish` already has the transitions (`SubmitForApproval`, `Appove`, `Reject`), but the API can't reach them, so new dishes stay in Draft
+- [ ] Only approved (Active) dishes in menus: `Menu.GenerateCalendar` ignores the state now
+- [ ] Decide what others see of dishes that aren't approved, and what happens to menus when a dish in them is edited, which returns it to Draft
 
 ## Later
 
-- [ ] Expose dish approval (submit, approve, reject) through a service, with a rejection reason
 - [ ] Menu summary and shopping list
 - [ ] Diet-based menus: high-protein, vegetarian, low-carb
-- [x] Specification pattern for repository queries
-- [ ] User accounts, and meals linked to people
+- [ ] Link the people in a menu to user accounts, instead of only a number
+- [ ] Build, test and deploy automatically (GitHub Actions)
+- [ ] Cache the lookups in `DishService`
 
-## Open questions
+## Done
 
-- [ ] Is this for a single household or a shared community library? This decides whether approval is needed.
+- [x] EF Core mappings, repositories and `IUnitOfWork`, with the Specification pattern
+- [x] DAL tests against SQL Server in Docker
+- [x] First migration, starting data, and `PieceOfCake.DbMigrator` to apply them
+- [x] Application services, and controllers for all features, with tests over HTTP
+- [x] Menus are limited to 31 days and 20 people, and refuse unknown meal types

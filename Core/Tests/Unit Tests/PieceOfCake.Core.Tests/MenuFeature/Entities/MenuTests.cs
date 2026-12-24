@@ -1,5 +1,4 @@
-﻿using AutoFixture;
-using NSubstitute;
+﻿using NSubstitute;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Specifications;
 using PieceOfCake.Core.DishFeature.Entities;
@@ -27,7 +26,7 @@ public class MenuTests : TestsBase
     {
         var startDate = DateTime.Now;
         var endDate = DateTime.Now.AddDays(-1);
-        var numberOfPeople = Fixture.Create<ushort>();
+        ushort numberOfPeople = 2;
         var mealTypes = new MealOfTheDayType[]
         {
             _mealOfTheDayTypeFakes.Breakfast
@@ -45,7 +44,7 @@ public class MenuTests : TestsBase
     {
         var startDate = DateTime.Now;
         var endDate = DateTime.Now.AddDays(1);
-        var numberOfPeople = Fixture.Create<ushort>();
+        ushort numberOfPeople = 2;
         var mealTypes = new MealOfTheDayType[] { };
 
         var result = Menu.Create(startDate, endDate, numberOfPeople, mealTypes, Resources);
@@ -60,7 +59,7 @@ public class MenuTests : TestsBase
     {
         var startDate = DateTime.Now;
         var endDate = DateTime.Now.AddDays(1);
-        var numberOfPeople = Fixture.Create<ushort>();
+        ushort numberOfPeople = 2;
         var mealTypes = new MealOfTheDayType[]
         {
             _mealOfTheDayTypeFakes.Breakfast,
@@ -88,6 +87,24 @@ public class MenuTests : TestsBase
 
         Assert.True(result.IsFailure);
         Assert.Equal($"Menu should have one or more people.", result.Error);
+    }
+
+    [Theory]
+    [InlineData(31, 20, null)]
+    [InlineData(32, 20, "A menu can't be longer than 31 days.")]
+    [InlineData(31, 21, "A menu can't be for more than 20 people.")]
+    public void Create_And_Update_Should_Limit_Days_And_People (int days, ushort numberOfPeople, string? expectedError)
+    {
+        var startDate = new DateTime(2026, 1, 1);
+        var endDate = startDate.AddDays(days - 1);
+        var mealTypes = new[] { _mealOfTheDayTypeFakes.Breakfast };
+        var menu = Menu.Create(startDate, startDate, 1, mealTypes, Resources).Value;
+
+        var created = Menu.Create(startDate, endDate, numberOfPeople, mealTypes, Resources);
+        var updated = menu.Update(startDate, endDate, numberOfPeople, mealTypes, Resources);
+
+        Assert.All([created, updated], result => Assert.Equal(expectedError, result.IsFailure ? result.Error : null));
+        Assert.Equal(expectedError == null ? numberOfPeople : 1, menu.NumberOfPeople);
     }
 
     [Fact]
@@ -122,7 +139,7 @@ public class MenuTests : TestsBase
     {
         var startDate = DateTime.Now;
         var endDate = DateTime.Now.AddDays(1);
-        var numberOfPeople = Fixture.Create<ushort>();
+        ushort numberOfPeople = 2;
         var mealTypes = new MealOfTheDayType[]
         {
             _mealOfTheDayTypeFakes.Breakfast
@@ -141,7 +158,7 @@ public class MenuTests : TestsBase
     {
         var startDate = DateTime.Now;
         var endDate = DateTime.Now.AddDays(1);
-        var numberOfPeople = Fixture.Create<ushort>();
+        ushort numberOfPeople = 2;
         var mealTypes = new MealOfTheDayType[]
         {
             _mealOfTheDayTypeFakes.Breakfast
@@ -160,7 +177,7 @@ public class MenuTests : TestsBase
     {
         var startDate = DateTime.Now;
         var endDate = DateTime.Now.AddDays(1);
-        var numberOfPeople = Fixture.Create<ushort>();
+        ushort numberOfPeople = 2;
         var mealTypes = new MealOfTheDayType[]
         {
             _mealOfTheDayTypeFakes.Breakfast
@@ -188,7 +205,7 @@ public class MenuTests : TestsBase
     {
         var startDate = DateTime.Now;
         var endDate = DateTime.Now.AddDays(1);
-        var numberOfPeople = Fixture.Create<ushort>();
+        ushort numberOfPeople = 2;
         var mealTypes = new MealOfTheDayType[]
         {
             _mealOfTheDayTypeFakes.Breakfast
@@ -207,7 +224,7 @@ public class MenuTests : TestsBase
     {
         var startDate = DateTime.Now;
         var endDate = DateTime.Now.AddDays(1);
-        var numberOfPeople = Fixture.Create<ushort>();
+        ushort numberOfPeople = 2;
         var mealTypes = new MealOfTheDayType[]
         {
             _mealOfTheDayTypeFakes.Breakfast
@@ -217,7 +234,7 @@ public class MenuTests : TestsBase
         var expectedDaysDifference = 3;
         var expectedStartDate = startDate.AddDays(1);
         var expectedEndDate = expectedStartDate.AddDays(2);
-        var expectedNumberOfPeople = Fixture.Create<ushort>();
+        ushort expectedNumberOfPeople = 3;
         var expectedMealTypes = new MealOfTheDayType[]
         {
             _mealOfTheDayTypeFakes.Dinner,
@@ -245,7 +262,7 @@ public class MenuTests : TestsBase
     {
         var startDate = DateTime.Now;
         var endDate = DateTime.Now.AddDays(1);
-        var numberOfPeople = Fixture.Create<ushort>();
+        ushort numberOfPeople = 2;
         var mealTypes = new MealOfTheDayType[]
         {
             _mealOfTheDayTypeFakes.Breakfast
