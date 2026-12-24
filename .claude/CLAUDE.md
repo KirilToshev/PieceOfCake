@@ -15,10 +15,13 @@ Next steps and known issues are in `TODO.md` (repo root). Check it when picking 
 
 Dependencies point inwards, towards Core.
 
-- `PieceOfCake.Core`: entities, value objects, business rules, repository interfaces. No EF Core or ASP.NET.
-- `PieceOfCake.Application`: use-case services, DTOs, mapping. Depends only on Core.
-- `PieceOfCake.DAL`: EF Core (SQL Server), implements Core's repository interfaces and `IUnitOfWork`.
-- `PieceOfCake.WebApi`: thin controllers and dependency injection setup. No business logic.
+- `Core/PieceOfCake.Core`: entities, value objects, business rules, repository interfaces. No EF Core or ASP.NET.
+- `Core/PieceOfCake.Application`: use-case services, DTOs, mapping. Depends only on Core.
+- `Infrastructure/PieceOfCake.DAL`: EF Core (SQL Server), implements Core's repository interfaces and `IUnitOfWork`.
+- `Presentation/PieceOfCake.WebApi`: thin controllers and dependency injection setup. No business logic.
+- `Core/Tests/Unit Tests`: `PieceOfCake.Core.Tests`, `PieceOfCake.Application.Tests` and the shared `PieceOfCake.Tests.Common`.
+
+Folders on disk mirror the solution folders in `PieceOfCake.sln`. Keep them in step.
 
 Code is grouped by feature within Core and Application (`DishFeature`, `IngredientFeature`, `MenuFeature`).
 

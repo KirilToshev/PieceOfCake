@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>3e2437e6-0e39-420a-9fa1-ac081008ae12</UserSecretsId>
     <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
-    <DockerComposeProjectPath>..\docker-compose.dcproj</DockerComposeProjectPath>
+    <DockerComposeProjectPath>..\..\docker-compose.dcproj</DockerComposeProjectPath>
   </PropertyGroup>
 
   <ItemGroup>
@@ -16,8 +16,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\PieceOfCake.Application\PieceOfCake.Application.csproj" />
-    <ProjectReference Include="..\PieceOfCake.DAL\PieceOfCake.DAL.csproj" />
+    <ProjectReference Include="..\..\Core\PieceOfCake.Application\PieceOfCake.Application.csproj" />
+    <ProjectReference Include="..\..\Infrastructure\PieceOfCake.DAL\PieceOfCake.DAL.csproj" />
   </ItemGroup>
 
 </Project>

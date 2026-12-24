@@ -3,7 +3,7 @@ services:
     image: ${DOCKER_REGISTRY-}pieceofcakewebapi
     build:
       context: .
-      dockerfile: PieceOfCake.WebApi/Dockerfile
+      dockerfile: Presentation/PieceOfCake.WebApi/Dockerfile
     ports:
        - 8080:8080
        - 8081:8081

@@ -12,13 +12,13 @@ EXPOSE 8081
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
-COPY ["PieceOfCake.WebApi/PieceOfCake.WebApi.csproj", "PieceOfCake.WebApi/"]
-COPY ["PieceOfCake.Application/PieceOfCake.Application.csproj", "PieceOfCake.Application/"]
-COPY ["PieceOfCake.Core/PieceOfCake.Core.csproj", "PieceOfCake.Core/"]
-COPY ["PieceOfCake.DAL/PieceOfCake.DAL.csproj", "PieceOfCake.DAL/"]
-RUN dotnet restore "./PieceOfCake.WebApi/PieceOfCake.WebApi.csproj"
+COPY ["Presentation/PieceOfCake.WebApi/PieceOfCake.WebApi.csproj", "Presentation/PieceOfCake.WebApi/"]
+COPY ["Core/PieceOfCake.Application/PieceOfCake.Application.csproj", "Core/PieceOfCake.Application/"]
+COPY ["Core/PieceOfCake.Core/PieceOfCake.Core.csproj", "Core/PieceOfCake.Core/"]
+COPY ["Infrastructure/PieceOfCake.DAL/PieceOfCake.DAL.csproj", "Infrastructure/PieceOfCake.DAL/"]
+RUN dotnet restore "./Presentation/PieceOfCake.WebApi/PieceOfCake.WebApi.csproj"
 COPY . .
-WORKDIR "/src/PieceOfCake.WebApi"
+WORKDIR "/src/Presentation/PieceOfCake.WebApi"
 RUN dotnet build "./PieceOfCake.WebApi.csproj" -c $BUILD_CONFIGURATION -o /app/build
 
 # This stage is used to publish the service project to be copied to the final stage
