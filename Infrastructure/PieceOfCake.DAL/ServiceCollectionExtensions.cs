@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PieceOfCake.Core.Common.Persistence;
+using PieceOfCake.Core.Common.Resources;
 
 namespace PieceOfCake.DAL;
 
@@ -8,12 +9,22 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddDataAccess (this IServiceCollection services, string connectionString)
     {
-        services.AddDbContext<PocDbContext>(options =>
-            options.UseSqlServer(connectionString, sqlServer => sqlServer
-                // Azure SQL can refuse connections for a moment while a paused database resumes.
-                .EnableRetryOnFailure()
-                // Dishes and menus load several collections, which would multiply the rows of a single query.
-                .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
+        services.AddDbContext<PocDbContext>((provider, options) =>
+        {
+            var resources = provider.GetRequiredService<IResources>();
+
+            options
+                .UseSqlServer(connectionString, sqlServer => sqlServer
+                    // Azure SQL can refuse connections for a moment while a paused database resumes.
+                    .EnableRetryOnFailure()
+                    // Dishes and menus load several collections, which would multiply the rows of a single query.
+                    .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery))
+                .UseAsyncSeeding((context, _, cancellationToken) =>
+                    DatabaseSeeder.SeedAsync(context, resources, cancellationToken))
+                // The EF Core tools and migration bundles only call the synchronous version.
+                .UseSeeding((context, _) =>
+                    DatabaseSeeder.SeedAsync(context, resources, CancellationToken.None).GetAwaiter().GetResult());
+        });
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         return services;

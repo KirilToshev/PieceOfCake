@@ -1,4 +1,5 @@
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Resources;
@@ -38,10 +39,13 @@ public abstract class DatabaseTests : IAsyncLifetime
     protected IUnitOfWork NewUnitOfWork () =>
         _services.CreateScope().ServiceProvider.GetRequiredService<IUnitOfWork>();
 
+    protected PocDbContext NewContext () =>
+        _services.CreateScope().ServiceProvider.GetRequiredService<PocDbContext>();
+
     public async Task InitializeAsync ()
     {
         await using var scope = _services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<PocDbContext>().Database.EnsureCreatedAsync();
+        await scope.ServiceProvider.GetRequiredService<PocDbContext>().Database.MigrateAsync();
     }
 
     public async Task DisposeAsync () => await _services.DisposeAsync();

@@ -126,9 +126,9 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
     public async Task Dish_Should_Be_Read_Back_With_Related_Data ()
     {
         var product = await AddProduct("Carrot");
-        var unit = await AddMeasureUnit("kg");
-        var lunch = await AddMealType("Lunch");
-        var dinner = await AddMealType("Dinner");
+        var unit = await AddMeasureUnit("bunch");
+        var lunch = await AddMealType("Brunch");
+        var dinner = await AddMealType("Supper");
         var id = await AddDish("Soup", product, unit, lunch, dinner);
 
         using var service = new DishService(Resources, NewUnitOfWork());
@@ -137,11 +137,11 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
         Assert.Equal("Soup", dish.Name);
         Assert.Equal(2, dish.ServingSize);
         Assert.Equal("Draft", dish.DishState);
-        Assert.Equal(["Dinner", "Lunch"], dish.MealOfTheDayTypes.Select(x => x.Name).Order());
+        Assert.Equal(["Brunch", "Supper"], dish.MealOfTheDayTypes.Select(x => x.Name).Order());
         var ingredient = Assert.Single(dish.Ingredients);
         Assert.Equal(1.5f, ingredient.Quantity);
         Assert.Equal("Carrot", ingredient.Product.Name);
-        Assert.Equal("kg", ingredient.MeasureUnit.Name);
+        Assert.Equal("bunch", ingredient.MeasureUnit.Name);
     }
 
     [Fact]
@@ -149,9 +149,9 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
     {
         var carrot = await AddProduct("Carrot");
         var pepper = await AddProduct("Pepper");
-        var unit = await AddMeasureUnit("kg");
-        var lunch = await AddMealType("Lunch");
-        var dinner = await AddMealType("Dinner");
+        var unit = await AddMeasureUnit("bunch");
+        var lunch = await AddMealType("Brunch");
+        var dinner = await AddMealType("Supper");
         var id = await AddDish("Soup", carrot, unit, lunch);
 
         using (var service = new DishService(Resources, NewUnitOfWork()))
@@ -175,7 +175,7 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
         using var readService = new DishService(Resources, NewUnitOfWork());
         var dish = (await readService.GetByIdAsync(id, None)).Value;
         Assert.Equal("Stew", dish.Name);
-        Assert.Equal(["Dinner", "Lunch"], dish.MealOfTheDayTypes.Select(x => x.Name).Order());
+        Assert.Equal(["Brunch", "Supper"], dish.MealOfTheDayTypes.Select(x => x.Name).Order());
         Assert.Equal([3f, 4f], dish.Ingredients.Select(x => x.Quantity).Order());
     }
 
@@ -184,9 +184,9 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
     {
         var carrot = await AddProduct("Carrot");
         var pepper = await AddProduct("Pepper");
-        var unit = await AddMeasureUnit("kg");
-        var lunch = await AddMealType("Lunch");
-        var dinner = await AddMealType("Dinner");
+        var unit = await AddMeasureUnit("bunch");
+        var lunch = await AddMealType("Brunch");
+        var dinner = await AddMealType("Supper");
         var soup = await AddDish("Soup", carrot, unit, lunch);
         await AddDish("Stew", pepper, unit, lunch);
         await AddDish("Salad", carrot, unit, dinner);
@@ -204,7 +204,7 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
     [Fact]
     public async Task Dish_State_Should_Be_Read_Back ()
     {
-        var id = await AddDish("Soup", await AddProduct("Carrot"), await AddMeasureUnit("kg"), await AddMealType("Lunch"));
+        var id = await AddDish("Soup", await AddProduct("Carrot"), await AddMeasureUnit("bunch"), await AddMealType("Brunch"));
 
         using (var unitOfWork = NewUnitOfWork())
         {
@@ -224,9 +224,9 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
     public async Task Menu_Calendar_Should_Be_Generated_Twice_And_Read_Back ()
     {
         var product = await AddProduct("Carrot");
-        var unit = await AddMeasureUnit("kg");
-        var lunch = await AddMealType("Lunch");
-        var dinner = await AddMealType("Dinner");
+        var unit = await AddMeasureUnit("bunch");
+        var lunch = await AddMealType("Brunch");
+        var dinner = await AddMealType("Supper");
         var soup = await AddDish("Soup", product, unit, lunch);
         await AddDish("Dinner only", product, unit, dinner);
         var id = await AddMenu(lunch);
@@ -246,7 +246,7 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
         Assert.All(menu.CalendarItems, day =>
         {
             var meal = Assert.Single(day.MealOfTheDayTypeDtos);
-            Assert.Equal("Lunch", meal.Name);
+            Assert.Equal("Brunch", meal.Name);
             Assert.Equal([soup, soup], meal.Dishes.Select(x => x.Id));
         });
         Assert.Single(await readService.GetAllAsync(None));
@@ -256,8 +256,8 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
     public async Task Delete_Should_Be_Refused_Only_While_In_Use ()
     {
         var product = await AddProduct("Carrot");
-        var unit = await AddMeasureUnit("kg");
-        var lunch = await AddMealType("Lunch");
+        var unit = await AddMeasureUnit("bunch");
+        var lunch = await AddMealType("Brunch");
         var dish = await AddDish("Soup", product, unit, lunch);
         var menu = await AddMenu(lunch);
 
@@ -281,8 +281,8 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
     [Fact]
     public async Task Menu_Update_Should_Release_Its_Dishes ()
     {
-        var lunch = await AddMealType("Lunch");
-        var dish = await AddDish("Soup", await AddProduct("Carrot"), await AddMeasureUnit("kg"), lunch);
+        var lunch = await AddMealType("Brunch");
+        var dish = await AddDish("Soup", await AddProduct("Carrot"), await AddMeasureUnit("bunch"), lunch);
         var menu = await AddMenu(lunch);
 
         using (var service = new MenuService(Resources, NewUnitOfWork()))

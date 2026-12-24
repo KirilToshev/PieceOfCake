@@ -4,7 +4,9 @@
 
 - [x] Reference Core from DAL, then add EF Core mappings to `PocDbContext`
 - [x] Implement the repositories and `IUnitOfWork`
-- [ ] Add the first migration, and make `DatabaseTests` use `MigrateAsync` instead of `EnsureCreatedAsync` so the tests cover it
+- [x] Add the first migration, starting data, and run the DAL tests through the migration
+- [x] Apply migrations with a separate project, `PieceOfCake.DbMigrator`, which runs before the Web API in Docker Compose
+- [ ] Run `PieceOfCake.DbMigrator` as a deployment step on Azure, with its own database login
 - [ ] Register the application services in `Program.cs` (localization and data access are done)
 - [ ] Add controllers for products, measure units, meal types, dishes and menus
 - [ ] Remove the `WeatherForecast` template code

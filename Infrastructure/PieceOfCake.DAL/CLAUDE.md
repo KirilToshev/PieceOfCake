@@ -16,6 +16,17 @@ EF Core on SQL Server (planned host: Azure SQL). Implements Core's repository in
 - Restrict deletes on the referenced side (e.g. a product used by a dish). The services check first and return a `Result`.
 - SQL Server compares text ignoring case, but `Specification.IsSatisfiedBy` in memory does not.
 
+## Migrations and seeding
+
+- Migrations live in `Migrations/`. Add one after every model change, and read it before committing:
+  `dotnet tool restore`, then `dotnet ef migrations add <Name>`. The project options come from `.config/dotnet-ef.json`.
+- `Infrastructure/PieceOfCake.DbMigrator` applies them, seeds and exits. Docker Compose runs it before the Web API, which never migrates the database itself.
+- For a local database, run that project or `dotnet ef database update`. The EF Core tools also start from it. The only local database is the one in Docker (`docker compose up -d pieceofcake.database`). Its connection string is the `ConnectionStrings:SqlDatabase` user secret of the migrator and the Web API, and is not in `appsettings.json`.
+- Docker Compose keeps the database in the `database-data` volume. `docker compose down -v` deletes it for a fresh start.
+- Never edit a migration that has been applied to a shared database. Add a new one.
+- `DatabaseSeeder` adds starting data through `UseSeeding` / `UseAsyncSeeding`, after every migration run. It only fills a database that has no data yet, because users own that data afterwards.
+- Seeded names also exist in the test databases, so tests must use other names.
+
 ## Tests
 
 `Infrastructure/Tests/PieceOfCake.DAL.Tests` runs the real services against SQL Server in Docker, using Testcontainers.

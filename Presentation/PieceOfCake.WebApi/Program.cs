@@ -6,7 +6,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 var sqlConnectionString =
     builder.Configuration.GetConnectionString("SqlDatabase")
-        ?? throw new InvalidOperationException("Connection string" + "'SqlDatabase' not found.");
+        ?? throw new InvalidOperationException("Connection string 'SqlDatabase' not found.");
 
 builder.Services.AddLocalization();
 builder.Services.AddSingleton<IResources, Resources>();
