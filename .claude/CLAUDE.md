@@ -17,9 +17,9 @@ Dependencies point inwards, towards Core.
 
 - `Core/PieceOfCake.Core`: entities, value objects, business rules, repository interfaces. No EF Core or ASP.NET.
 - `Core/PieceOfCake.Application`: use-case services, DTOs, mapping. Depends only on Core.
-- `Infrastructure/PieceOfCake.DAL`: EF Core (SQL Server), implements Core's repository interfaces and `IUnitOfWork`.
+- `Infrastructure/PieceOfCake.DAL`: data access. Read `Infrastructure/PieceOfCake.DAL/CLAUDE.md` before changing it or its tests.
 - `Presentation/PieceOfCake.WebApi`: thin controllers and dependency injection setup. No business logic.
-- `Infrastructure/Tests/PieceOfCake.DAL.Tests`: runs the services against in-memory SQLite.
+- `Infrastructure/Tests/PieceOfCake.DAL.Tests`: integration tests for the DAL. They need Docker.
 - `Core/Tests/Unit Tests`: `PieceOfCake.Core.Tests`, `PieceOfCake.Application.Tests` and the shared `PieceOfCake.Tests.Common`.
 
 Folders on disk mirror the solution folders in `PieceOfCake.sln`. Keep them in step.

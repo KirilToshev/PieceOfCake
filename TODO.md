@@ -4,7 +4,7 @@
 
 - [x] Reference Core from DAL, then add EF Core mappings to `PocDbContext`
 - [x] Implement the repositories and `IUnitOfWork`
-- [ ] Add the first migration
+- [ ] Add the first migration, and make `DatabaseTests` use `MigrateAsync` instead of `EnsureCreatedAsync` so the tests cover it
 - [ ] Register the application services in `Program.cs` (localization and data access are done)
 - [ ] Add controllers for products, measure units, meal types, dishes and menus
 - [ ] Remove the `WeatherForecast` template code

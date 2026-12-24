@@ -1,47 +1,48 @@
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
+using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Resources;
 
 namespace PieceOfCake.DAL.Tests;
 
 /// <summary>
-/// Gives each test its own in-memory SQLite database.
-/// Names ignore case, like the default collation of SQL Server.
+/// Gives each test its own database in the shared container, set up with the same registration as the Web API.
 /// Every <see cref="NewUnitOfWork"/> has a new context, so data is really read back from the database.
 /// </summary>
-public abstract class DatabaseTests : IDisposable
+/// <remarks>
+/// The databases are not dropped, because they disappear with the container.
+/// </remarks>
+[Collection(SqlServerCollection.Name)]
+public abstract class DatabaseTests : IAsyncLifetime
 {
-    protected static readonly IResources Resources = new ServiceCollection()
-        .AddLogging()
-        .AddLocalization()
-        .AddSingleton<IResources, Resources>()
-        .BuildServiceProvider()
-        .GetRequiredService<IResources>();
+    private readonly ServiceProvider _services;
 
-    private readonly SqliteConnection _connection = new("DataSource=:memory:");
-
-    protected DatabaseTests ()
+    protected DatabaseTests (SqlServerFixture sqlServer)
     {
-        _connection.Open();
-        using var context = NewContext();
-        using var command = _connection.CreateCommand();
-        command.CommandText = context.Database.GenerateCreateScript()
-            .Replace("\"Name\" TEXT NOT NULL", "\"Name\" TEXT COLLATE NOCASE NOT NULL");
-        command.ExecuteNonQuery();
+        var connectionString = new SqlConnectionStringBuilder(sqlServer.ConnectionString)
+        {
+            InitialCatalog = $"Test_{Guid.NewGuid():N}"
+        }.ConnectionString;
+
+        _services = new ServiceCollection()
+            .AddLogging()
+            .AddLocalization()
+            .AddSingleton<IResources, Resources>()
+            .AddDataAccess(connectionString)
+            .BuildServiceProvider();
     }
 
-    protected PocDbContext NewContext () => new(
-        new DbContextOptionsBuilder<PocDbContext>()
-            .UseSqlite(_connection, sqlite => sqlite.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery))
-            .Options,
-        Resources);
+    protected IResources Resources => _services.GetRequiredService<IResources>();
 
-    protected UnitOfWork NewUnitOfWork () => new(NewContext());
+    // The scope is not disposed here: disposing the unit of work disposes its context.
+    protected IUnitOfWork NewUnitOfWork () =>
+        _services.CreateScope().ServiceProvider.GetRequiredService<IUnitOfWork>();
 
-    public void Dispose ()
+    public async Task InitializeAsync ()
     {
-        _connection.Dispose();
-        GC.SuppressFinalize(this);
+        await using var scope = _services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<PocDbContext>().Database.EnsureCreatedAsync();
     }
+
+    public async Task DisposeAsync () => await _services.DisposeAsync();
 }

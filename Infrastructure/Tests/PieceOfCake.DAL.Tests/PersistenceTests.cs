@@ -6,15 +6,16 @@ using PieceOfCake.Application.IngredientFeature.Services;
 using PieceOfCake.Application.MenuFeature.Dtos;
 using PieceOfCake.Application.MenuFeature.Services;
 using PieceOfCake.Core.DishFeature.Specifications;
+using PieceOfCake.Core.IngredientFeature.Entities;
 using MealTypeCreateDto = PieceOfCake.Application.DishFeature.Dtos.MealOfTheDayTypeCreateDto;
 using MeasureUnitCreateDto = PieceOfCake.Application.IngredientFeature.Dtos.MealOfTheDayTypeCreateDto;
 
 namespace PieceOfCake.DAL.Tests;
 
 /// <summary>
-/// Runs the real services against a database, to test the mappings, repositories and specifications together.
+/// Runs the real services against SQL Server, to test the mappings, repositories and specifications together.
 /// </summary>
-public class PersistenceTests : DatabaseTests
+public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlServer)
 {
     private static readonly CancellationToken None = CancellationToken.None;
 
@@ -62,15 +63,18 @@ public class PersistenceTests : DatabaseTests
     }
 
     [Fact]
-    public void Model_Should_Be_Valid_For_Sql_Server ()
+    public async Task Database_Should_Reject_Duplicate_Name_Saved_By_A_Concurrent_Request ()
     {
-        using var context = new PocDbContext(
-            new DbContextOptionsBuilder<PocDbContext>().UseSqlServer("Server=unused").Options, Resources);
+        using var first = NewUnitOfWork();
+        using var second = NewUnitOfWork();
+        var carrot = await Product.CreateAsync("Carrot", Resources, first, None);
+        var duplicate = await Product.CreateAsync("carrot", Resources, second, None);
+        first.ProductRepository.Insert(carrot.Value);
+        second.ProductRepository.Insert(duplicate.Value);
 
-        var script = context.Database.GenerateCreateScript();
+        await first.SaveAsync(None);
 
-        Assert.Contains("CREATE TABLE [Dishes]", script);
-        Assert.Contains("CREATE UNIQUE INDEX [IX_Products_Name]", script);
+        await Assert.ThrowsAsync<DbUpdateException>(() => second.SaveAsync(None));
     }
 
     [Fact]
