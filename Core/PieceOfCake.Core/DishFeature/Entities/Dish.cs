@@ -72,7 +72,7 @@ public class Dish : GuidEntity
         if (!mealOfTheDayTypes.Any())
             return Result.Failure<Dish>(resources.GenereteSentence(x => x.UserErrors.DishMustHaveMenuOfTheDayType));
 
-        if (mealOfTheDayTypes.HasUniqueValuesOnly())
+        if (mealOfTheDayTypes.HasDuplicates())
             return Result.Failure<Dish>(resources.GenereteSentence(x => x.UserErrors.MealOfTheDayTypeAlreadyExists));
 
         if (!ingredients.Any())

@@ -67,7 +67,7 @@ public class Menu : GuidEntity
         if (!mealOfTheDayTypes.Any())
             return Result.Failure<Menu>(resources.GenereteSentence(x => x.UserErrors.MenuMustHaveAtLeastOneServing));
 
-        if (mealOfTheDayTypes.HasUniqueValuesOnly())
+        if (mealOfTheDayTypes.HasDuplicates())
             return Result.Failure<Menu>(resources.GenereteSentence(x => x.UserErrors.MealOfTheDayTypeAlreadyExists));
 
         if (numberOfPeople < 1)
