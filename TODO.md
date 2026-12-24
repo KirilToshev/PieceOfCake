@@ -12,10 +12,11 @@
 ## Known issues
 
 - [ ] `Menu.GenerateCalendar` ignores dish state, so unapproved dishes can end up in menus
-- [ ] `DishesQueues.Create` throws when there are no matching dishes, instead of returning a failure
-- [ ] `DishService.UpdateAsync` does not await `SaveAsync`
-- [ ] `MenuService.GenerateDishesListAsync` returns the `Menu` entity instead of a DTO
+- [x] `DishesQueues.Create` throws when there are no matching dishes, instead of returning a failure
+- [x] `DishService.UpdateAsync` does not await `SaveAsync`
+- [x] `MenuService.GenerateDishesListAsync` returns the `Menu` entity instead of a DTO
 - [ ] `HasUniqueValuesOnly` returns true when there are duplicates; callers rely on this, so rename it
+- [x] Tests fail at random: `DishFakes.Create` and one test in `DishServiceTests` use a random byte as serving size, and 255 is invalid
 
 ## Later
 

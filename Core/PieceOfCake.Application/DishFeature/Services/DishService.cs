@@ -37,10 +37,10 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
             .Bind(async dish =>
             {
                 var result = await ValidateInputs(updateDto, dish.Update, cancellationToken)
-                    .Tap(dish =>
+                    .Tap(async dish =>
                     {
                         Repository.Update(dish);
-                        UnitOfWork.SaveAsync(cancellationToken);
+                        await UnitOfWork.SaveAsync(cancellationToken);
                     })
                     .Map(dish => dish.MapToGetDto());
                 return result;

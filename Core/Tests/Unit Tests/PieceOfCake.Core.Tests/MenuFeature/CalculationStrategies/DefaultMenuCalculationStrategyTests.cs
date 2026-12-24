@@ -43,6 +43,22 @@ public class DefaultMenuCalculationStrategyTests : TestsBase
     }
 
     [Fact]
+    public void Calculate_Should_Return_Error_When_There_Are_No_Dishes ()
+    {
+        ushort numberOfPeople = 1;
+        var menuCalendar = new MenuCalendar(
+            _timePeriodFakes.OneDay,
+            numberOfPeople,
+            new[] { _mealOfTheDayTypeFakes.Lunch });
+
+        var sut = new DefaultMenuCalculationStrategy(Resources);
+        var result = sut.Calculate(menuCalendar, []);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal($"There are not enough dishes of menu type {_mealOfTheDayTypeFakes.Lunch.Name} to complete your menu.", result.Error);
+    }
+
+    [Fact]
     public void Calculate_Should_Fill_Calendar_For_One_Day_With_Breakfast_For_One_Person ()
     {
         var breakfastDish = _dishFakes.Breakfast(2);

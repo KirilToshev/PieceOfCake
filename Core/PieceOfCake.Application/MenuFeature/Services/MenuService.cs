@@ -93,21 +93,21 @@ public class MenuService : BaseService<IMenuRepository, Menu>, IMenuService
             });
     }
 
-    public async Task<Result<Menu>> GenerateDishesListAsync (Guid id, CancellationToken cancellationToken)
+    public async Task<Result<MenuGetDto>> GenerateDishesListAsync (Guid id, CancellationToken cancellationToken)
     {
         var menuResult = await GetEntityAsync(id, cancellationToken);
         if (menuResult.IsFailure)
-            return menuResult;
+            return menuResult.ConvertFailure<MenuGetDto>();
         var menu = menuResult.Value;
 
         var result = await menu.GenerateCalendar(UnitOfWork.DishRepository, I18N, cancellationToken);
         if (result.IsFailure)
-            return result.ConvertFailure<Menu>();
+            return result.ConvertFailure<MenuGetDto>();
 
-        Repository.Update(menuResult.Value);
+        Repository.Update(menu);
         await UnitOfWork.SaveAsync(cancellationToken);
 
-        return menuResult.Value;
+        return menu.MapToGetDto(menu.MealOfTheDayTypes, menu.Dishes);
     }
 
     private Task<IReadOnlyCollection<MealOfTheDayType>> GetRelatedMealOfTheDayTypes(IEnumerable<Guid> mealOfTheDayTypeDtos, CancellationToken cancellationToken)

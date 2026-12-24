@@ -257,6 +257,71 @@ public class MenuServiceTests : TestsBase
     }
 
     [Fact]
+    public async Task GenerateDishesList_Should_Return_Error_If_Id_Is_Not_Found()
+    {
+        //Arrange
+        var unknownId = Fixture.Create<Guid>();
+        _menuRepoMock.GetByIdAsync(Arg.Is(unknownId), Arg.Any<CancellationToken>())
+            .Returns(null as Menu);
+
+        //Act
+        var sut = new MenuService(Resources, _uowMock);
+        var result = await sut.GenerateDishesListAsync(unknownId, CancellationToken.None);
+
+        //Assert
+        await _uowMock.DidNotReceiveWithAnyArgs().SaveAsync(default);
+        Assert.True(result.IsFailure);
+        Assert.Equal($"Element with Id={unknownId} does not exists.", result.Error);
+    }
+
+    [Fact]
+    public async Task GenerateDishesList_Should_Return_Error_If_There_Are_No_Matching_Dishes()
+    {
+        //Arrange
+        _menuRepoMock.GetByIdAsync(Arg.Is(_menuFake.Id), Arg.Any<CancellationToken>())
+            .Returns(_menuFake);
+        _dishRepoMock.GetAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<Dish, bool>>>())
+            .Returns(Array.Empty<Dish>());
+
+        //Act
+        var sut = new MenuService(Resources, _uowMock);
+        var result = await sut.GenerateDishesListAsync(_menuFake.Id, CancellationToken.None);
+
+        //Assert
+        await _uowMock.DidNotReceiveWithAnyArgs().SaveAsync(default);
+        Assert.True(result.IsFailure);
+        Assert.Equal($"There are not enough dishes of menu type {_mealOfTheDayTypeFakes.Breakfast.Name} to complete your menu.", result.Error);
+    }
+
+    [Fact]
+    public async Task GenerateDishesList_Should_Return_Menu_With_Filled_Calendar()
+    {
+        //Arrange
+        var dish = _dishFakes.Breakfast();
+        _menuRepoMock.GetByIdAsync(Arg.Is(_menuFake.Id), Arg.Any<CancellationToken>())
+            .Returns(_menuFake);
+        _dishRepoMock.GetAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<Dish, bool>>>())
+            .Returns(new Dish[] { dish });
+
+        //Act
+        var sut = new MenuService(Resources, _uowMock);
+        var result = await sut.GenerateDishesListAsync(_menuFake.Id, CancellationToken.None);
+
+        //Assert
+        _menuRepoMock.Received(1).Update(_menuFake);
+        await _uowMock.Received(1).SaveAsync(Arg.Any<CancellationToken>());
+        Assert.True(result.IsSuccess);
+        Assert.Equal(_menuFake.Id, result.Value.Id);
+        var calendarItem = Assert.Single(result.Value.CalendarItems);
+        var mealType = Assert.Single(calendarItem.MealOfTheDayTypeDtos);
+        Assert.Equal(_mealOfTheDayTypeFakes.Breakfast.Id, mealType.Id);
+        Assert.Equal(_mealOfTheDayTypeFakes.Breakfast.Name, mealType.Name);
+        var dishDto = Assert.Single(mealType.Dishes);
+        Assert.Equal(dish.Id, dishDto.Id);
+        Assert.Equal(dish.Name, dishDto.Name);
+    }
+
+    [Fact]
     public async Task Delete_Should_Return_Error_If_Id_Is_Not_Found()
     {
         //Arrange

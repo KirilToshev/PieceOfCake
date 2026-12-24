@@ -1,5 +1,6 @@
 using AutoFixture;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using PieceOfCake.Application.DishFeature.Dtos;
 using PieceOfCake.Application.DishFeature.Services;
 using PieceOfCake.Application.IngredientFeature.Dtos;
@@ -75,7 +76,7 @@ public class DishServiceTests : TestsBase
         var breakfast = Dish.Create(
         name: TestsConstants.Dishes.BREAKFAST_DISH,
         description: Fixture.Create<string>(),
-        servingSize: Fixture.Create<byte>(),
+        servingSize: Fixture.CreateServingSize(),
         mealOfTheDayTypes: [_mealOfTheDayTypeFakes.Breakfast ],
         ingredients: [_ingredientFakes.Two_Kilogram_Of_Peppers],
         Resources).Value;
@@ -455,6 +456,48 @@ public class DishServiceTests : TestsBase
                 Assert.Equal(expectedIngredient.ProductId, ingredient.Product.Id);
                 Assert.Equal(expectedIngredient.MeasureUnitId, ingredient.MeasureUnit.Id);
             });
+    }
+
+    [Fact]
+    public async Task Update_Should_Propagate_Save_Failure()
+    {
+        //Arrange
+        var dinnerDish = _dishFakes.Dinner();
+        var breakfast = _mealOfTheDayTypeFakes.Breakfast;
+        var ingredient = _ingredientFakes.Two_Kilogram_Of_Peppers;
+        var updateDto = new DishUpdateDto
+        {
+            Id = dinnerDish.Id,
+            Name = Fixture.Create<string>(),
+            Description = Fixture.Create<string>(),
+            ServingSize = 3,
+            MealOfTheDayTypeIds = [breakfast.Id],
+            IngredientsDtos = [new IngredientCreateDto
+            {
+                Quantity = 2,
+                MeasureUnitId = ingredient.MeasureUnit.Id,
+                ProductId = ingredient.Product.Id
+            }]
+        };
+
+        _measureUnitRepoMock.GetAsync(Arg.Any<CancellationToken>(),
+            Arg.Any<Expression<Func<MeasureUnit, bool>>>())
+            .Returns(new MeasureUnit[] { ingredient.MeasureUnit });
+        _productRepoMock.GetAsync(Arg.Any<CancellationToken>(),
+            Arg.Any<Expression<Func<Product, bool>>>())
+            .Returns(new Product[] { ingredient.Product });
+        _mealOfTheDayTypeRepoMock.GetAsync(Arg.Any<CancellationToken>(),
+            Arg.Any<Expression<Func<MealOfTheDayType, bool>>>())
+            .Returns(new MealOfTheDayType[] { breakfast });
+        _dishRepoMock.GetByIdAsync(Arg.Is(updateDto.Id), Arg.Any<CancellationToken>())
+            .Returns(dinnerDish);
+        _uowMock.SaveAsync(Arg.Any<CancellationToken>())
+            .ThrowsAsync(new InvalidOperationException());
+
+        //Act & Assert
+        var sut = new DishService(Resources, _uowMock);
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => sut.UpdateAsync(updateDto, CancellationToken.None));
     }
 
     [Fact]
