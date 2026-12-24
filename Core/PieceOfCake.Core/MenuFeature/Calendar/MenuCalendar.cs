@@ -50,9 +50,9 @@ public class MenuCalendar : IEnumerable<KeyValuePair<DateOnly, IDictionary<MealO
                     Dishes = x.Value.Select(y => new DishInCalendar()
                     {
                         Id = y.Id
-                    })
-                })
-            });
+                    }).ToList()
+                }).ToList()
+            }).ToList();
 
             return selection;
         }

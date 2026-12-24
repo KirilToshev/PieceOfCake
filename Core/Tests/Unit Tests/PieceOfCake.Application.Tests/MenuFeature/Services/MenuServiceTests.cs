@@ -1,9 +1,9 @@
-﻿using System.Linq.Expressions;
-using AutoFixture;
+﻿using AutoFixture;
 using NSubstitute;
 using PieceOfCake.Application.MenuFeature.Dtos;
 using PieceOfCake.Application.MenuFeature.Services;
 using PieceOfCake.Core.Common.Persistence;
+using PieceOfCake.Core.Common.Specifications;
 using PieceOfCake.Core.DishFeature.Entities;
 using PieceOfCake.Core.MenuFeature.Entities;
 using PieceOfCake.Tests.Common.Fakes.Interfaces;
@@ -71,10 +71,10 @@ public class MenuServiceTests : TestsBase
         _menuRepoMock.GetByIdAsync(Arg.Is(id), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(_menuFake));
 
-        _dishRepoMock.GetAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<Dish, bool>>>())
+        _dishRepoMock.GetAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new Dish[] { _dishFakes.Breakfast() } as IReadOnlyCollection<Dish>));
 
-        _mealOfTheDayTypeRepoMock.GetAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<MealOfTheDayType, bool>>>())
+        _mealOfTheDayTypeRepoMock.GetAsync(Arg.Any<Specification<MealOfTheDayType>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new MealOfTheDayType[] { _mealOfTheDayTypeFakes.Breakfast } as IReadOnlyCollection<MealOfTheDayType>));
 
         //The _menuFake is used, because NSubstitute can only mock vitual methods on classes.
@@ -149,9 +149,7 @@ public class MenuServiceTests : TestsBase
             MealOfTheDayTypes = [_mealOfTheDayTypeFakes.Breakfast.Id]
         };
 
-        _mealOfTheDayTypeRepoMock.GetAsync(
-            Arg.Any<CancellationToken>(),
-            Arg.Any<Expression<Func<MealOfTheDayType, bool>>>())
+        _mealOfTheDayTypeRepoMock.GetAsync(Arg.Any<Specification<MealOfTheDayType>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new MealOfTheDayType[] { _mealOfTheDayTypeFakes.Breakfast }
             as IReadOnlyCollection<MealOfTheDayType>));
 
@@ -227,9 +225,7 @@ public class MenuServiceTests : TestsBase
             .GetByIdAsync(Arg.Is(updateDto.Id), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(menuFake));
 
-        _mealOfTheDayTypeRepoMock.GetAsync(
-            Arg.Any<CancellationToken>(),
-            Arg.Any<Expression<Func<MealOfTheDayType, bool>>>())
+        _mealOfTheDayTypeRepoMock.GetAsync(Arg.Any<Specification<MealOfTheDayType>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new MealOfTheDayType[] { _mealOfTheDayTypeFakes.Breakfast }
             as IReadOnlyCollection<MealOfTheDayType>));
 
@@ -280,7 +276,7 @@ public class MenuServiceTests : TestsBase
         //Arrange
         _menuRepoMock.GetByIdAsync(Arg.Is(_menuFake.Id), Arg.Any<CancellationToken>())
             .Returns(_menuFake);
-        _dishRepoMock.GetAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<Dish, bool>>>())
+        _dishRepoMock.GetAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
             .Returns(Array.Empty<Dish>());
 
         //Act
@@ -300,7 +296,7 @@ public class MenuServiceTests : TestsBase
         var dish = _dishFakes.Breakfast();
         _menuRepoMock.GetByIdAsync(Arg.Is(_menuFake.Id), Arg.Any<CancellationToken>())
             .Returns(_menuFake);
-        _dishRepoMock.GetAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<Dish, bool>>>())
+        _dishRepoMock.GetAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
             .Returns(new Dish[] { dish });
 
         //Act

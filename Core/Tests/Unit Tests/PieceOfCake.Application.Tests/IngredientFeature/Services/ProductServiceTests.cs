@@ -4,11 +4,11 @@ using NSubstitute;
 using PieceOfCake.Application.IngredientFeature.Dtos;
 using PieceOfCake.Application.IngredientFeature.Services;
 using PieceOfCake.Core.Common.Persistence;
+using PieceOfCake.Core.Common.Specifications;
 using PieceOfCake.Core.Common.Resources;
 using PieceOfCake.Core.DishFeature.Entities;
 using PieceOfCake.Core.IngredientFeature.Entities;
 using PieceOfCake.Tests.Common.Fakes.Interfaces;
-using System.Linq.Expressions;
 
 namespace PieceOfCake.Application.Tests.IngredientFeature.Services;
 
@@ -29,7 +29,7 @@ public class ProductServiceTests : TestsBase
             .Returns(_productRepoMock);
         _uowMock.DishRepository
             .Returns(_dishRepoMock);
-        _productRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<Product, bool>>>())
+        _productRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<Product>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(null as Product));
         _productMock = Substitute.For<Product>();
         _productFakes = GetRequiredService<IProductFakes>();
@@ -172,8 +172,8 @@ public class ProductServiceTests : TestsBase
         _productRepoMock.GetByIdAsync(id, CancellationToken.None)
             .Returns(Task.FromResult(_productMock));
         var dishMock = Substitute.For<Dish>();
-        _dishRepoMock.GetAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<Dish, bool>>>(), null)
-            .Returns(Task.FromResult(new Dish[] { dishMock } as IReadOnlyCollection<Dish>));
+        _dishRepoMock.AnyAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
+            .Returns(true);
 
         var sut = new ProductService(Resources, _uowMock);
 
@@ -190,8 +190,8 @@ public class ProductServiceTests : TestsBase
         var id = Fixture.Create<Guid>();
         _productRepoMock.GetByIdAsync(id, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(_productMock));
-        _dishRepoMock.GetAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<Dish, bool>>>(), null)
-            .Returns(Task.FromResult(new Dish[0] as IReadOnlyCollection<Dish>));
+        _dishRepoMock.AnyAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
+            .Returns(false);
 
         var sut = new ProductService(Resources, _uowMock);
 

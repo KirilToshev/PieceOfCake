@@ -4,11 +4,11 @@ using NSubstitute;
 using PieceOfCake.Application.DishFeature.Dtos;
 using PieceOfCake.Application.DishFeature.Services;
 using PieceOfCake.Core.Common.Persistence;
+using PieceOfCake.Core.Common.Specifications;
 using PieceOfCake.Core.Common.Resources;
 using PieceOfCake.Core.DishFeature.Entities;
 using PieceOfCake.Core.MenuFeature.Entities;
 using PieceOfCake.Tests.Common.Fakes.Interfaces;
-using System.Linq.Expressions;
 
 namespace PieceOfCake.Application.Tests.DishFeature.Services;
 
@@ -30,9 +30,7 @@ public class MealOfTheDayTypeServiceTests : TestsBase
         _uowMock.MealOfTheDayTypeRepository.Returns(_mealOfTheDayTypeRepoMock);
         _uowMock.DishRepository.Returns(_dishRepoMock);
         _uowMock.MenuRepository.Returns(_menuRepoMock);
-        _mealOfTheDayTypeRepoMock.FirstOrDefaultAsync(
-            Arg.Any<CancellationToken>(),
-            Arg.Any<Expression<Func<MealOfTheDayType, bool>>>())
+        _mealOfTheDayTypeRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<MealOfTheDayType>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(null as MealOfTheDayType));
         _mealOfTheDayTypeMock = Substitute.For<MealOfTheDayType>();
         _mealOfTheDayTypeFakes = GetRequiredService<IMealOfTheDayTypeFakes>();
@@ -188,10 +186,10 @@ public class MealOfTheDayTypeServiceTests : TestsBase
         var id = Fixture.Create<Guid>();
         _mealOfTheDayTypeRepoMock.GetByIdAsync(id, CancellationToken.None)
             .Returns(Task.FromResult(_mealOfTheDayTypeMock));
-        _dishRepoMock.GetAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<Dish, bool>>>(), null)
-            .Returns(Task.FromResult(dishes as IReadOnlyCollection<Dish>));
-        _menuRepoMock.GetAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<Menu, bool>>>(), null)
-            .Returns(Task.FromResult(menus as IReadOnlyCollection<Menu>));
+        _dishRepoMock.AnyAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
+            .Returns(dishes.Any());
+        _menuRepoMock.AnyAsync(Arg.Any<Specification<Menu>>(), Arg.Any<CancellationToken>())
+            .Returns(menus.Any());
         var sut = new MealOfTheDayTypeService(Resources, _uowMock);
 
         var result = await sut.DeleteAsync(id, CancellationToken.None);
@@ -209,11 +207,11 @@ public class MealOfTheDayTypeServiceTests : TestsBase
         _mealOfTheDayTypeRepoMock.GetByIdAsync(id, CancellationToken.None)
             .Returns(Task.FromResult(_mealOfTheDayTypeMock));
 
-        _dishRepoMock.GetAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<Dish, bool>>>(), null)
-            .Returns(Task.FromResult(new Dish[0] as IReadOnlyCollection<Dish>));
+        _dishRepoMock.AnyAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
+            .Returns(false);
 
-        _menuRepoMock.GetAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<Menu, bool>>>(), null)
-            .Returns(Task.FromResult(new Menu[0] as IReadOnlyCollection<Menu>));
+        _menuRepoMock.AnyAsync(Arg.Any<Specification<Menu>>(), Arg.Any<CancellationToken>())
+            .Returns(false);
 
         var sut = new MealOfTheDayTypeService(Resources, _uowMock);
 

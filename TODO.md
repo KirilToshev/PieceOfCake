@@ -2,10 +2,10 @@
 
 ## Next: one complete flow
 
-- [ ] Reference Core from DAL, then add EF Core mappings to `PocDbContext`
-- [ ] Implement the repositories and `IUnitOfWork`
+- [x] Reference Core from DAL, then add EF Core mappings to `PocDbContext`
+- [x] Implement the repositories and `IUnitOfWork`
 - [ ] Add the first migration
-- [ ] Register services and localization in `Program.cs`
+- [ ] Register the application services in `Program.cs` (localization and data access are done)
 - [ ] Add controllers for products, measure units, meal types, dishes and menus
 - [ ] Remove the `WeatherForecast` template code
 
@@ -17,13 +17,14 @@
 - [x] `MenuService.GenerateDishesListAsync` returns the `Menu` entity instead of a DTO
 - [x] `HasUniqueValuesOnly` returns true when there are duplicates; callers rely on this, so rename it
 - [x] Tests fail at random: `DishFakes.Create` and one test in `DishServiceTests` use a random byte as serving size, and 255 is invalid
+- [x] Renaming a product, measure unit or meal type to the same name, or only changing its case, fails because the entity finds itself as the duplicate
 
 ## Later
 
 - [ ] Expose dish approval (submit, approve, reject) through a service, with a rejection reason
 - [ ] Menu summary and shopping list
 - [ ] Diet-based menus: high-protein, vegetarian, low-carb
-- [ ] Specification pattern for repository queries
+- [x] Specification pattern for repository queries
 - [ ] User accounts, and meals linked to people
 
 ## Open questions

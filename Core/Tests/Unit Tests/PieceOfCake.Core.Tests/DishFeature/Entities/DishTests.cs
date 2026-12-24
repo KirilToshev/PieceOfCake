@@ -1,7 +1,7 @@
-﻿using System.Linq.Expressions;
-using NSubstitute;
+﻿using NSubstitute;
 using PieceOfCake.Core.Common;
 using PieceOfCake.Core.Common.Persistence;
+using PieceOfCake.Core.Common.Specifications;
 using PieceOfCake.Core.DishFeature.Entities;
 using PieceOfCake.Core.DishFeature.Enumerations;
 using PieceOfCake.Core.IngredientFeature.Entities;
@@ -31,11 +31,11 @@ public class DishTests : TestsBase
         _mealOfTheDayTypeFakes = GetRequiredService<IMealOfTheDayTypeFakes>();
         _ingredientFakes = GetRequiredService<IIngredientFakes>();
 
-        _mealTypeRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<MealOfTheDayType, bool>>>())
+        _mealTypeRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<MealOfTheDayType>>(), Arg.Any<CancellationToken>())
             .Returns(null as MealOfTheDayType);
-        _measureUnitRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<MeasureUnit, bool>>>())
+        _measureUnitRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<MeasureUnit>>(), Arg.Any<CancellationToken>())
             .Returns(null as MeasureUnit);
-        _productRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<Product, bool>>>())
+        _productRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<Product>>(), Arg.Any<CancellationToken>())
             .Returns(null as Product);
         _uowMock.MealOfTheDayTypeRepository.Returns(_mealTypeRepoMock);
         _uowMock.MeasureUnitRepository.Returns(_measureUnitRepoMock);

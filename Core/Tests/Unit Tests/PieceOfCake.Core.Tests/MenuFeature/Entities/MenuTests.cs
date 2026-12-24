@@ -1,11 +1,11 @@
 ﻿using AutoFixture;
 using NSubstitute;
 using PieceOfCake.Core.Common.Persistence;
+using PieceOfCake.Core.Common.Specifications;
 using PieceOfCake.Core.DishFeature.Entities;
 using PieceOfCake.Core.MenuFeature.Entities;
 using PieceOfCake.Core.MenuFeature.Enumerations;
 using PieceOfCake.Tests.Common.Fakes.Interfaces;
-using System.Linq.Expressions;
 
 namespace PieceOfCake.Core.Tests.MenuFeature.Entities;
 
@@ -252,7 +252,7 @@ public class MenuTests : TestsBase
         };
         var menuResult = Menu.Create(startDate, endDate, numberOfPeople, mealTypes, Resources);
         var menu = menuResult.Value;
-        _dishRepoMock.GetAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<Dish, bool>>>(), null)
+        _dishRepoMock.GetAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
             .Returns(new Dish[] { _dishFakes.Breakfast() }.AsReadOnly());
 
         await menu.GenerateCalendar(_dishRepoMock, Resources, CancellationToken.None);
@@ -286,7 +286,7 @@ public class MenuTests : TestsBase
             _dishFakes.Breakfast(),
             _dishFakes.Lunch()
         };
-        _dishRepoMock.GetAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<Dish, bool>>>(), null)
+        _dishRepoMock.GetAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
             .Returns(dishes.AsReadOnly());
 
         var menu = Menu.Create(startDate, endDate, numberOfPeople, mealTypes, Resources).Value;

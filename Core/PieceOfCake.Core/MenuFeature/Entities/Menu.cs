@@ -4,6 +4,7 @@ using PieceOfCake.Core.Common.Entities;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Resources;
 using PieceOfCake.Core.DishFeature.Entities;
+using PieceOfCake.Core.DishFeature.Specifications;
 using PieceOfCake.Core.MenuFeature.Calendar;
 using PieceOfCake.Core.MenuFeature.Enumerations;
 using PieceOfCake.Core.MenuFeature.Factories;
@@ -13,7 +14,7 @@ namespace PieceOfCake.Core.MenuFeature.Entities;
 
 public class Menu : GuidEntity
 {
-    private IEnumerable<Dish> _dishes;
+    private List<Dish> _dishes = [];
 
     protected Menu ()
     {
@@ -28,7 +29,7 @@ public class Menu : GuidEntity
     {
         Duration = duration;
         NumberOfPeople = numberOfPeople;
-        MealOfTheDayTypes = mealOfTheDayTypes;
+        MealOfTheDayTypes = mealOfTheDayTypes.ToList();
         Type = type;
         Calendar = new List<CalendarItem> ();
     }
@@ -97,31 +98,30 @@ public class Menu : GuidEntity
 
     public async Task<Result> GenerateCalendar(IDishRepository dishRepository, IResources resources, CancellationToken cancellationToken)
     {
-        //TODO: Implement Specification Pattern
-        //https://enterprisecraftsmanship.com/posts/cqrs-vs-specification-pattern/
-        //TODO: Check this SQL Request !!!
-        var dishes = await dishRepository
-            .GetAsync(cancellationToken, 
-                d => d.MealOfTheDayTypes
-                .Where(mt => MealOfTheDayTypes.Contains(mt)).Any());
+        var dishes = await dishRepository.GetAsync(
+            new DishForMealOfTheDayTypesSpecification(MealOfTheDayTypes.Select(mt => mt.Id)),
+            cancellationToken);
 
         var calendar = new MenuCalendar(Duration, NumberOfPeople, MealOfTheDayTypes);
         var calculationStrategy = MenuCalculationFactory.GetStrategy(Type, resources);
         var result = calculationStrategy.Calculate(calendar, dishes);
 
-        if (result.IsSuccess)
-            Calendar = result.Value;
+        if (result.IsFailure)
+            return result;
+
+        Calendar = result.Value;
 
         var dishesIds = Calendar.SelectMany(ci => ci.MealOfTheDayTypes.SelectMany(mt => mt.Dishes))
-                                .Select(dish => dish.Id).Distinct();
+                                .Select(dish => dish.Id).ToHashSet();
 
-        _dishes = dishes.Where(dish => dishesIds.Contains(dish.Id));
+        _dishes = dishes.Where(dish => dishesIds.Contains(dish.Id)).ToList();
 
         return result;
     }
 
     public void ClearCalendar()
     {
-        Calendar = Enumerable.Empty<CalendarItem>();
+        Calendar = [];
+        _dishes = [];
     }
 }

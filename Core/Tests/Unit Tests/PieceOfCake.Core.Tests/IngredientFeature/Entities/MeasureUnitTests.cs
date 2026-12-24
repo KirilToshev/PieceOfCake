@@ -2,9 +2,9 @@ using AutoFixture;
 using NSubstitute;
 using PieceOfCake.Core.Common;
 using PieceOfCake.Core.Common.Persistence;
+using PieceOfCake.Core.Common.Specifications;
 using PieceOfCake.Core.IngredientFeature.Entities;
 using PieceOfCake.Tests.Common;
-using System.Linq.Expressions;
 
 namespace PieceOfCake.Core.Tests.IngredientFeature.Entities;
 
@@ -19,7 +19,7 @@ public class MeasureUnitTests : TestsBase
         _measureUnitRepoMock = Substitute.For<IMeasureUnitRepository>();
 
         _uowMock.MeasureUnitRepository.Returns(_measureUnitRepoMock);
-        _measureUnitRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<MeasureUnit, bool>>>())
+        _measureUnitRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<MeasureUnit>>(), Arg.Any<CancellationToken>())
             .Returns(null as MeasureUnit);
     }
 
@@ -48,7 +48,7 @@ public class MeasureUnitTests : TestsBase
         //Arrange
         var alreadyExistingName = Fixture.Create<string>();
         var measureUnitResult = await MeasureUnit.CreateAsync(alreadyExistingName, Resources, _uowMock, CancellationToken.None);
-        _measureUnitRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<MeasureUnit, bool>>>())
+        _measureUnitRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<MeasureUnit>>(), Arg.Any<CancellationToken>())
             .Returns(measureUnitResult.Value);
 
         //Act
@@ -82,7 +82,7 @@ public class MeasureUnitTests : TestsBase
         var name = Fixture.Create<string>();
         var measureUnitResult = await MeasureUnit.CreateAsync(name, Resources, _uowMock, CancellationToken.None);
         var measureUnit = measureUnitResult.Value;
-        _measureUnitRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<MeasureUnit, bool>>>())
+        _measureUnitRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<MeasureUnit>>(), Arg.Any<CancellationToken>())
             .Returns(measureUnit);
 
         //Act
@@ -98,7 +98,7 @@ public class MeasureUnitTests : TestsBase
         //Arrange
         var name = Fixture.Create<string>();
         var measureUnit = await MeasureUnit.CreateAsync(name, Resources, _uowMock, CancellationToken.None);
-        _measureUnitRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<MeasureUnit, bool>>>())
+        _measureUnitRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<MeasureUnit>>(), Arg.Any<CancellationToken>())
             .Returns(measureUnit.Value);
 
         //Act
@@ -114,8 +114,9 @@ public class MeasureUnitTests : TestsBase
         //Arrange
         var name = Fixture.Create<string>();
         var measureUnit = await MeasureUnit.CreateAsync(name, Resources, _uowMock, CancellationToken.None);
-        _measureUnitRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<MeasureUnit, bool>>>())
-            .Returns(measureUnit.Value);
+        var other = await MeasureUnit.CreateAsync(name, Resources, _uowMock, CancellationToken.None);
+        _measureUnitRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<MeasureUnit>>(), Arg.Any<CancellationToken>())
+            .Returns(other.Value);
 
         //Act
         var result = await measureUnit.Value.UpdateAsync(name, Resources, _uowMock, CancellationToken.None);
@@ -139,5 +140,23 @@ public class MeasureUnitTests : TestsBase
         //Assert
         Assert.True(result.IsSuccess);
         Assert.Equal(updatedName, result.Value.Name.Value);
+    }
+
+    [Theory]
+    [InlineData("Carrot")]
+    [InlineData("carrot")]
+    public async Task Update_Should_Succeed_If_Only_The_Entity_Itself_Has_The_Name (string updatedName)
+    {
+        //Arrange
+        var entity = (await MeasureUnit.CreateAsync("Carrot", Resources, _uowMock, CancellationToken.None)).Value;
+        _measureUnitRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<MeasureUnit>>(), Arg.Any<CancellationToken>())
+            .Returns(entity);
+
+        //Act
+        var result = await entity.UpdateAsync(updatedName, Resources, _uowMock, CancellationToken.None);
+
+        //Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(updatedName, entity.Name.Value);
     }
 }

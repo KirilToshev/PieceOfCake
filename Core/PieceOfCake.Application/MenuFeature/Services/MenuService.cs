@@ -4,6 +4,7 @@ using PieceOfCake.Application.MenuFeature.Dtos;
 using PieceOfCake.Application.MenuFeature.Dtos.Mapping;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Resources;
+using PieceOfCake.Core.Common.Specifications;
 using PieceOfCake.Core.DishFeature.Entities;
 using PieceOfCake.Core.MenuFeature.Entities;
 
@@ -40,7 +41,6 @@ public class MenuService : BaseService<IMenuRepository, Menu>, IMenuService
 
     public async Task<Result<MenuGetDto>> CreateAsync(MenuCreateDto createDto, CancellationToken cancellationToken)
     {
-        //TODO: Implement Specification pattern and reuse it in update method.
         var mealTypes = await GetRelatedMealOfTheDayTypes(createDto.MealOfTheDayTypes, cancellationToken);
         return await Menu.Create(
             startDate: createDto.StartDate,
@@ -64,7 +64,6 @@ public class MenuService : BaseService<IMenuRepository, Menu>, IMenuService
         if (menuResult.IsFailure)
             return menuResult.ConvertFailure<MenuGetDto>();
         var menu = menuResult.Value;
-        //TODO: Implement Specification pattern
         var mealTypes = await GetRelatedMealOfTheDayTypes(updateDto.MealOfTheDayTypes, cancellationToken);
 
         return await menu.Update(
@@ -113,7 +112,7 @@ public class MenuService : BaseService<IMenuRepository, Menu>, IMenuService
     private Task<IReadOnlyCollection<MealOfTheDayType>> GetRelatedMealOfTheDayTypes(IEnumerable<Guid> mealOfTheDayTypeDtos, CancellationToken cancellationToken)
     {
         return UnitOfWork.MealOfTheDayTypeRepository
-            .GetAsync(cancellationToken, mt => mealOfTheDayTypeDtos.Contains(mt.Id));
+            .GetAsync(new ByIdsSpecification<MealOfTheDayType>(mealOfTheDayTypeDtos), cancellationToken);
     }
 
     private async Task<(
@@ -124,12 +123,12 @@ public class MenuService : BaseService<IMenuRepository, Menu>, IMenuService
 
         var allMealTypes = menus
             .SelectMany(m => m.Calendar.SelectMany(c => c.MealOfTheDayTypes));
-        var distinctDisheIds = allMealTypes
-            .SelectMany(mt => mt.Dishes.Select(dish => dish.Id)).Distinct();
+        var dishIds = allMealTypes
+            .SelectMany(mt => mt.Dishes.Select(dish => dish.Id));
         var mealTypes = await UnitOfWork.MealOfTheDayTypeRepository
-            .GetAsync(cancellationToken, mt => allMealTypes.Select(m => m.Id).Contains(mt.Id));
+            .GetAsync(new ByIdsSpecification<MealOfTheDayType>(allMealTypes.Select(mt => mt.Id)), cancellationToken);
         var dishes = await UnitOfWork.DishRepository
-            .GetAsync(cancellationToken, dish => distinctDisheIds.Contains(dish.Id));
+            .GetAsync(new ByIdsSpecification<Dish>(dishIds), cancellationToken);
         return (mealTypes, dishes);
     }
 }

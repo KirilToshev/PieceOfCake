@@ -4,6 +4,7 @@ using PieceOfCake.Application.IngredientFeature.Dtos;
 using PieceOfCake.Application.IngredientFeature.Dtos.Mapping;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Resources;
+using PieceOfCake.Core.DishFeature.Specifications;
 using PieceOfCake.Core.IngredientFeature.Entities;
 
 namespace PieceOfCake.Application.IngredientFeature.Services;
@@ -58,9 +59,8 @@ public class ProductService : BaseService<IProductRepository, Product>, IProduct
         return await GetEntityAsync(id, cancellationToken)
             .Bind(async product =>
             {
-                var products = await UnitOfWork.DishRepository.GetAsync(cancellationToken,
-                    dish => dish.Ingredients.Any(i => i.Product.Id == product.Id));
-                var isProductInUse = products.Any();
+                var isProductInUse = await UnitOfWork.DishRepository
+                    .AnyAsync(new DishWithProductSpecification(product.Id), cancellationToken);
 
                 if (isProductInUse)
                     return Result.Failure(I18N

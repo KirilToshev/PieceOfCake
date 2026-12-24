@@ -7,6 +7,11 @@ namespace PieceOfCake.Core.IngredientFeature.ValueObjects;
 
 public class Ingredient : ValueObject<Ingredient>
 {
+    protected Ingredient ()
+    {
+
+    }
+
     protected Ingredient (
         float quantity,
         MeasureUnit measureUnit,

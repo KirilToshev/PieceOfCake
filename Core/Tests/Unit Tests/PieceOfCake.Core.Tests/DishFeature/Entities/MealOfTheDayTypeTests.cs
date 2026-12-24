@@ -2,9 +2,9 @@
 using NSubstitute;
 using PieceOfCake.Core.Common;
 using PieceOfCake.Core.Common.Persistence;
+using PieceOfCake.Core.Common.Specifications;
 using PieceOfCake.Core.DishFeature.Entities;
 using PieceOfCake.Tests.Common;
-using System.Linq.Expressions;
 
 namespace PieceOfCake.Core.Tests.DishFeature.Entities;
 
@@ -19,7 +19,7 @@ public class MealOfTheDayTypeTests : TestsBase
         _mealTypeRepoMock = Substitute.For<IMealOfTheDayTypeRepository>();
 
         _uowMock.MealOfTheDayTypeRepository.Returns(_mealTypeRepoMock);
-        _mealTypeRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<MealOfTheDayType, bool>>>())
+        _mealTypeRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<MealOfTheDayType>>(), Arg.Any<CancellationToken>())
             .Returns(null as MealOfTheDayType);
     }
 
@@ -48,7 +48,7 @@ public class MealOfTheDayTypeTests : TestsBase
         //Arrange
         var alreadyExistingName = Fixture.Create<string>();
         var mealType = await MealOfTheDayType.Create(alreadyExistingName, Resources, _uowMock, CancellationToken.None);
-        _mealTypeRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<MealOfTheDayType, bool>>>())
+        _mealTypeRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<MealOfTheDayType>>(), Arg.Any<CancellationToken>())
             .Returns(mealType.Value);
 
         //Act
@@ -81,7 +81,7 @@ public class MealOfTheDayTypeTests : TestsBase
     {
         var name = Fixture.Create<string>();
         var mealType = await MealOfTheDayType.Create(name, Resources, _uowMock, CancellationToken.None);
-        _mealTypeRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<MealOfTheDayType, bool>>>())
+        _mealTypeRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<MealOfTheDayType>>(), Arg.Any<CancellationToken>())
             .Returns(mealType.Value);
 
         //Act
@@ -97,7 +97,7 @@ public class MealOfTheDayTypeTests : TestsBase
         //Arrange
         var name = Fixture.Create<string>();
         var mealType = await MealOfTheDayType.Create(name, Resources, _uowMock, CancellationToken.None);
-        _mealTypeRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<MealOfTheDayType, bool>>>())
+        _mealTypeRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<MealOfTheDayType>>(), Arg.Any<CancellationToken>())
             .Returns(mealType.Value);
 
         //Act
@@ -113,8 +113,9 @@ public class MealOfTheDayTypeTests : TestsBase
         //Arrange
         var name = Fixture.Create<string>();
         var mealType = await MealOfTheDayType.Create(name, Resources, _uowMock, CancellationToken.None);
-        _mealTypeRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<MealOfTheDayType, bool>>>())
-            .Returns(mealType.Value);
+        var other = await MealOfTheDayType.Create(name, Resources, _uowMock, CancellationToken.None);
+        _mealTypeRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<MealOfTheDayType>>(), Arg.Any<CancellationToken>())
+            .Returns(other.Value);
 
         //Act
         var result = await mealType.Value.UpdateAsync(name, Resources, _uowMock, CancellationToken.None);
@@ -138,5 +139,23 @@ public class MealOfTheDayTypeTests : TestsBase
         //Assert
         Assert.True(result.IsSuccess);
         Assert.Equal(updatedName, result.Value.Name.Value);
+    }
+
+    [Theory]
+    [InlineData("Carrot")]
+    [InlineData("carrot")]
+    public async Task Update_Should_Succeed_If_Only_The_Entity_Itself_Has_The_Name (string updatedName)
+    {
+        //Arrange
+        var entity = (await MealOfTheDayType.Create("Carrot", Resources, _uowMock, CancellationToken.None)).Value;
+        _mealTypeRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<MealOfTheDayType>>(), Arg.Any<CancellationToken>())
+            .Returns(entity);
+
+        //Act
+        var result = await entity.UpdateAsync(updatedName, Resources, _uowMock, CancellationToken.None);
+
+        //Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(updatedName, entity.Name.Value);
     }
 }

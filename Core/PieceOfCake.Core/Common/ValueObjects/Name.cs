@@ -18,6 +18,11 @@ public class Name : ValueObject<Name, string>
 
     public static implicit operator string (Name name) => name.Value;
 
+    /// <summary>
+    /// Rebuilds a stored name, which was validated when it was created.
+    /// </summary>
+    internal static Name Restore (string value) => new(value);
+
     public static Result<Name> Create (string? name, IResources resources, Expression<Func<IResources, string>> entityName, uint maxLength, uint? minLength = null)
     {
         if (maxLength == 0)

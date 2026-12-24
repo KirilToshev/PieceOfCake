@@ -3,10 +3,10 @@ using PieceOfCake.Core.Common.Resources;
 using PieceOfCake.Tests.Common.Fakes.Interfaces;
 using PieceOfCake.Tests.Common.Fakes;
 using PieceOfCake.Core.Common.Persistence;
+using PieceOfCake.Core.Common.Specifications;
 using PieceOfCake.Core.DishFeature.Entities;
 using PieceOfCake.Core.IngredientFeature.Entities;
 using NSubstitute;
-using System.Linq.Expressions;
 
 namespace PieceOfCake.Core.Tests;
 public class ServicesRegistration
@@ -19,15 +19,15 @@ public class ServicesRegistration
     public ServicesRegistration ()
     {
         _measureUnitRepoMock = Substitute.For<IMeasureUnitRepository>();
-        _measureUnitRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<MeasureUnit, bool>>>())
+        _measureUnitRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<MeasureUnit>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(null as MeasureUnit));
 
         _productRepoMock = Substitute.For<IProductRepository>();
-        _productRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<Product, bool>>>())
+        _productRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<Product>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(null as Product));
 
         _mealOfTheDayTypeRepository = Substitute.For<IMealOfTheDayTypeRepository>();
-        _mealOfTheDayTypeRepository.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<MealOfTheDayType, bool>>>())
+        _mealOfTheDayTypeRepository.FirstOrDefaultAsync(Arg.Any<Specification<MealOfTheDayType>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(null as MealOfTheDayType));
 
         _uowMock = Substitute.For<IUnitOfWork>();

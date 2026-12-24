@@ -4,11 +4,11 @@ using NSubstitute;
 using PieceOfCake.Application.IngredientFeature.Dtos;
 using PieceOfCake.Application.IngredientFeature.Services;
 using PieceOfCake.Core.Common.Persistence;
+using PieceOfCake.Core.Common.Specifications;
 using PieceOfCake.Core.Common.Resources;
 using PieceOfCake.Core.DishFeature.Entities;
 using PieceOfCake.Core.IngredientFeature.Entities;
 using PieceOfCake.Tests.Common.Fakes.Interfaces;
-using System.Linq.Expressions;
 
 namespace PieceOfCake.Application.Tests.IngredientFeature.Services;
 
@@ -27,7 +27,7 @@ public class MeasureUnitServiceTests : TestsBase
         _dishRepoMock = Substitute.For<IDishRepository>();
         _uowMock.MeasureUnitRepository.Returns(_measureUnitRepoMock);
         _uowMock.DishRepository.Returns(_dishRepoMock);
-        _measureUnitRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<MeasureUnit, bool>>>())
+        _measureUnitRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<MeasureUnit>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(null as MeasureUnit));
         _measureUnitMock = Substitute.For<MeasureUnit>();
         _measureUnitFakes = GetRequiredService<IMeasureUnitFakes>();
@@ -173,8 +173,8 @@ public class MeasureUnitServiceTests : TestsBase
         _measureUnitRepoMock.GetByIdAsync(id, CancellationToken.None)
             .Returns(Task.FromResult(_measureUnitMock));
         var dishMock = Substitute.For<Dish>();
-        _dishRepoMock.GetAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<Dish, bool>>>(), null)
-            .Returns(Task.FromResult(new Dish[] { dishMock } as IReadOnlyCollection<Dish>));
+        _dishRepoMock.AnyAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
+            .Returns(true);
 
         var sut = new MeasureUnitService(Resources, _uowMock);
 
@@ -192,8 +192,8 @@ public class MeasureUnitServiceTests : TestsBase
         var id = Fixture.Create<Guid>();
         _measureUnitRepoMock.GetByIdAsync(id, CancellationToken.None)
             .Returns(Task.FromResult(_measureUnitMock));
-        _dishRepoMock.GetAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<Dish, bool>>>(), null)
-            .Returns(Task.FromResult(new Dish[0] as IReadOnlyCollection<Dish>));
+        _dishRepoMock.AnyAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
+            .Returns(false);
 
         var sut = new MeasureUnitService(Resources, _uowMock);
 

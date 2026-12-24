@@ -4,6 +4,7 @@ using PieceOfCake.Application.IngredientFeature.Dtos;
 using PieceOfCake.Application.IngredientFeature.Dtos.Mapping;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Resources;
+using PieceOfCake.Core.DishFeature.Specifications;
 using PieceOfCake.Core.IngredientFeature.Entities;
 
 namespace PieceOfCake.Application.IngredientFeature.Services;
@@ -59,12 +60,9 @@ public class MeasureUnitService : BaseService<IMeasureUnitRepository, MeasureUni
         return GetEntityAsync(id, cancellationToken)
             .Bind(async mu =>
             {
-                //TODO: Implement specification pattern
-                var usedInDishesList = await UnitOfWork.DishRepository
-                                        .GetAsync(cancellationToken, 
-                                        dish => dish.Ingredients
-                                        .Any(i => i.MeasureUnit.Id == mu.Id));
-                if (usedInDishesList.Any())
+                var isInUse = await UnitOfWork.DishRepository
+                    .AnyAsync(new DishWithMeasureUnitSpecification(mu.Id), cancellationToken);
+                if (isInUse)
                     return Result.Failure(I18N.GenereteSentence(x => x.UserErrors.ItemIsInUse, x => x.CommonTerms.MeasureUnit));
 
                 Repository.Delete(mu);

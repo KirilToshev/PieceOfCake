@@ -4,6 +4,7 @@ using PieceOfCake.Core.Common.Entities;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Resources;
 using PieceOfCake.Core.Common.ValueObjects;
+using PieceOfCake.Core.DishFeature.Specifications;
 
 namespace PieceOfCake.Core.DishFeature.Entities;
 public class MealOfTheDayType : GuidEntity
@@ -22,25 +23,31 @@ public class MealOfTheDayType : GuidEntity
 
     public static async Task<Result<MealOfTheDayType>> Create (string? name, IResources resources, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
-        var nameResult = Name.Create(name, resources, x => x.CommonTerms.MealOfTheDayType, Constants.FIFTY);
-        if (nameResult.IsFailure)
-            return nameResult.ConvertFailure<MealOfTheDayType>();
-
-        var mealOfTheDayType = await unitOfWork.MealOfTheDayTypeRepository.FirstOrDefaultAsync(cancellationToken, x => x.Name == name);
-        if (mealOfTheDayType != null)
-            return Result.Failure<MealOfTheDayType>(resources.GenereteSentence(x => x.UserErrors.NameAlreadyExists, x => mealOfTheDayType.Name));
-
-        var entity = new MealOfTheDayType(nameResult.Value);
-        return entity;
+        var nameResult = await ValidateNameAsync(name, null, resources, unitOfWork, cancellationToken);
+        return nameResult.Map(validName => new MealOfTheDayType(validName));
     }
 
     public virtual async Task<Result<MealOfTheDayType>> UpdateAsync (string? name, IResources resources, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
-        var mealOfTheDayTypeResult = await Create(name, resources, unitOfWork, cancellationToken);
-        if (mealOfTheDayTypeResult.IsFailure)
-            return mealOfTheDayTypeResult.ConvertFailure<MealOfTheDayType>();
+        var nameResult = await ValidateNameAsync(name, Id, resources, unitOfWork, cancellationToken);
+        if (nameResult.IsFailure)
+            return nameResult.ConvertFailure<MealOfTheDayType>();
 
-        Name = mealOfTheDayTypeResult.Value.Name;
-        return this;
+        Name = nameResult.Value;
+        return Result.Success(this);
+    }
+
+    /// <param name="currentId">The entity being renamed, which may keep its own name. Null when creating.</param>
+    private static async Task<Result<Name>> ValidateNameAsync (string? name, Guid? currentId, IResources resources, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+    {
+        var nameResult = Name.Create(name, resources, x => x.CommonTerms.MealOfTheDayType, Constants.FIFTY);
+        if (nameResult.IsFailure)
+            return nameResult;
+
+        var mealOfTheDayType = await unitOfWork.MealOfTheDayTypeRepository.FirstOrDefaultAsync(new MealOfTheDayTypeByNameSpecification(nameResult.Value), cancellationToken);
+        if (mealOfTheDayType != null && mealOfTheDayType.Id != currentId)
+            return Result.Failure<Name>(resources.GenereteSentence(x => x.UserErrors.NameAlreadyExists, x => mealOfTheDayType.Name));
+
+        return nameResult;
     }
 }

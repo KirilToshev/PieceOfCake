@@ -10,8 +10,8 @@ namespace PieceOfCake.Core.DishFeature.Entities;
 
 public class Dish : GuidEntity
 {
-    private IEnumerable<Ingredient> _ingredients;
-    private IEnumerable<Menu> _menus;
+    private List<Ingredient> _ingredients = [];
+    private List<Menu> _menus = [];
 
     protected Dish ()
     {
@@ -29,9 +29,9 @@ public class Dish : GuidEntity
         Name = name;
         Description = description;
         DishState = new States.DraftState(resources);
-        _ingredients = ingredients;
+        _ingredients = ingredients.ToList();
         ServingSize = servingSize;
-        MealOfTheDayTypes = mealOfTheDayTypes;
+        MealOfTheDayTypes = mealOfTheDayTypes.ToList();
     }
 
     public Name Name { get; protected set; }
@@ -81,7 +81,7 @@ public class Dish : GuidEntity
         if (ingredients.DistinctBy(x => x.Product).Count() != ingredients.Count())
             return Result.Failure<Dish>(resources.GenereteSentence(x => x.UserErrors.IngredientAlreadyExists));
 
-        return Result.Success(new Dish(nameResult.Value, description, servingSize, mealOfTheDayTypes, ingredients.ToList(), resources));
+        return Result.Success(new Dish(nameResult.Value, description, servingSize, mealOfTheDayTypes, ingredients, resources));
     }
 
     public Result<Dish> Update (
@@ -102,7 +102,7 @@ public class Dish : GuidEntity
             Description = dishResult.Value.Description;
             ServingSize = dishResult.Value.ServingSize;
             MealOfTheDayTypes = dishResult.Value.MealOfTheDayTypes;
-            _ingredients = dishResult.Value.Ingredients;
+            _ingredients = dishResult.Value._ingredients;
 
             return Result.Success();
         }).Map(draftState =>

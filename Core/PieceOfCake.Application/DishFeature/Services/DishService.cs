@@ -1,9 +1,12 @@
 ﻿using CSharpFunctionalExtensions;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Resources;
+using PieceOfCake.Core.Common.Specifications;
 using PieceOfCake.Application.DishFeature.Dtos;
 using PieceOfCake.Core.DishFeature.Entities;
+using PieceOfCake.Core.IngredientFeature.Entities;
 using PieceOfCake.Core.IngredientFeature.ValueObjects;
+using PieceOfCake.Core.MenuFeature.Specifications;
 using PieceOfCake.Application.Common.Services;
 using PieceOfCake.Application.DishFeature.Dtos.Mapping;
 
@@ -63,10 +66,9 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
         return await GetEntityAsync(id, cancellationToken)
             .Bind(async dish =>
             {
-                var usedInMenu = await UnitOfWork.MenuRepository
-                                    .FirstOrDefaultAsync(cancellationToken, 
-                                        menu => menu.Dishes.Contains(dish), null);
-                if(usedInMenu is not null)
+                var isUsedInMenu = await UnitOfWork.MenuRepository
+                    .AnyAsync(new MenuWithDishSpecification(dish.Id), cancellationToken);
+                if(isUsedInMenu)
                     return Result.Failure(I18N.GenereteSentence(x => x.UserErrors.ItemIsInUse, x => x.CommonTerms.Dish));
                 
                 Repository.Delete(dish);
@@ -85,13 +87,12 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
         var productIds = createDto.IngredientsDtos.Select(x => x.ProductId).Distinct();
         var mealTypeIds = createDto.MealOfTheDayTypeIds.Distinct();
 
-        //TODO: Implement Specification pattern.
         var measureUnitEntities = await UnitOfWork.MeasureUnitRepository
-            .GetAsync(cancellationToken, x => measureUnitIds.Contains(x.Id));
+            .GetAsync(new ByIdsSpecification<MeasureUnit>(measureUnitIds), cancellationToken);
         var productEntities = await UnitOfWork.ProductRepository
-            .GetAsync(cancellationToken, x => productIds.Contains(x.Id));
+            .GetAsync(new ByIdsSpecification<Product>(productIds), cancellationToken);
         var mealTypeEntities = await UnitOfWork.MealOfTheDayTypeRepository
-            .GetAsync(cancellationToken, x => mealTypeIds.Contains(x.Id));
+            .GetAsync(new ByIdsSpecification<MealOfTheDayType>(mealTypeIds), cancellationToken);
 
         var errors = new List<string>();
 

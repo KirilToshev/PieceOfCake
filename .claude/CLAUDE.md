@@ -19,6 +19,7 @@ Dependencies point inwards, towards Core.
 - `Core/PieceOfCake.Application`: use-case services, DTOs, mapping. Depends only on Core.
 - `Infrastructure/PieceOfCake.DAL`: EF Core (SQL Server), implements Core's repository interfaces and `IUnitOfWork`.
 - `Presentation/PieceOfCake.WebApi`: thin controllers and dependency injection setup. No business logic.
+- `Infrastructure/Tests/PieceOfCake.DAL.Tests`: runs the services against in-memory SQLite.
 - `Core/Tests/Unit Tests`: `PieceOfCake.Core.Tests`, `PieceOfCake.Application.Tests` and the shared `PieceOfCake.Tests.Common`.
 
 Folders on disk mirror the solution folders in `PieceOfCake.sln`. Keep them in step.
@@ -37,5 +38,6 @@ Code is grouped by feature within Core and Application (`DishFeature`, `Ingredie
 
 - User-facing error text goes through `IResources`. Add new messages to both the default and `bg-BG` `.resx` files.
 - Services return DTOs, not entities.
+- Repository queries take a `Specification<T>`, kept in the feature's `Specifications` folder in Core. Combine them with `And` / `Or`. Use `AnyAsync` for existence checks.
 - Pass a `CancellationToken` through async calls, and await them.
 - Tests use xUnit and NSubstitute. Shared fakes are in `Tests.Common`.

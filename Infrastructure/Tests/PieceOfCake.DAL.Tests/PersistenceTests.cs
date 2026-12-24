@@ -1,0 +1,323 @@
+using Microsoft.EntityFrameworkCore;
+using PieceOfCake.Application.DishFeature.Dtos;
+using PieceOfCake.Application.DishFeature.Services;
+using PieceOfCake.Application.IngredientFeature.Dtos;
+using PieceOfCake.Application.IngredientFeature.Services;
+using PieceOfCake.Application.MenuFeature.Dtos;
+using PieceOfCake.Application.MenuFeature.Services;
+using PieceOfCake.Core.DishFeature.Specifications;
+using MealTypeCreateDto = PieceOfCake.Application.DishFeature.Dtos.MealOfTheDayTypeCreateDto;
+using MeasureUnitCreateDto = PieceOfCake.Application.IngredientFeature.Dtos.MealOfTheDayTypeCreateDto;
+
+namespace PieceOfCake.DAL.Tests;
+
+/// <summary>
+/// Runs the real services against a database, to test the mappings, repositories and specifications together.
+/// </summary>
+public class PersistenceTests : DatabaseTests
+{
+    private static readonly CancellationToken None = CancellationToken.None;
+
+    private async Task<Guid> AddProduct (string name)
+    {
+        using var service = new ProductService(Resources, NewUnitOfWork());
+        return (await service.CreateAsync(new ProductCreateDto { Name = name }, None)).Value.Id;
+    }
+
+    private async Task<Guid> AddMeasureUnit (string name)
+    {
+        using var service = new MeasureUnitService(Resources, NewUnitOfWork());
+        return (await service.CreateAsync(new MeasureUnitCreateDto { Name = name }, None)).Value.Id;
+    }
+
+    private async Task<Guid> AddMealType (string name)
+    {
+        using var service = new MealOfTheDayTypeService(Resources, NewUnitOfWork());
+        return (await service.CreateAsync(new MealTypeCreateDto { Name = name }, None)).Value.Id;
+    }
+
+    private async Task<Guid> AddDish (string name, Guid productId, Guid measureUnitId, params Guid[] mealTypeIds)
+    {
+        using var service = new DishService(Resources, NewUnitOfWork());
+        return (await service.CreateAsync(new DishCreateDto
+        {
+            Name = name,
+            Description = "Description",
+            ServingSize = 2,
+            MealOfTheDayTypeIds = mealTypeIds,
+            IngredientsDtos = [new IngredientCreateDto { Quantity = 1.5f, ProductId = productId, MeasureUnitId = measureUnitId }]
+        }, None)).Value.Id;
+    }
+
+    private async Task<Guid> AddMenu (params Guid[] mealTypeIds)
+    {
+        using var service = new MenuService(Resources, NewUnitOfWork());
+        return (await service.CreateAsync(new MenuCreateDto
+        {
+            StartDate = new DateTime(2026, 1, 1),
+            EndDate = new DateTime(2026, 1, 2),
+            NumberOfPeople = 2,
+            MealOfTheDayTypes = mealTypeIds
+        }, None)).Value.Id;
+    }
+
+    [Fact]
+    public void Model_Should_Be_Valid_For_Sql_Server ()
+    {
+        using var context = new PocDbContext(
+            new DbContextOptionsBuilder<PocDbContext>().UseSqlServer("Server=unused").Options, Resources);
+
+        var script = context.Database.GenerateCreateScript();
+
+        Assert.Contains("CREATE TABLE [Dishes]", script);
+        Assert.Contains("CREATE UNIQUE INDEX [IX_Products_Name]", script);
+    }
+
+    [Fact]
+    public async Task Create_Should_Reject_Existing_Name ()
+    {
+        await AddProduct("Carrot");
+
+        using var service = new ProductService(Resources, NewUnitOfWork());
+        var result = await service.CreateAsync(new ProductCreateDto { Name = "Carrot" }, None);
+
+        Assert.True(result.IsFailure);
+    }
+
+    [Theory]
+    [InlineData("Carrot")]
+    [InlineData("carrot")]
+    public async Task Update_Should_Allow_Own_Name_In_Any_Case (string name)
+    {
+        var product = await AddProduct("Carrot");
+        var unit = await AddMeasureUnit("Carrot");
+        var mealType = await AddMealType("Carrot");
+
+        using (var products = new ProductService(Resources, NewUnitOfWork()))
+            Assert.True((await products.UpdateAsync(new() { Id = product, Name = name }, None)).IsSuccess);
+        using (var units = new MeasureUnitService(Resources, NewUnitOfWork()))
+            Assert.True((await units.UpdateAsync(new() { Id = unit, Name = name }, None)).IsSuccess);
+        using (var mealTypes = new MealOfTheDayTypeService(Resources, NewUnitOfWork()))
+            Assert.True((await mealTypes.UpdateAsync(new() { Id = mealType, Name = name }, None)).IsSuccess);
+
+        using var unitOfWork = NewUnitOfWork();
+        Assert.Equal(name, (await unitOfWork.ProductRepository.GetByIdAsync(product, None))!.Name.Value);
+        Assert.Equal(name, (await unitOfWork.MeasureUnitRepository.GetByIdAsync(unit, None))!.Name.Value);
+        Assert.Equal(name, (await unitOfWork.MealOfTheDayTypeRepository.GetByIdAsync(mealType, None))!.Name.Value);
+    }
+
+    [Fact]
+    public async Task Update_Should_Reject_Name_Of_Another_Entity_In_Any_Case ()
+    {
+        await AddProduct("Carrot");
+        var pepper = await AddProduct("Pepper");
+
+        using var service = new ProductService(Resources, NewUnitOfWork());
+        var result = await service.UpdateAsync(new() { Id = pepper, Name = "carrot" }, None);
+
+        Assert.True(result.IsFailure);
+    }
+
+    [Fact]
+    public async Task Dish_Should_Be_Read_Back_With_Related_Data ()
+    {
+        var product = await AddProduct("Carrot");
+        var unit = await AddMeasureUnit("kg");
+        var lunch = await AddMealType("Lunch");
+        var dinner = await AddMealType("Dinner");
+        var id = await AddDish("Soup", product, unit, lunch, dinner);
+
+        using var service = new DishService(Resources, NewUnitOfWork());
+        var dish = (await service.GetByIdAsync(id, None)).Value;
+
+        Assert.Equal("Soup", dish.Name);
+        Assert.Equal(2, dish.ServingSize);
+        Assert.Equal("Draft", dish.DishState);
+        Assert.Equal(["Dinner", "Lunch"], dish.MealOfTheDayTypes.Select(x => x.Name).Order());
+        var ingredient = Assert.Single(dish.Ingredients);
+        Assert.Equal(1.5f, ingredient.Quantity);
+        Assert.Equal("Carrot", ingredient.Product.Name);
+        Assert.Equal("kg", ingredient.MeasureUnit.Name);
+    }
+
+    [Fact]
+    public async Task Dish_Update_Should_Replace_Ingredients_And_Meal_Types ()
+    {
+        var carrot = await AddProduct("Carrot");
+        var pepper = await AddProduct("Pepper");
+        var unit = await AddMeasureUnit("kg");
+        var lunch = await AddMealType("Lunch");
+        var dinner = await AddMealType("Dinner");
+        var id = await AddDish("Soup", carrot, unit, lunch);
+
+        using (var service = new DishService(Resources, NewUnitOfWork()))
+        {
+            var result = await service.UpdateAsync(new DishUpdateDto
+            {
+                Id = id,
+                Name = "Stew",
+                Description = "Changed",
+                ServingSize = 4,
+                MealOfTheDayTypeIds = [lunch, dinner],
+                IngredientsDtos =
+                [
+                    new IngredientCreateDto { Quantity = 3, ProductId = carrot, MeasureUnitId = unit },
+                    new IngredientCreateDto { Quantity = 4, ProductId = pepper, MeasureUnitId = unit }
+                ]
+            }, None);
+            Assert.True(result.IsSuccess);
+        }
+
+        using var readService = new DishService(Resources, NewUnitOfWork());
+        var dish = (await readService.GetByIdAsync(id, None)).Value;
+        Assert.Equal("Stew", dish.Name);
+        Assert.Equal(["Dinner", "Lunch"], dish.MealOfTheDayTypes.Select(x => x.Name).Order());
+        Assert.Equal([3f, 4f], dish.Ingredients.Select(x => x.Quantity).Order());
+    }
+
+    [Fact]
+    public async Task Combined_Specifications_Should_Be_Translated_To_Sql ()
+    {
+        var carrot = await AddProduct("Carrot");
+        var pepper = await AddProduct("Pepper");
+        var unit = await AddMeasureUnit("kg");
+        var lunch = await AddMealType("Lunch");
+        var dinner = await AddMealType("Dinner");
+        var soup = await AddDish("Soup", carrot, unit, lunch);
+        await AddDish("Stew", pepper, unit, lunch);
+        await AddDish("Salad", carrot, unit, dinner);
+        var withCarrot = new DishWithProductSpecification(carrot);
+        var forLunch = new DishForMealOfTheDayTypesSpecification([lunch]);
+
+        using var unitOfWork = NewUnitOfWork();
+        var both = await unitOfWork.DishRepository.GetAsync(withCarrot.And(forLunch), None);
+        var either = await unitOfWork.DishRepository.GetAsync(withCarrot.Or(forLunch), None);
+
+        Assert.Equal(soup, Assert.Single(both).Id);
+        Assert.Equal(3, either.Count);
+    }
+
+    [Fact]
+    public async Task Dish_State_Should_Be_Read_Back ()
+    {
+        var id = await AddDish("Soup", await AddProduct("Carrot"), await AddMeasureUnit("kg"), await AddMealType("Lunch"));
+
+        using (var unitOfWork = NewUnitOfWork())
+        {
+            var dish = await unitOfWork.DishRepository.GetByIdAsync(id, None);
+            Assert.True(dish!.SubmitForApproval().IsSuccess);
+            Assert.True(dish.Appove().IsSuccess);
+            unitOfWork.DishRepository.Update(dish);
+            await unitOfWork.SaveAsync(None);
+        }
+
+        using var readUnitOfWork = NewUnitOfWork();
+        var saved = await readUnitOfWork.DishRepository.GetByIdAsync(id, None);
+        Assert.Equal(Core.DishFeature.Enumerations.DishState.Active, saved!.DishState.State);
+    }
+
+    [Fact]
+    public async Task Menu_Calendar_Should_Be_Generated_Twice_And_Read_Back ()
+    {
+        var product = await AddProduct("Carrot");
+        var unit = await AddMeasureUnit("kg");
+        var lunch = await AddMealType("Lunch");
+        var dinner = await AddMealType("Dinner");
+        var soup = await AddDish("Soup", product, unit, lunch);
+        await AddDish("Dinner only", product, unit, dinner);
+        var id = await AddMenu(lunch);
+
+        for (var i = 0; i < 2; i++)
+        {
+            using var service = new MenuService(Resources, NewUnitOfWork());
+            var generated = await service.GenerateDishesListAsync(id, None);
+            Assert.True(generated.IsSuccess);
+        }
+
+        using var readService = new MenuService(Resources, NewUnitOfWork());
+        var menu = (await readService.GetByIdAsync(id, None)).Value;
+        Assert.Equal(new DateOnly(2026, 1, 1), menu.StartDate);
+        Assert.Equal(new DateOnly(2026, 1, 2), menu.EndDate);
+        Assert.Equal(2, menu.CalendarItems.Count());
+        Assert.All(menu.CalendarItems, day =>
+        {
+            var meal = Assert.Single(day.MealOfTheDayTypeDtos);
+            Assert.Equal("Lunch", meal.Name);
+            Assert.Equal([soup, soup], meal.Dishes.Select(x => x.Id));
+        });
+        Assert.Single(await readService.GetAllAsync(None));
+    }
+
+    [Fact]
+    public async Task Delete_Should_Be_Refused_Only_While_In_Use ()
+    {
+        var product = await AddProduct("Carrot");
+        var unit = await AddMeasureUnit("kg");
+        var lunch = await AddMealType("Lunch");
+        var dish = await AddDish("Soup", product, unit, lunch);
+        var menu = await AddMenu(lunch);
+
+        using (var service = new MenuService(Resources, NewUnitOfWork()))
+            Assert.True((await service.GenerateDishesListAsync(menu, None)).IsSuccess);
+
+        Assert.True((await DeleteDish(dish)).IsFailure);
+        Assert.True((await DeleteMealType(lunch)).IsFailure);
+        Assert.True((await DeleteProduct(product)).IsFailure);
+        Assert.True((await DeleteMeasureUnit(unit)).IsFailure);
+
+        using (var service = new MenuService(Resources, NewUnitOfWork()))
+            Assert.True((await service.DeleteAsync(menu, None)).IsSuccess);
+
+        Assert.True((await DeleteDish(dish)).IsSuccess);
+        Assert.True((await DeleteMealType(lunch)).IsSuccess);
+        Assert.True((await DeleteProduct(product)).IsSuccess);
+        Assert.True((await DeleteMeasureUnit(unit)).IsSuccess);
+    }
+
+    [Fact]
+    public async Task Menu_Update_Should_Release_Its_Dishes ()
+    {
+        var lunch = await AddMealType("Lunch");
+        var dish = await AddDish("Soup", await AddProduct("Carrot"), await AddMeasureUnit("kg"), lunch);
+        var menu = await AddMenu(lunch);
+
+        using (var service = new MenuService(Resources, NewUnitOfWork()))
+            Assert.True((await service.GenerateDishesListAsync(menu, None)).IsSuccess);
+
+        using (var service = new MenuService(Resources, NewUnitOfWork()))
+            Assert.True((await service.UpdateAsync(new MenuUpdateDto
+            {
+                Id = menu,
+                StartDate = new DateTime(2026, 2, 1),
+                EndDate = new DateTime(2026, 2, 1),
+                NumberOfPeople = 1,
+                MealOfTheDayTypes = [lunch]
+            }, None)).IsSuccess);
+
+        Assert.True((await DeleteDish(dish)).IsSuccess);
+    }
+
+    private async Task<CSharpFunctionalExtensions.Result> DeleteDish (Guid id)
+    {
+        using var service = new DishService(Resources, NewUnitOfWork());
+        return await service.DeleteAsync(id, None);
+    }
+
+    private async Task<CSharpFunctionalExtensions.Result> DeleteMealType (Guid id)
+    {
+        using var service = new MealOfTheDayTypeService(Resources, NewUnitOfWork());
+        return await service.DeleteAsync(id, None);
+    }
+
+    private async Task<CSharpFunctionalExtensions.Result> DeleteProduct (Guid id)
+    {
+        using var service = new ProductService(Resources, NewUnitOfWork());
+        return await service.DeleteAsync(id, None);
+    }
+
+    private async Task<CSharpFunctionalExtensions.Result> DeleteMeasureUnit (Guid id)
+    {
+        using var service = new MeasureUnitService(Resources, NewUnitOfWork());
+        return await service.DeleteAsync(id, None);
+    }
+}

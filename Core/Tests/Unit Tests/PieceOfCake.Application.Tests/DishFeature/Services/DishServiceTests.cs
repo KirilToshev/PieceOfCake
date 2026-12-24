@@ -5,13 +5,13 @@ using PieceOfCake.Application.DishFeature.Dtos;
 using PieceOfCake.Application.DishFeature.Services;
 using PieceOfCake.Application.IngredientFeature.Dtos;
 using PieceOfCake.Core.Common.Persistence;
+using PieceOfCake.Core.Common.Specifications;
 using PieceOfCake.Core.DishFeature.Entities;
 using PieceOfCake.Core.DishFeature.Enumerations;
 using PieceOfCake.Core.IngredientFeature.Entities;
 using PieceOfCake.Core.MenuFeature.Entities;
 using PieceOfCake.Tests.Common;
 using PieceOfCake.Tests.Common.Fakes.Interfaces;
-using System.Linq.Expressions;
 
 namespace PieceOfCake.Application.Tests.DishFeature.Services;
 
@@ -46,14 +46,11 @@ public class DishServiceTests : TestsBase
         _mealOfTheDayTypeFakes = GetRequiredService<IMealOfTheDayTypeFakes>();
         _ingredientFakes = GetRequiredService<IIngredientFakes>();
 
-        _dishRepoMock.FirstOrDefaultAsync(
-            Arg.Any<CancellationToken>(),
-            Arg.Any<Expression<Func<Dish, bool>>>())
+        _dishRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(null as Dish));
 
-        _menuRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(),
-            Arg.Any<Expression<Func<Menu, bool>>>(), null)
-            .Returns(Task.FromResult<Menu?>(null as Menu));
+        _menuRepoMock.AnyAsync(Arg.Any<Specification<Menu>>(), Arg.Any<CancellationToken>())
+            .Returns(false);
     }
 
     [Fact]
@@ -158,22 +155,19 @@ public class DishServiceTests : TestsBase
             }]
         };
 
-        _measureUnitRepoMock.GetAsync(Arg.Any<CancellationToken>(),
-            Arg.Any<Expression<Func<MeasureUnit, bool>>>())
+        _measureUnitRepoMock.GetAsync(Arg.Any<Specification<MeasureUnit>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new MeasureUnit[] 
             { 
                 kg
             } as IReadOnlyCollection<MeasureUnit>));
 
-        _productRepoMock.GetAsync(Arg.Any<CancellationToken>(),
-            Arg.Any<Expression<Func<Product, bool>>>())
+        _productRepoMock.GetAsync(Arg.Any<Specification<Product>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new Product[]
             {
                 pepper
             } as IReadOnlyCollection<Product>));
 
-        _mealOfTheDayTypeRepoMock.GetAsync(Arg.Any<CancellationToken>(),
-            Arg.Any<Expression<Func<MealOfTheDayType, bool>>>())
+        _mealOfTheDayTypeRepoMock.GetAsync(Arg.Any<Specification<MealOfTheDayType>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new MealOfTheDayType[]
             {
                 breakfast
@@ -217,22 +211,19 @@ public class DishServiceTests : TestsBase
             }]
         };
 
-        _measureUnitRepoMock.GetAsync(Arg.Any<CancellationToken>(),
-            Arg.Any<Expression<Func<MeasureUnit, bool>>>())
+        _measureUnitRepoMock.GetAsync(Arg.Any<Specification<MeasureUnit>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new MeasureUnit[]
             {
                 kg
             } as IReadOnlyCollection<MeasureUnit>));
 
-        _productRepoMock.GetAsync(Arg.Any<CancellationToken>(),
-            Arg.Any<Expression<Func<Product, bool>>>())
+        _productRepoMock.GetAsync(Arg.Any<Specification<Product>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new Product[]
             {
                 pepper
             } as IReadOnlyCollection<Product>));
 
-        _mealOfTheDayTypeRepoMock.GetAsync(Arg.Any<CancellationToken>(),
-            Arg.Any<Expression<Func<MealOfTheDayType, bool>>>())
+        _mealOfTheDayTypeRepoMock.GetAsync(Arg.Any<Specification<MealOfTheDayType>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new MealOfTheDayType[]
             {
                 breakfast
@@ -282,22 +273,19 @@ public class DishServiceTests : TestsBase
             }]
         };
 
-        _measureUnitRepoMock.GetAsync(Arg.Any<CancellationToken>(),
-            Arg.Any<Expression<Func<MeasureUnit, bool>>>())
+        _measureUnitRepoMock.GetAsync(Arg.Any<Specification<MeasureUnit>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new MeasureUnit[]
             {
                 kg
             } as IReadOnlyCollection<MeasureUnit>));
 
-        _productRepoMock.GetAsync(Arg.Any<CancellationToken>(),
-            Arg.Any<Expression<Func<Product, bool>>>())
+        _productRepoMock.GetAsync(Arg.Any<Specification<Product>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new Product[]
             {
                 pepper
             } as IReadOnlyCollection<Product>));
 
-        _mealOfTheDayTypeRepoMock.GetAsync(Arg.Any<CancellationToken>(),
-            Arg.Any<Expression<Func<MealOfTheDayType, bool>>>())
+        _mealOfTheDayTypeRepoMock.GetAsync(Arg.Any<Specification<MealOfTheDayType>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new MealOfTheDayType[]
             {
                 breakfast
@@ -345,22 +333,19 @@ public class DishServiceTests : TestsBase
             }]
         };
 
-        _measureUnitRepoMock.GetAsync(Arg.Any<CancellationToken>(),
-            Arg.Any<Expression<Func<MeasureUnit, bool>>>())
+        _measureUnitRepoMock.GetAsync(Arg.Any<Specification<MeasureUnit>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new MeasureUnit[]
             {
                 kg
             } as IReadOnlyCollection<MeasureUnit>));
 
-        _productRepoMock.GetAsync(Arg.Any<CancellationToken>(),
-            Arg.Any<Expression<Func<Product, bool>>>())
+        _productRepoMock.GetAsync(Arg.Any<Specification<Product>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new Product[]
             {
                 pepper
             } as IReadOnlyCollection<Product>));
 
-        _mealOfTheDayTypeRepoMock.GetAsync(Arg.Any<CancellationToken>(),
-            Arg.Any<Expression<Func<MealOfTheDayType, bool>>>())
+        _mealOfTheDayTypeRepoMock.GetAsync(Arg.Any<Specification<MealOfTheDayType>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new MealOfTheDayType[]
             {
                 breakfast
@@ -404,22 +389,19 @@ public class DishServiceTests : TestsBase
             }]
         };
 
-        _measureUnitRepoMock.GetAsync(Arg.Any<CancellationToken>(),
-            Arg.Any<Expression<Func<MeasureUnit, bool>>>())
+        _measureUnitRepoMock.GetAsync(Arg.Any<Specification<MeasureUnit>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new MeasureUnit[]
             {
                 kg
             } as IReadOnlyCollection<MeasureUnit>));
 
-        _productRepoMock.GetAsync(Arg.Any<CancellationToken>(),
-            Arg.Any<Expression<Func<Product, bool>>>())
+        _productRepoMock.GetAsync(Arg.Any<Specification<Product>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new Product[]
             {
                 pepper
             } as IReadOnlyCollection<Product>));
 
-        _mealOfTheDayTypeRepoMock.GetAsync(Arg.Any<CancellationToken>(),
-            Arg.Any<Expression<Func<MealOfTheDayType, bool>>>())
+        _mealOfTheDayTypeRepoMock.GetAsync(Arg.Any<Specification<MealOfTheDayType>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new MealOfTheDayType[]
             {
                 breakfast
@@ -480,14 +462,11 @@ public class DishServiceTests : TestsBase
             }]
         };
 
-        _measureUnitRepoMock.GetAsync(Arg.Any<CancellationToken>(),
-            Arg.Any<Expression<Func<MeasureUnit, bool>>>())
+        _measureUnitRepoMock.GetAsync(Arg.Any<Specification<MeasureUnit>>(), Arg.Any<CancellationToken>())
             .Returns(new MeasureUnit[] { ingredient.MeasureUnit });
-        _productRepoMock.GetAsync(Arg.Any<CancellationToken>(),
-            Arg.Any<Expression<Func<Product, bool>>>())
+        _productRepoMock.GetAsync(Arg.Any<Specification<Product>>(), Arg.Any<CancellationToken>())
             .Returns(new Product[] { ingredient.Product });
-        _mealOfTheDayTypeRepoMock.GetAsync(Arg.Any<CancellationToken>(),
-            Arg.Any<Expression<Func<MealOfTheDayType, bool>>>())
+        _mealOfTheDayTypeRepoMock.GetAsync(Arg.Any<Specification<MealOfTheDayType>>(), Arg.Any<CancellationToken>())
             .Returns(new MealOfTheDayType[] { breakfast });
         _dishRepoMock.GetByIdAsync(Arg.Is(updateDto.Id), Arg.Any<CancellationToken>())
             .Returns(dinnerDish);
@@ -565,22 +544,19 @@ public class DishServiceTests : TestsBase
             }]
         };
 
-        _measureUnitRepoMock.GetAsync(Arg.Any<CancellationToken>(),
-            Arg.Any<Expression<Func<MeasureUnit, bool>>>())
+        _measureUnitRepoMock.GetAsync(Arg.Any<Specification<MeasureUnit>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new MeasureUnit[]
             {
                 kg
             } as IReadOnlyCollection<MeasureUnit>));
 
-        _productRepoMock.GetAsync(Arg.Any<CancellationToken>(),
-            Arg.Any<Expression<Func<Product, bool>>>())
+        _productRepoMock.GetAsync(Arg.Any<Specification<Product>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new Product[]
             {
                 pepper
             } as IReadOnlyCollection<Product>));
 
-        _mealOfTheDayTypeRepoMock.GetAsync(Arg.Any<CancellationToken>(),
-            Arg.Any<Expression<Func<MealOfTheDayType, bool>>>())
+        _mealOfTheDayTypeRepoMock.GetAsync(Arg.Any<Specification<MealOfTheDayType>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new MealOfTheDayType[]
             {
                 breakfast
@@ -628,9 +604,8 @@ public class DishServiceTests : TestsBase
         var id = Fixture.Create<Guid>();
         _dishRepoMock.GetByIdAsync(Arg.Is(id), CancellationToken.None)
             .Returns(Task.FromResult(_dishFakes.Breakfast()));
-        _menuRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(),
-            Arg.Any<Expression<Func<Menu, bool>>>(), null)
-            .Returns(Task.FromResult<Menu?>(Substitute.For<Menu>()));
+        _menuRepoMock.AnyAsync(Arg.Any<Specification<Menu>>(), Arg.Any<CancellationToken>())
+            .Returns(true);
 
         var sut = new DishService(Resources, _uowMock);
         var result = await sut.DeleteAsync(id, CancellationToken.None);

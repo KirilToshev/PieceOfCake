@@ -2,10 +2,10 @@ using AutoFixture;
 using NSubstitute;
 using PieceOfCake.Core.Common;
 using PieceOfCake.Core.Common.Persistence;
+using PieceOfCake.Core.Common.Specifications;
 using PieceOfCake.Core.Common.ValueObjects;
 using PieceOfCake.Core.IngredientFeature.Entities;
 using PieceOfCake.Tests.Common;
-using System.Linq.Expressions;
 
 namespace PieceOfCake.Core.Tests.IngredientFeature.Entities;
 
@@ -24,7 +24,7 @@ public class ProductUnitTests : TestsBase
         _nameMock = Substitute.For<Name>();
 
         _uowMock.ProductRepository.Returns(_productRepoMock);
-        _productRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<Product, bool>>>())
+        _productRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<Product>>(), Arg.Any<CancellationToken>())
             .Returns(null as Product);
     }
 
@@ -56,7 +56,7 @@ public class ProductUnitTests : TestsBase
         _nameMock.Value.Returns(alreadyExistingName);
         _productMock.Name.Returns(_nameMock);
 
-        _productRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<Product, bool>>>())
+        _productRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<Product>>(), Arg.Any<CancellationToken>())
             .Returns(_productMock);
 
         //Act
@@ -72,7 +72,7 @@ public class ProductUnitTests : TestsBase
     {
         //Arrange
         var validName = Fixture.CreateStringOfLength(Constants.FIFTY);
-        _productRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<Product, bool>>>())
+        _productRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<Product>>(), Arg.Any<CancellationToken>())
             .Returns(null as Product);
 
         //Act
@@ -90,7 +90,7 @@ public class ProductUnitTests : TestsBase
     public async Task Update_Should_Return_User_Error_If_Created_Without_Name (string? productName)
     {
         var product = await Product.CreateAsync(Fixture.Create<string>(), Resources, _uowMock, CancellationToken.None);
-        _productRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<Product, bool>>>())
+        _productRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<Product>>(), Arg.Any<CancellationToken>())
             .Returns(product.Value);
 
         //Act
@@ -106,7 +106,7 @@ public class ProductUnitTests : TestsBase
         //Arrange
         var name = Fixture.Create<string>();
         var product = await Product.CreateAsync(name, Resources, _uowMock, CancellationToken.None);
-        _productRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<Product, bool>>>())
+        _productRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<Product>>(), Arg.Any<CancellationToken>())
             .Returns(product.Value);
 
         //Act
@@ -125,7 +125,7 @@ public class ProductUnitTests : TestsBase
         var alreadyExistingName = Fixture.Create<string>();
         _nameMock.Value.Returns(alreadyExistingName);
         _productMock.Name.Returns(_nameMock);
-        _productRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<Product, bool>>>())
+        _productRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<Product>>(), Arg.Any<CancellationToken>())
             .Returns(_productMock);
 
         //Act
@@ -142,7 +142,7 @@ public class ProductUnitTests : TestsBase
         //Arrange
         var name = Fixture.CreateStringOfLength(Constants.FIFTY);
         var product = await Product.CreateAsync(name, Resources, _uowMock, CancellationToken.None);
-        _productRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<Product, bool>>>())
+        _productRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<Product>>(), Arg.Any<CancellationToken>())
             .Returns(null as Product);
 
         //Act
@@ -152,5 +152,23 @@ public class ProductUnitTests : TestsBase
         //Assert
         Assert.True(result.IsSuccess);
         Assert.Equal(updatedName, result.Value.Name.Value);
+    }
+
+    [Theory]
+    [InlineData("Carrot")]
+    [InlineData("carrot")]
+    public async Task Update_Should_Succeed_If_Only_The_Entity_Itself_Has_The_Name (string updatedName)
+    {
+        //Arrange
+        var entity = (await Product.CreateAsync("Carrot", Resources, _uowMock, CancellationToken.None)).Value;
+        _productRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<Product>>(), Arg.Any<CancellationToken>())
+            .Returns(entity);
+
+        //Act
+        var result = await entity.UpdateAsync(updatedName, Resources, _uowMock, CancellationToken.None);
+
+        //Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(updatedName, entity.Name.Value);
     }
 }

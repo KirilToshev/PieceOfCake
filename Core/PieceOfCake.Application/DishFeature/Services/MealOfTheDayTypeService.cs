@@ -5,6 +5,8 @@ using PieceOfCake.Application.DishFeature.Dtos.Mapping;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Resources;
 using PieceOfCake.Core.DishFeature.Entities;
+using PieceOfCake.Core.DishFeature.Specifications;
+using PieceOfCake.Core.MenuFeature.Specifications;
 
 namespace PieceOfCake.Application.DishFeature.Services;
 
@@ -60,13 +62,13 @@ public class MealOfTheDayTypeService :
         return GetEntityAsync(id, cancellationToken)
             .Bind(async mu =>
             {
-                //TODO: Implement specification pattern
-                var usedInDishesList = await UnitOfWork.DishRepository
-                                        .GetAsync(cancellationToken, dish => dish.MealOfTheDayTypes.Select(x => x.Id).Contains(id));
-                var usedInMenusList = await UnitOfWork.MenuRepository
-                                        .GetAsync(cancellationToken, menu => menu.MealOfTheDayTypes.Select(x => x.Id).Contains(id));
+                var isInUse =
+                    await UnitOfWork.DishRepository
+                        .AnyAsync(new DishForMealOfTheDayTypesSpecification([id]), cancellationToken)
+                    || await UnitOfWork.MenuRepository
+                        .AnyAsync(new MenuWithMealOfTheDayTypeSpecification(id), cancellationToken);
 
-                if (usedInDishesList.Any() || usedInMenusList.Any())
+                if (isInUse)
                     return Result.Failure(I18N
                         .GenereteSentence(x => x.UserErrors.ItemIsInUse, x => x.CommonTerms.MealOfTheDayType));
 
