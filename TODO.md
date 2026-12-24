@@ -6,15 +6,18 @@ Work through the first three sections in order.
 
 ## 1. Host on Azure and try it out
 
-The plan, commands and open choices are in [docs/azure.md](docs/azure.md).
+Everything is infrastructure as code, in this repo: Terraform for Azure and the GitHub settings, GitHub Actions for the CI/CD pipelines. The plan, known difficulties and open choices are in [docs/azure.md](docs/azure.md).
 
-- [ ] Commit the controllers work, if that isn't done yet
-- [ ] Install the Azure CLI and sign in with `az login`
-- [ ] Agree on the choices in the plan: registry, region, and how the apps log in to the database
-- [ ] Create the resource group, a budget alert and the free Azure SQL database
-- [ ] Build and push the two images
-- [ ] Run `PieceOfCake.DbMigrator` as a one-off job, with its own database login
-- [ ] Run the Web API, open only to our own IP address because it has no login yet
+- [ ] Install the Azure CLI and Terraform, and sign in with `az login`
+- [ ] Agree on the choices in the plan: database login, public or private images, region, and approval before deploying
+- [ ] Add the Terraform files that must stay private to `.gitignore`
+- [ ] `ci.yml`: build and run all tests on every pull request. Needs nothing from Azure, so it can come first
+- [ ] `infra/bootstrap`: state storage, the identity GitHub signs in with, and the GitHub settings. Run once by hand
+- [ ] `infra/main`: resource group, budget alert, free database, Container Apps environment, Web API and migrator job
+- [ ] Add the Terraform checks and plan to `ci.yml`
+- [ ] Create the database users for the migrator and the Web API
+- [ ] `deploy.yml`: push the images, apply Terraform, run the migrator, then update the Web API
+- [ ] Check that the API is open only to our own IP address, because it has no login yet
 - [ ] Try a few requests from `PieceOfCake.WebApi.http`: list dishes, create a menu, fill its calendar, delete it
 
 ## 2. Authentication and authorization with claims
@@ -33,7 +36,7 @@ Then:
 - [ ] Store the owner of a dish and of a menu (new migration). The seeded dishes have no owner
 - [ ] Only let owners change their dishes and menus
 - [ ] Test each endpoint without a login, without the claim, and with it
-- [ ] Remove the IP restriction on Azure
+- [ ] Remove the IP restriction on Azure, in Terraform
 
 ## 3. Dish approval
 
@@ -46,7 +49,6 @@ Then:
 - [ ] Menu summary and shopping list
 - [ ] Diet-based menus: high-protein, vegetarian, low-carb
 - [ ] Link the people in a menu to user accounts, instead of only a number
-- [ ] Build, test and deploy automatically (GitHub Actions)
 - [ ] Cache the lookups in `DishService`
 
 ## Done

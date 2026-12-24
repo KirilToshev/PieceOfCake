@@ -3,7 +3,7 @@
 Backend for a meal planner. Users share a library of dishes, each generating their own menus from it: given a date range, a number of people and meal types, the app fills a calendar with what everyone eats. A dish's servings are used up before moving to the next dish, so leftovers carry into later meals.
 
 Next steps and known issues are in `TODO.md` (repo root). Check it when picking up work, and update it when something is finished or discovered.
-The Azure hosting plan is in `docs/azure.md`.
+The Azure hosting plan is in `docs/azure.md`. Read it before working on hosting or CI/CD.
 
 ## Domain
 
@@ -40,6 +40,14 @@ Dependencies point inwards, towards Core.
 Folders on disk mirror the solution folders in `PieceOfCake.sln`. Keep them in step.
 
 Code is grouped by feature within Core and Application (`DishFeature`, `IngredientFeature`, `MenuFeature`).
+
+## Infrastructure as code
+
+Planned, see `docs/azure.md`.
+
+- Terraform in `infra/` defines all Azure resources and GitHub settings. GitHub Actions workflows in `.github/workflows/` define the CI/CD pipelines.
+- Don't create or change resources in the Azure portal or with `az`. Change the code and let the pipeline apply it. The only exception is `infra/bootstrap`, which is applied by hand once.
+- Never put secrets in Terraform files or variables, because they end up in its state.
 
 ## Result pattern
 
