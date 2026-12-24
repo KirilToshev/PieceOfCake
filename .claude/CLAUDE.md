@@ -35,4 +35,4 @@ Code is grouped by feature within Core and Application (`DishFeature`, `Ingredie
 - User-facing error text goes through `IResources`. Add new messages to both the default and `bg-BG` `.resx` files.
 - Services return DTOs, not entities.
 - Pass a `CancellationToken` through async calls, and await them.
-- Tests: `Core.Tests` uses NUnit and Moq, `Application.Tests` uses xUnit and NSubstitute. Shared fakes are in `Tests.Common`.
+- Tests use xUnit and NSubstitute. Shared fakes are in `Tests.Common`.

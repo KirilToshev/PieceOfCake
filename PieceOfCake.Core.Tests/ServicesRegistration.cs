@@ -1,42 +1,39 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
-using Moq;
-using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Resources;
+using PieceOfCake.Tests.Common.Fakes.Interfaces;
+using PieceOfCake.Tests.Common.Fakes;
+using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.DishFeature.Entities;
 using PieceOfCake.Core.IngredientFeature.Entities;
-using PieceOfCake.Tests.Common.Fakes;
-using PieceOfCake.Tests.Common.Fakes.Interfaces;
+using NSubstitute;
 using System.Linq.Expressions;
 
 namespace PieceOfCake.Core.Tests;
 public class ServicesRegistration
 {
-    private Mock<IUnitOfWork> _uowMock;
-    private Mock<IProductRepository> _productRepoMock;
-    private Mock<IMeasureUnitRepository> _measureUnitRepoMock;
-    private Mock<IMealOfTheDayTypeRepository> _mealOfTheDayTypeRepository;
-    
+    private IUnitOfWork _uowMock;
+    private IProductRepository _productRepoMock;
+    private IMeasureUnitRepository _measureUnitRepoMock;
+    private IMealOfTheDayTypeRepository _mealOfTheDayTypeRepository;
+
     public ServicesRegistration ()
     {
-        _measureUnitRepoMock = new Mock<IMeasureUnitRepository>();
-        _measureUnitRepoMock
-            .Setup(x => x.FirstOrDefaultAsync(It.IsAny<CancellationToken>(), It.IsAny<Expression<Func<MeasureUnit, bool>>>()))
-            .ReturnsAsync(null as MeasureUnit);
+        _measureUnitRepoMock = Substitute.For<IMeasureUnitRepository>();
+        _measureUnitRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<MeasureUnit, bool>>>())
+            .Returns(Task.FromResult(null as MeasureUnit));
 
-        _productRepoMock = new Mock<IProductRepository>();
-        _productRepoMock
-            .Setup(x => x.FirstOrDefaultAsync(It.IsAny<CancellationToken>(), It.IsAny<Expression<Func<Product, bool>>>()))
-            .ReturnsAsync(null as Product);
+        _productRepoMock = Substitute.For<IProductRepository>();
+        _productRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<Product, bool>>>())
+            .Returns(Task.FromResult(null as Product));
 
-        _mealOfTheDayTypeRepository = new Mock<IMealOfTheDayTypeRepository>();
-        _mealOfTheDayTypeRepository
-            .Setup(x => x.FirstOrDefaultAsync(It.IsAny<CancellationToken>(), It.IsAny<Expression<Func<MealOfTheDayType, bool>>>()))
-            .ReturnsAsync(null as MealOfTheDayType);
+        _mealOfTheDayTypeRepository = Substitute.For<IMealOfTheDayTypeRepository>();
+        _mealOfTheDayTypeRepository.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<MealOfTheDayType, bool>>>())
+            .Returns(Task.FromResult(null as MealOfTheDayType));
 
-        _uowMock = new Mock<IUnitOfWork>();
-        _uowMock.Setup(x => x.MeasureUnitRepository).Returns(_measureUnitRepoMock.Object);
-        _uowMock.Setup(x => x.ProductRepository).Returns(_productRepoMock.Object);
-        _uowMock.Setup(x => x.MealOfTheDayTypeRepository).Returns(_mealOfTheDayTypeRepository.Object);
+        _uowMock = Substitute.For<IUnitOfWork>();
+        _uowMock.MeasureUnitRepository.Returns(_measureUnitRepoMock);
+        _uowMock.ProductRepository.Returns(_productRepoMock);
+        _uowMock.MealOfTheDayTypeRepository.Returns(_mealOfTheDayTypeRepository);
     }
 
     public IServiceProvider Register ()
@@ -52,7 +49,7 @@ public class ServicesRegistration
         services.AddSingleton<IMeasureUnitFakes, MeasureUnitFakes>();
         services.AddSingleton<IProductFakes, ProductFakes>();
         services.AddSingleton<ITimePeriodFakes, TimePeriodFakes>();
-        services.AddSingleton(_uowMock.Object);
+        services.AddSingleton(_uowMock);
 
         return services.BuildServiceProvider();
     }

@@ -1,6 +1,5 @@
 using AutoFixture;
-using Moq;
-using NUnit.Framework;
+using NSubstitute;
 using PieceOfCake.Core.Common;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.IngredientFeature.Entities;
@@ -11,142 +10,134 @@ namespace PieceOfCake.Core.Tests.IngredientFeature.Entities;
 
 public class MeasureUnitTests : TestsBase
 {
-    private readonly Mock<IUnitOfWork> _uowMock;
-    private readonly Mock<IMeasureUnitRepository> _measureUnitRepoMock;
+    private readonly IUnitOfWork _uowMock;
+    private readonly IMeasureUnitRepository _measureUnitRepoMock;
 
     public MeasureUnitTests()
     {
-        _uowMock = new Mock<IUnitOfWork>();
-        _measureUnitRepoMock = new Mock<IMeasureUnitRepository>();
+        _uowMock = Substitute.For<IUnitOfWork>();
+        _measureUnitRepoMock = Substitute.For<IMeasureUnitRepository>();
+
+        _uowMock.MeasureUnitRepository.Returns(_measureUnitRepoMock);
+        _measureUnitRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<MeasureUnit, bool>>>())
+            .Returns(null as MeasureUnit);
     }
 
-    [SetUp]
-    public async Task BeforeEachTest ()
-    {
-        _uowMock.Setup(x => x.MeasureUnitRepository)
-            .Returns(_measureUnitRepoMock.Object);
-        _measureUnitRepoMock
-            .Setup(x => x.FirstOrDefaultAsync(It.IsAny<CancellationToken>(), It.IsAny<Expression<Func<MeasureUnit, bool>>>()))
-            .ReturnsAsync(null as MeasureUnit);
-    }
-
-    [TestCase("")]
-    [TestCase("  ")]
-    [TestCase(null)]
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    [InlineData(null)]
     public async Task Create_Should_Return_User_Error_If_Created_Without_Name (string? measureUnitName)
     {
-        var measureUnit = await MeasureUnit.CreateAsync(measureUnitName, Resources, _uowMock.Object, CancellationToken.None);
-        Assert.That(measureUnit.IsFailure);
-        Assert.That(measureUnit.Error, Is.EqualTo("Measure Unit must have name."));
+        var measureUnit = await MeasureUnit.CreateAsync(measureUnitName, Resources, _uowMock, CancellationToken.None);
+        Assert.True(measureUnit.IsFailure);
+        Assert.Equal("Measure Unit must have name.", measureUnit.Error);
     }
 
-    [Test]
+    [Fact]
     public async Task Create_Should_Return_User_Error_If_Name_Exceeds_Symbols_Count_Limit ()
     {
-        var measureUnit = await MeasureUnit.CreateAsync(Fixture.CreateStringOfLength(Constants.FIFTY + 1), Resources, _uowMock.Object, CancellationToken.None);
-        Assert.That(measureUnit.IsFailure);
-        Assert.That(measureUnit.Error, Is.EqualTo($"{Resources.CommonTerms.MeasureUnit} name should not exceed {Constants.FIFTY} symbols."));
+        var measureUnit = await MeasureUnit.CreateAsync(Fixture.CreateStringOfLength(Constants.FIFTY + 1), Resources, _uowMock, CancellationToken.None);
+        Assert.True(measureUnit.IsFailure);
+        Assert.Equal($"{Resources.CommonTerms.MeasureUnit} name should not exceed {Constants.FIFTY} symbols.", measureUnit.Error);
     }
 
-    [Test]
+    [Fact]
     public async Task Create_Should_Return_User_Error_If_Name_Already_Exists ()
     {
         //Arrange
         var alreadyExistingName = Fixture.Create<string>();
-        var measureUnitResult = await MeasureUnit.CreateAsync(alreadyExistingName, Resources, _uowMock.Object, CancellationToken.None);
-        _measureUnitRepoMock
-            .Setup(x => x.FirstOrDefaultAsync(It.IsAny<CancellationToken>(), It.IsAny<Expression<Func<MeasureUnit, bool>>>()))
-            .ReturnsAsync(measureUnitResult.Value);
+        var measureUnitResult = await MeasureUnit.CreateAsync(alreadyExistingName, Resources, _uowMock, CancellationToken.None);
+        _measureUnitRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<MeasureUnit, bool>>>())
+            .Returns(measureUnitResult.Value);
 
         //Act
-        var result = await MeasureUnit.CreateAsync(alreadyExistingName, Resources, _uowMock.Object, CancellationToken.None);
+        var result = await MeasureUnit.CreateAsync(alreadyExistingName, Resources, _uowMock, CancellationToken.None);
 
         //Assert
-        Assert.That(result.IsFailure);
-        Assert.That(result.Error, Is.EqualTo($"An entity with name {alreadyExistingName} already exist."));
+        Assert.True(result.IsFailure);
+        Assert.Equal($"An entity with name {alreadyExistingName} already exist.", result.Error);
     }
 
-    [Test]
+    [Fact]
     public async Task Create_Should_Succseed_If_Name_Meets_Requirenements ()
     {
         //Arrange
         var validName = Fixture.CreateStringOfLength(Constants.FIFTY);
         
         //Act
-        var result = await MeasureUnit.CreateAsync(validName, Resources, _uowMock.Object, CancellationToken.None);
+        var result = await MeasureUnit.CreateAsync(validName, Resources, _uowMock, CancellationToken.None);
 
         //Assert
-        Assert.That(result.IsSuccess);
-        Assert.That(result.Value.Name.Value, Is.EqualTo(validName));
+        Assert.True(result.IsSuccess);
+        Assert.Equal(validName, result.Value.Name.Value);
     }
 
-    [TestCase("")]
-    [TestCase("  ")]
-    [TestCase(null)]
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    [InlineData(null)]
     public async Task Update_Should_Return_User_Error_If_Updated_Without_Name (string? measureUnitName)
     {
         var name = Fixture.Create<string>();
-        var measureUnitResult = await MeasureUnit.CreateAsync(name, Resources, _uowMock.Object, CancellationToken.None);
+        var measureUnitResult = await MeasureUnit.CreateAsync(name, Resources, _uowMock, CancellationToken.None);
         var measureUnit = measureUnitResult.Value;
-        _measureUnitRepoMock
-            .Setup(x => x.FirstOrDefaultAsync(It.IsAny<CancellationToken>(), It.IsAny<Expression<Func<MeasureUnit, bool>>>()))
-            .ReturnsAsync(measureUnit);
+        _measureUnitRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<MeasureUnit, bool>>>())
+            .Returns(measureUnit);
 
         //Act
-        var result = await measureUnit.UpdateAsync(measureUnitName, Resources, _uowMock.Object, CancellationToken.None);
+        var result = await measureUnit.UpdateAsync(measureUnitName, Resources, _uowMock, CancellationToken.None);
 
-        Assert.That(result.IsFailure);
-        Assert.That(result.Error, Is.EqualTo("Measure Unit must have name."));
+        Assert.True(result.IsFailure);
+        Assert.Equal("Measure Unit must have name.", result.Error);
     }
 
-    [Test]
+    [Fact]
     public async Task Update_Should_Return_User_Error_If_Name_Exceeds_Symbols_Count_Limit ()
     {
         //Arrange
         var name = Fixture.Create<string>();
-        var measureUnit = await MeasureUnit.CreateAsync(name, Resources, _uowMock.Object, CancellationToken.None);
-        _measureUnitRepoMock
-            .Setup(x => x.FirstOrDefaultAsync(It.IsAny<CancellationToken>(), It.IsAny<Expression<Func<MeasureUnit, bool>>>()))
-            .ReturnsAsync(measureUnit.Value);
+        var measureUnit = await MeasureUnit.CreateAsync(name, Resources, _uowMock, CancellationToken.None);
+        _measureUnitRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<MeasureUnit, bool>>>())
+            .Returns(measureUnit.Value);
 
         //Act
-        var result = await measureUnit.Value.UpdateAsync(Fixture.CreateStringOfLength(Constants.FIFTY + 1), Resources, _uowMock.Object, CancellationToken.None);
+        var result = await measureUnit.Value.UpdateAsync(Fixture.CreateStringOfLength(Constants.FIFTY + 1), Resources, _uowMock, CancellationToken.None);
 
-        Assert.That(result.IsFailure);
-        Assert.That(result.Error, Is.EqualTo($"{Resources.CommonTerms.MeasureUnit} name should not exceed {Constants.FIFTY} symbols."));
+        Assert.True(result.IsFailure);
+        Assert.Equal($"{Resources.CommonTerms.MeasureUnit} name should not exceed {Constants.FIFTY} symbols.", result.Error);
     }
 
-    [Test]
+    [Fact]
     public async Task Update_Should_Return_User_Error_If_Name_Already_Exists ()
     {
         //Arrange
         var name = Fixture.Create<string>();
-        var measureUnit = await MeasureUnit.CreateAsync(name, Resources, _uowMock.Object, CancellationToken.None);
-        _measureUnitRepoMock
-            .Setup(x => x.FirstOrDefaultAsync(It.IsAny<CancellationToken>(), It.IsAny<Expression<Func<MeasureUnit, bool>>>()))
-            .ReturnsAsync(measureUnit.Value);
+        var measureUnit = await MeasureUnit.CreateAsync(name, Resources, _uowMock, CancellationToken.None);
+        _measureUnitRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<MeasureUnit, bool>>>())
+            .Returns(measureUnit.Value);
 
         //Act
-        var result = await measureUnit.Value.UpdateAsync(name, Resources, _uowMock.Object, CancellationToken.None);
+        var result = await measureUnit.Value.UpdateAsync(name, Resources, _uowMock, CancellationToken.None);
 
         //Assert
-        Assert.That(result.IsFailure);
-        Assert.That(result.Error, Is.EqualTo($"An entity with name {name} already exist."));
+        Assert.True(result.IsFailure);
+        Assert.Equal($"An entity with name {name} already exist.", result.Error);
     }
 
-    [Test]
+    [Fact]
     public async Task Update_Should_Succseed_If_Name_Meets_Requirenements ()
     {
         //Arrange
         var name = Fixture.CreateStringOfLength(Constants.FIFTY);
-        var measureUnit = await MeasureUnit.CreateAsync(name, Resources, _uowMock.Object, CancellationToken.None);
+        var measureUnit = await MeasureUnit.CreateAsync(name, Resources, _uowMock, CancellationToken.None);
         var updatedName = Fixture.CreateStringOfLength(Constants.TWO);
 
         //Act
-        var result = await measureUnit.Value.UpdateAsync(updatedName, Resources, _uowMock.Object, CancellationToken.None);
+        var result = await measureUnit.Value.UpdateAsync(updatedName, Resources, _uowMock, CancellationToken.None);
 
         //Assert
-        Assert.That(result.IsSuccess);
-        Assert.That(result.Value.Name.Value, Is.EqualTo(updatedName));
+        Assert.True(result.IsSuccess);
+        Assert.Equal(updatedName, result.Value.Name.Value);
     }
 }

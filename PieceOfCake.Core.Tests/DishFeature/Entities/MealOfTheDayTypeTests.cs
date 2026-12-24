@@ -1,6 +1,5 @@
 ﻿using AutoFixture;
-using Moq;
-using NUnit.Framework;
+using NSubstitute;
 using PieceOfCake.Core.Common;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.DishFeature.Entities;
@@ -11,141 +10,133 @@ namespace PieceOfCake.Core.Tests.DishFeature.Entities;
 
 public class MealOfTheDayTypeTests : TestsBase
 {
-    private readonly Mock<IUnitOfWork> _uowMock;
-    private readonly Mock<IMealOfTheDayTypeRepository> _mealTypeRepoMock;
+    private readonly IUnitOfWork _uowMock;
+    private readonly IMealOfTheDayTypeRepository _mealTypeRepoMock;
 
     public MealOfTheDayTypeTests()
     {
-        _uowMock = new Mock<IUnitOfWork>();
-        _mealTypeRepoMock = new Mock<IMealOfTheDayTypeRepository>();
+        _uowMock = Substitute.For<IUnitOfWork>();
+        _mealTypeRepoMock = Substitute.For<IMealOfTheDayTypeRepository>();
+
+        _uowMock.MealOfTheDayTypeRepository.Returns(_mealTypeRepoMock);
+        _mealTypeRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<MealOfTheDayType, bool>>>())
+            .Returns(null as MealOfTheDayType);
     }
 
-    [SetUp]
-    public async Task BeforeEachTest ()
-    {
-        _uowMock.Setup(x => x.MealOfTheDayTypeRepository)
-            .Returns(_mealTypeRepoMock.Object);
-        _mealTypeRepoMock
-            .Setup(x => x.FirstOrDefaultAsync(It.IsAny<CancellationToken>(), It.IsAny<Expression<Func<MealOfTheDayType, bool>>>()))
-            .ReturnsAsync(null as MealOfTheDayType);
-    }
-
-    [TestCase("")]
-    [TestCase("  ")]
-    [TestCase(null)]
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    [InlineData(null)]
     public async Task Create_Should_Return_User_Error_If_Created_Without_Name (string? name)
     {
-        var mealType = await MealOfTheDayType.Create(name, Resources, _uowMock.Object, CancellationToken.None);
-        Assert.That(mealType.IsFailure);
-        Assert.That(mealType.Error, Is.EqualTo($"{Resources.CommonTerms.MealOfTheDayType} must have name."));
+        var mealType = await MealOfTheDayType.Create(name, Resources, _uowMock, CancellationToken.None);
+        Assert.True(mealType.IsFailure);
+        Assert.Equal($"{Resources.CommonTerms.MealOfTheDayType} must have name.", mealType.Error);
     }
 
-    [Test]
+    [Fact]
     public async Task Create_Should_Return_User_Error_If_Name_Exceeds_Symbols_Count_Limit ()
     {
-        var mealType = await MealOfTheDayType.Create(Fixture.CreateStringOfLength(Constants.FIFTY + 1), Resources, _uowMock.Object, CancellationToken.None);
-        Assert.That(mealType.IsFailure);
-        Assert.That(mealType.Error, Is.EqualTo($"{Resources.CommonTerms.MealOfTheDayType} name should not exceed {Constants.FIFTY} symbols."));
+        var mealType = await MealOfTheDayType.Create(Fixture.CreateStringOfLength(Constants.FIFTY + 1), Resources, _uowMock, CancellationToken.None);
+        Assert.True(mealType.IsFailure);
+        Assert.Equal($"{Resources.CommonTerms.MealOfTheDayType} name should not exceed {Constants.FIFTY} symbols.", mealType.Error);
     }
 
-    [Test]
+    [Fact]
     public async Task Create_Should_Return_User_Error_If_Name_Already_Exists ()
     {
         //Arrange
         var alreadyExistingName = Fixture.Create<string>();
-        var mealType = await MealOfTheDayType.Create(alreadyExistingName, Resources, _uowMock.Object, CancellationToken.None);
-        _mealTypeRepoMock
-            .Setup(x => x.FirstOrDefaultAsync(It.IsAny<CancellationToken>(), It.IsAny<Expression<Func<MealOfTheDayType, bool>>>()))
-            .ReturnsAsync(mealType.Value);
+        var mealType = await MealOfTheDayType.Create(alreadyExistingName, Resources, _uowMock, CancellationToken.None);
+        _mealTypeRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<MealOfTheDayType, bool>>>())
+            .Returns(mealType.Value);
 
         //Act
-        var result = await MealOfTheDayType.Create(alreadyExistingName, Resources, _uowMock.Object, CancellationToken.None);
+        var result = await MealOfTheDayType.Create(alreadyExistingName, Resources, _uowMock, CancellationToken.None);
 
         //Assert
-        Assert.That(result.IsFailure);
-        Assert.That(result.Error, Is.EqualTo($"An entity with name {alreadyExistingName} already exist."));
+        Assert.True(result.IsFailure);
+        Assert.Equal($"An entity with name {alreadyExistingName} already exist.", result.Error);
     }
 
-    [Test]
+    [Fact]
     public async Task Create_Should_Succseed_If_Name_Meets_Requirenements ()
     {
         //Arrange
         var validName = Fixture.CreateStringOfLength(Constants.FIFTY);
 
         //Act
-        var result = await MealOfTheDayType.Create(validName, Resources, _uowMock.Object, CancellationToken.None);
+        var result = await MealOfTheDayType.Create(validName, Resources, _uowMock, CancellationToken.None);
 
         //Assert
-        Assert.That(result.IsSuccess);
-        Assert.That(result.Value.Name.Value, Is.EqualTo(validName));
+        Assert.True(result.IsSuccess);
+        Assert.Equal(validName, result.Value.Name.Value);
     }
 
-    [TestCase("")]
-    [TestCase("  ")]
-    [TestCase(null)]
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    [InlineData(null)]
     public async Task Update_Should_Return_User_Error_If_Updated_Without_Name (string? updatedName)
     {
         var name = Fixture.Create<string>();
-        var mealType = await MealOfTheDayType.Create(name, Resources, _uowMock.Object, CancellationToken.None);
-        _mealTypeRepoMock
-            .Setup(x => x.FirstOrDefaultAsync(It.IsAny<CancellationToken>(), It.IsAny<Expression<Func<MealOfTheDayType, bool>>>()))
-            .ReturnsAsync(mealType.Value);
+        var mealType = await MealOfTheDayType.Create(name, Resources, _uowMock, CancellationToken.None);
+        _mealTypeRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<MealOfTheDayType, bool>>>())
+            .Returns(mealType.Value);
 
         //Act
-        var result = await mealType.Value.UpdateAsync(updatedName, Resources, _uowMock.Object, CancellationToken.None);
+        var result = await mealType.Value.UpdateAsync(updatedName, Resources, _uowMock, CancellationToken.None);
 
-        Assert.That(result.IsFailure);
-        Assert.That(result.Error, Is.EqualTo($"{Resources.CommonTerms.MealOfTheDayType} must have name."));
+        Assert.True(result.IsFailure);
+        Assert.Equal($"{Resources.CommonTerms.MealOfTheDayType} must have name.", result.Error);
     }
 
-    [Test]
+    [Fact]
     public async Task Update_Should_Return_User_Error_If_Name_Exceeds_Symbols_Count_Limit ()
     {
         //Arrange
         var name = Fixture.Create<string>();
-        var mealType = await MealOfTheDayType.Create(name, Resources, _uowMock.Object, CancellationToken.None);
-        _mealTypeRepoMock
-            .Setup(x => x.FirstOrDefaultAsync(It.IsAny<CancellationToken>(), It.IsAny<Expression<Func<MealOfTheDayType, bool>>>()))
-            .ReturnsAsync(mealType.Value);
+        var mealType = await MealOfTheDayType.Create(name, Resources, _uowMock, CancellationToken.None);
+        _mealTypeRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<MealOfTheDayType, bool>>>())
+            .Returns(mealType.Value);
 
         //Act
-        var result = await mealType.Value.UpdateAsync(Fixture.CreateStringOfLength(Constants.FIFTY + 1), Resources, _uowMock.Object, CancellationToken.None);
+        var result = await mealType.Value.UpdateAsync(Fixture.CreateStringOfLength(Constants.FIFTY + 1), Resources, _uowMock, CancellationToken.None);
 
-        Assert.That(result.IsFailure);
-        Assert.That(result.Error, Is.EqualTo($"{Resources.CommonTerms.MealOfTheDayType} name should not exceed {Constants.FIFTY} symbols."));
+        Assert.True(result.IsFailure);
+        Assert.Equal($"{Resources.CommonTerms.MealOfTheDayType} name should not exceed {Constants.FIFTY} symbols.", result.Error);
     }
 
-    [Test]
+    [Fact]
     public async Task Update_Should_Return_User_Error_If_Name_Already_Exists ()
     {
         //Arrange
         var name = Fixture.Create<string>();
-        var mealType = await MealOfTheDayType.Create(name, Resources, _uowMock.Object, CancellationToken.None);
-        _mealTypeRepoMock
-            .Setup(x => x.FirstOrDefaultAsync(It.IsAny<CancellationToken>(), It.IsAny<Expression<Func<MealOfTheDayType, bool>>>()))
-            .ReturnsAsync(mealType.Value);
+        var mealType = await MealOfTheDayType.Create(name, Resources, _uowMock, CancellationToken.None);
+        _mealTypeRepoMock.FirstOrDefaultAsync(Arg.Any<CancellationToken>(), Arg.Any<Expression<Func<MealOfTheDayType, bool>>>())
+            .Returns(mealType.Value);
 
         //Act
-        var result = await mealType.Value.UpdateAsync(name, Resources, _uowMock.Object, CancellationToken.None);
+        var result = await mealType.Value.UpdateAsync(name, Resources, _uowMock, CancellationToken.None);
 
         //Assert
-        Assert.That(result.IsFailure);
-        Assert.That(result.Error, Is.EqualTo($"An entity with name {name} already exist."));
+        Assert.True(result.IsFailure);
+        Assert.Equal($"An entity with name {name} already exist.", result.Error);
     }
 
-    [Test]
+    [Fact]
     public async Task Update_Should_Succseed_If_Name_Meets_Requirenements ()
     {
         //Arrange
         var name = Fixture.CreateStringOfLength(Constants.FIFTY);
-        var measureUnit = await MealOfTheDayType.Create(name, Resources, _uowMock.Object, CancellationToken.None);
+        var measureUnit = await MealOfTheDayType.Create(name, Resources, _uowMock, CancellationToken.None);
         var updatedName = Fixture.CreateStringOfLength(Constants.TWO);
 
         //Act
-        var result = await measureUnit.Value.UpdateAsync(updatedName, Resources, _uowMock.Object, CancellationToken.None);
+        var result = await measureUnit.Value.UpdateAsync(updatedName, Resources, _uowMock, CancellationToken.None);
 
         //Assert
-        Assert.That(result.IsSuccess);
-        Assert.That(result.Value.Name.Value, Is.EqualTo(updatedName));
+        Assert.True(result.IsSuccess);
+        Assert.Equal(updatedName, result.Value.Name.Value);
     }
 }

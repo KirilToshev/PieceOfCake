@@ -1,4 +1,3 @@
-using NUnit.Framework;
 using PieceOfCake.Core.MenuFeature.CalculationStrategies;
 using PieceOfCake.Core.MenuFeature.Calendar;
 using PieceOfCake.Tests.Common;
@@ -20,13 +19,7 @@ public class DefaultMenuCalculationStrategyTests : TestsBase
         _mealOfTheDayTypeFakes = GetRequiredService<IMealOfTheDayTypeFakes> ();
     }
 
-    [SetUp]
-    public void BeforeEachTest ()
-    {
-        
-    }
-
-    [Test]
+    [Fact]
     public void Calculate_Should_Error_Message_When_There_Are_No_Dishes_Of_MealType ()
     {
         var breakfastDish = _dishFakes.Breakfast();
@@ -45,11 +38,11 @@ public class DefaultMenuCalculationStrategyTests : TestsBase
         var sut = new DefaultMenuCalculationStrategy(Resources);
         var result = sut.Calculate(menuCalendar, dishes);
 
-        Assert.That(result.IsFailure);
-        Assert.That(result.Error, Is.EqualTo($"There are not enough dishes of menu type {_mealOfTheDayTypeFakes.Lunch.Name},{_mealOfTheDayTypeFakes.Dinner.Name} to complete your menu."));
+        Assert.True(result.IsFailure);
+        Assert.Equal($"There are not enough dishes of menu type {_mealOfTheDayTypeFakes.Lunch.Name},{_mealOfTheDayTypeFakes.Dinner.Name} to complete your menu.", result.Error);
     }
 
-    [Test]
+    [Fact]
     public void Calculate_Should_Fill_Calendar_For_One_Day_With_Breakfast_For_One_Person ()
     {
         var breakfastDish = _dishFakes.Breakfast(2);
@@ -68,16 +61,16 @@ public class DefaultMenuCalculationStrategyTests : TestsBase
         var sut = new DefaultMenuCalculationStrategy(Resources);
         var result = sut.Calculate(menuCalendar, dishes);
 
-        Assert.That(result.Value.Count() == 1);
+        Assert.Single(result.Value);
         var calendarItem = result.Value.FirstOrDefault()!;
-        Assert.That(calendarItem.Date, Is.EqualTo(_timePeriodFakes.OneDay.StartDate));
-        Assert.That(calendarItem.Date, Is.EqualTo(_timePeriodFakes.OneDay.EndDate));
-        Assert.That(calendarItem.MealOfTheDayTypes.Count(), Is.EqualTo(1));
+        Assert.Equal(_timePeriodFakes.OneDay.StartDate, calendarItem.Date);
+        Assert.Equal(_timePeriodFakes.OneDay.EndDate, calendarItem.Date);
+        Assert.Single(calendarItem.MealOfTheDayTypes);
         var calendarMealOfTheDayType = calendarItem.MealOfTheDayTypes.FirstOrDefault()!;
-        Assert.That(calendarMealOfTheDayType.Id, Is.EqualTo(_mealOfTheDayTypeFakes.Breakfast.Id));
-        Assert.That(calendarMealOfTheDayType.Dishes.Count(), Is.EqualTo(numberOfPeople));
+        Assert.Equal(_mealOfTheDayTypeFakes.Breakfast.Id, calendarMealOfTheDayType.Id);
+        Assert.Equal(numberOfPeople, calendarMealOfTheDayType.Dishes.Count());
         var dish = calendarMealOfTheDayType.Dishes.FirstOrDefault()!;
-        Assert.That(dish.Id, Is.EqualTo(breakfastDish.Id));
+        Assert.Equal(breakfastDish.Id, dish.Id);
     }
 
     /// <summary>
@@ -93,7 +86,7 @@ public class DefaultMenuCalculationStrategyTests : TestsBase
     /// 2|  breakfastDish              |  lunchDish                  |  dinnerDish                 |
     /// -|-----------------------------|-----------------------------|-----------------------------|
     /// </summary>
-    [Test]
+    [Fact]
     public void Calculate_Should_Fill_Calendar_For_Two_Days_With_Breakfast_Lunch_And_Dinner_For_Two_People ()
     {
         var breakfastDish = _dishFakes.Breakfast(2);
@@ -132,19 +125,18 @@ public class DefaultMenuCalculationStrategyTests : TestsBase
         var sut = new DefaultMenuCalculationStrategy(Resources);
         var result = sut.Calculate(menuCalendar, dishes);
 
-        Assert.That(result.Value.Count() == 2);
+        Assert.Equal(2, result.Value.Count());
         foreach ( var calendarItem in result.Value )
         {
-            Assert.That(_timePeriodFakes.TwoDays.IsInPeriod(calendarItem.Date));
-            Assert.That(calendarItem.MealOfTheDayTypes.Count() == 3);
+            Assert.True(_timePeriodFakes.TwoDays.IsInPeriod(calendarItem.Date));
+            Assert.Equal(3, calendarItem.MealOfTheDayTypes.Count());
             foreach (var calendarMealOfTheDayType in calendarItem.MealOfTheDayTypes)
             {
-                Assert.That(menuCalendar.MealOfTheDayTypes.Any(x => x.Id == calendarMealOfTheDayType.Id));
-                Assert.That(calendarMealOfTheDayType.Dishes.Count() == 2);
+                Assert.Contains(menuCalendar.MealOfTheDayTypes, x => x.Id == calendarMealOfTheDayType.Id);
+                Assert.Equal(2, calendarMealOfTheDayType.Dishes.Count());
                 foreach (var dish in calendarMealOfTheDayType.Dishes)
                 {
-                    Assert.That(dishes.First(x => x.Id == dish.Id).Name.Value,
-                        Is.EqualTo(expectedServings[dishesServingsIndex].Name.Value));
+                    Assert.Equal(expectedServings[dishesServingsIndex].Name.Value, dishes.First(x => x.Id == dish.Id).Name.Value);
                     dishesServingsIndex++;
                 }
             }
@@ -169,7 +161,7 @@ public class DefaultMenuCalculationStrategyTests : TestsBase
     /// 3|  lunchAndDinnerDish2Servings|  dinnerDish                 |
     /// -|-----------------------------|-----------------------------|
     /// </summary>                     
-    [Test]                             
+    [Fact]
     public void Calculate_Should_Fill_Calendar_For_Two_Days_With_Lunch_And_Dinner_For_Two_People ()
     {
         var lunchAndDinnerDish3Servings = _dishFakes.LunchAndDinner(TestsConstants.Dishes.LUNCH_AND_DINNER_DISH + "with 3 servings", 3);
@@ -206,19 +198,18 @@ public class DefaultMenuCalculationStrategyTests : TestsBase
             dinnerDish,
         };
 
-        Assert.That(result.Value.Count() == 3);
+        Assert.Equal(3, result.Value.Count());
         foreach (var calendarItem in result.Value)
         {
-            Assert.That(_timePeriodFakes.ThreeDays.IsInPeriod(calendarItem.Date));
-            Assert.That(calendarItem.MealOfTheDayTypes.Count() == 2);
+            Assert.True(_timePeriodFakes.ThreeDays.IsInPeriod(calendarItem.Date));
+            Assert.Equal(2, calendarItem.MealOfTheDayTypes.Count());
             foreach (var calendarMealOfTheDayType in calendarItem.MealOfTheDayTypes)
             {
-                Assert.That(menuCalendar.MealOfTheDayTypes.Any(x => x.Id == calendarMealOfTheDayType.Id));
-                Assert.That(calendarMealOfTheDayType.Dishes.Count() == 2);
+                Assert.Contains(menuCalendar.MealOfTheDayTypes, x => x.Id == calendarMealOfTheDayType.Id);
+                Assert.Equal(2, calendarMealOfTheDayType.Dishes.Count());
                 foreach (var dish in calendarMealOfTheDayType.Dishes)
                 {
-                    Assert.That(dishes.First(x => x.Id == dish.Id).Name.Value,
-                        Is.EqualTo(expectedServings[dishesServingsIndex].Name.Value));
+                    Assert.Equal(expectedServings[dishesServingsIndex].Name.Value, dishes.First(x => x.Id == dish.Id).Name.Value);
                     dishesServingsIndex++;
                 }
             }
@@ -233,7 +224,7 @@ public class DefaultMenuCalculationStrategyTests : TestsBase
     /// 1|  lunchAndDinnerDish2        |  dinnerDish                 |
     /// -|-----------------------------|-----------------------------|
     /// </summary>
-    [Test]
+    [Fact]
     public void Calculate_Should_Fill_Calendar_For_One_Day_With_Lunch_And_Dinner_For_Two_People ()
     {
         var lunchAndDinnerDish1 = _dishFakes.LunchAndDinner(TestsConstants.Dishes.LUNCH_AND_DINNER_DISH + "1", 1);
@@ -262,19 +253,18 @@ public class DefaultMenuCalculationStrategyTests : TestsBase
             dinnerDish
         };
 
-        Assert.That(result.Value.Count(), Is.EqualTo(1));
+        Assert.Single(result.Value);
         foreach (var calendarItem in result.Value)
         {
-            Assert.That(_timePeriodFakes.ThreeDays.IsInPeriod(calendarItem.Date));
-            Assert.That(calendarItem.MealOfTheDayTypes.Count(), Is.EqualTo(2));
+            Assert.True(_timePeriodFakes.ThreeDays.IsInPeriod(calendarItem.Date));
+            Assert.Equal(2, calendarItem.MealOfTheDayTypes.Count());
             foreach (var calendarMealOfTheDayType in calendarItem.MealOfTheDayTypes)
             {
-                Assert.That(menuCalendar.MealOfTheDayTypes.Any(x => x.Id == calendarMealOfTheDayType.Id));
-                Assert.That(calendarMealOfTheDayType.Dishes.Count(), Is.EqualTo(2));
+                Assert.Contains(menuCalendar.MealOfTheDayTypes, x => x.Id == calendarMealOfTheDayType.Id);
+                Assert.Equal(2, calendarMealOfTheDayType.Dishes.Count());
                 foreach (var dish in calendarMealOfTheDayType.Dishes)
                 {
-                    Assert.That(dishes.First(x => x.Id == dish.Id).Name.Value,
-                        Is.EqualTo(expectedServings[dishesServingsIndex].Name.Value));
+                    Assert.Equal(expectedServings[dishesServingsIndex].Name.Value, dishes.First(x => x.Id == dish.Id).Name.Value);
                     dishesServingsIndex++;
                 }
             }
