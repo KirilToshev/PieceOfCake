@@ -31,3 +31,18 @@ resource "github_repository_environment_deployment_policy" "main_only" {
   environment    = github_repository_environment.production.environment
   branch_pattern = "main"
 }
+
+# Tells the deploy job which account to sign in as. These are ids, not passwords.
+# Saved as secrets so GitHub hides them in the logs, which are public.
+resource "github_actions_environment_secret" "azure" {
+  for_each = {
+    AZURE_CLIENT_ID       = azurerm_user_assigned_identity.deploy.client_id
+    AZURE_TENANT_ID       = azurerm_user_assigned_identity.deploy.tenant_id
+    AZURE_SUBSCRIPTION_ID = data.azurerm_client_config.current.subscription_id
+  }
+
+  repository  = github_repository_environment.production.repository
+  environment = github_repository_environment.production.environment
+  secret_name = each.key
+  value       = each.value
+}
