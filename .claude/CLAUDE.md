@@ -41,6 +41,17 @@ Folders on disk mirror the solution folders in `PieceOfCake.sln`. Keep them in s
 
 Code is grouped by feature within Core and Application (`DishFeature`, `IngredientFeature`, `MenuFeature`).
 
+## Branches and CI/CD
+
+- `develop`: commit all work here.
+- `main`: the released version. Never commit or push to it. It only changes through a pull request from `develop`, and merging one triggers CD, so treat every merge as a release.
+- Merge `develop` into `main` with a merge commit, not squash or rebase, and keep `develop` afterwards. Otherwise the two histories drift apart and later pull requests conflict.
+- **CI** (`.github/workflows/ci.yml`): builds and runs all tests on every pull request and every push to `develop`. If `develop` turns red, fix it before adding more work.
+- **CD** (`.github/workflows/deploy.yml`): on every merge to `main`, builds the Web API and migrator images and pushes them to GitHub Container Registry, tagged with the commit id. Deploying them to Azure is planned, see `docs/azure.md`.
+- A GitHub ruleset protects `main`: pull requests only, `Build and test` must pass, no force pushes or deletion. It was set by hand and will move to Terraform.
+- `Build and test` is the job's `name` in `ci.yml`. Renaming it blocks every merge until the ruleset is updated too.
+- The repo and its workflow logs are public. Never commit or print secrets.
+
 ## Infrastructure as code
 
 Planned, see `docs/azure.md`.

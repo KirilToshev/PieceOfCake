@@ -11,12 +11,15 @@ Everything is infrastructure as code, in this repo: Terraform for Azure and the 
 - [ ] Install the Azure CLI and Terraform, and sign in with `az login`
 - [ ] Agree on the choices in the plan: database login, public or private images, region, and approval before deploying
 - [ ] Add the Terraform files that must stay private to `.gitignore`
-- [ ] `ci.yml`: build and run all tests on every pull request. Needs nothing from Azure, so it can come first
+- [x] `ci.yml`: build and run all tests on every pull request. Needs nothing from Azure, so it can come first
+- [x] Protect `main` on GitHub: changes only through pull requests with a green `Build and test`
+- [ ] Move the `main` ruleset into Terraform with the other GitHub settings. It was set by hand
+- [ ] `deploy.yml`: build both images and push them to GitHub Container Registry. Written, tick it after the first green run on `main`
 - [ ] `infra/bootstrap`: state storage, the identity GitHub signs in with, and the GitHub settings. Run once by hand
 - [ ] `infra/main`: resource group, budget alert, free database, Container Apps environment, Web API and migrator job
 - [ ] Add the Terraform checks and plan to `ci.yml`
 - [ ] Create the database users for the migrator and the Web API
-- [ ] `deploy.yml`: push the images, apply Terraform, run the migrator, then update the Web API
+- [ ] `deploy.yml`: apply Terraform, run the migrator, then update the Web API
 - [ ] Check that the API is open only to our own IP address, because it has no login yet
 - [ ] Try a few requests from `PieceOfCake.WebApi.http`: list dishes, create a menu, fill its calendar, delete it
 

@@ -1,0 +1,39 @@
+name: CD
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  # Tagged with the commit id, so every image can be traced back to its code.
+  WEBAPI_IMAGE: ghcr.io/kiriltoshev/pieceofcake-webapi:${{ github.sha }}
+  MIGRATOR_IMAGE: ghcr.io/kiriltoshev/pieceofcake-dbmigrator:${{ github.sha }}
+
+jobs:
+  images:
+    name: Build and push images
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Build the Web API image
+        run: docker build -t "$WEBAPI_IMAGE" -f Presentation/PieceOfCake.WebApi/Dockerfile .
+
+      - name: Build the migrator image
+        run: docker build -t "$MIGRATOR_IMAGE" -f Infrastructure/PieceOfCake.DbMigrator/Dockerfile .
+
+      - name: Sign in to GitHub Container Registry
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Push both images
+        run: |
+          docker push "$WEBAPI_IMAGE"
+          docker push "$MIGRATOR_IMAGE"
