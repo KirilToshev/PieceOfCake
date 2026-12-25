@@ -46,3 +46,17 @@ resource "github_actions_environment_secret" "azure" {
   secret_name = each.key
   value       = each.value
 }
+
+variable "our_ip_address" {
+  description = "Our public IP address, the only one let in. Set it in terraform.tfvars, which stays out of git."
+  type        = string
+  sensitive   = true
+}
+
+# A secret, so GitHub hides it in the public logs.
+resource "github_actions_environment_secret" "our_ip_address" {
+  repository  = github_repository_environment.production.repository
+  environment = github_repository_environment.production.environment
+  secret_name = "OUR_IP_ADDRESS"
+  value       = var.our_ip_address
+}
