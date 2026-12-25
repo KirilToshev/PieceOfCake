@@ -1,6 +1,6 @@
 # Hosting on Azure
 
-A plan. `ci.yml` and the image part of `deploy.yml` exist, but nothing has been created on Azure yet. Facts were checked against the linked pages on 2026-12-24.
+A plan. `ci.yml` and the image part of `deploy.yml` exist, and on Azure only the state storage from `infra/bootstrap`. Facts were checked against the linked pages on 2026-12-24.
 
 ## Goal
 
@@ -69,8 +69,8 @@ Terraform would update the job and the API together, and doesn't run the job. So
    - Managed identity, without passwords (suggested). `Microsoft.Data.SqlClient` 7 also needs the [`Microsoft.Data.SqlClient.Extensions.Azure`](https://learn.microsoft.com/en-us/sql/connect/ado-net/sql/azure-active-directory-authentication) package for this.
    - SQL logins with passwords. Works with the current code, but the passwords end up in the Terraform state.
 2. **Images public or private.** Decided: public. The code is public too, and Azure needs no registry login.
-3. **Region.** Suggested: West Europe. Check that it offers the free database, and that our subscription may create SQL servers there. New ones are sometimes refused. It is hard to change later.
-4. **Approval before deploying.** Whether a push to `main` deploys right away, or waits for a click in GitHub. Suggested: use a GitHub environment from the start, even without approval. It changes the name Azure trusts, so adding it later means running `bootstrap` again.
+3. **Region.** Decided: Poland Central. It is hard to change later. Checked for our subscription on 2026-12-25: West Europe [doesn't accept new customers](https://aka.ms/locationineligible), and North Europe and Germany West Central refuse new SQL servers. Poland Central, Sweden Central, Austria East, Italy North and France Central allow both storage and SQL.
+4. **Approval before deploying.** Decided: a deployment waits for a click in GitHub, because the subscription has no spending limit. The GitHub environment is called `production`, and Azure trusts that exact name. Because Azure checks the environment and not the branch, the environment must only accept `main`.
 
 [Pull request #2](https://github.com/KirilToshev/PieceOfCake/pull/2) is a closed draft of the whole setup. Use it to compare, not to copy: it has no migrator job, and makes the Web API the database administrator.
 

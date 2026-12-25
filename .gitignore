@@ -260,3 +260,10 @@ pub/
 .devcontainer
 
 .azure
+
+# Terraform. Do commit .terraform.lock.hcl
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
