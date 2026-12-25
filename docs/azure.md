@@ -1,6 +1,6 @@
 # Hosting on Azure
 
-A plan. `ci.yml` and the image part of `deploy.yml` exist, and on Azure only what `infra/bootstrap` creates. The deploy job waits for approval and applies `infra/main`, which has the free database, the Container Apps environment and the migrator job so far. Then it runs the migrator. The Web API isn't there yet. Facts were checked against the linked pages on 2026-12-24.
+The plan, and what we learned building it. `infra/bootstrap` and `infra/main` exist, and every deployment applies `infra/main`, runs the migrator and then updates the Web API, after an approval. Facts were checked against the linked pages on 2026-12-24.
 
 ## Goal
 
@@ -62,7 +62,7 @@ Terraform would update the job and the API together, and doesn't run the job. So
 - **Database users need a SQL script.** The migrator needs `db_ddladmin`, `db_datareader` and `db_datawriter`. The Web API only needs `db_datareader` and `db_datawriter`. Tested locally with these roles: the migrator can create everything, and the Web API can't change the schema. The script is `infra/main/database-users.sql`. We run it by hand in SSMS, once per database, because the pipeline would need the firewall opened for GitHub's runners. Only the server's Entra administrator can create these users. That is the group `sql-admins-pieceofcake` from `bootstrap`, with only us in it. Never add the app's identities to it.
 - **The database accepts connections from all of Azure**, also from other customers, because the app has no fixed address there. They still need an account in our database, and there are no passwords to guess. Closing this needs a virtual network, which can cost extra.
 - **What the migrator printed** is in the `log-pieceofcake` workspace in the portal, under Logs, a few minutes later: `ContainerAppConsoleLogs_CL | where ContainerJobName_s == "job-pieceofcake-migrator" | project TimeGenerated, Log_s | order by TimeGenerated asc`.
-- **The pipeline can't call the API.** The IP rule also blocks GitHub's runners. Check the health of the new revision with `az containerapp revision show` instead.
+- **The pipeline can't call the API.** The IP rule also blocks GitHub's runners. So it asks Azure whether the new version has started, and checks that its own request is refused with a 403.
 - **`terraform plan` on pull requests needs its own Azure sign-in.** Azure only trusts the exact branch, environment or event it was told about. Use a separate identity with read-only access.
 - **The first push of a new image name fails with `denied`.** It happened once for each image. Re-run the failed job.
 

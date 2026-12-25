@@ -1,0 +1,67 @@
+# The Web API. It has no login yet, so it is only open to our own computer.
+resource "azurerm_container_app" "webapi" {
+  name                         = "ca-pieceofcake-webapi"
+  resource_group_name          = data.azurerm_resource_group.app.name
+  container_app_environment_id = azurerm_container_app_environment.main.id
+  workload_profile_name        = "Consumption"
+
+  # A new version replaces the old one, once it has started.
+  revision_mode = "Single"
+
+  identity {
+    type         = "UserAssigned"
+    identity_ids = [azurerm_user_assigned_identity.webapi.id]
+  }
+
+  # The public address. Azure handles HTTPS and calls the container over HTTP.
+  ingress {
+    external_enabled = true
+    target_port      = 8080
+
+    # Everyone else gets a 403. Don't remove this before the API has a login: without a rule, everyone gets in.
+    ip_security_restriction {
+      name             = "our-computer"
+      action           = "Allow"
+      ip_address_range = "${var.our_ip_address}/32"
+    }
+
+    traffic_weight {
+      latest_revision = true
+      percentage      = 100
+    }
+  }
+
+  template {
+    # Stops when nobody uses it, so it costs nothing then. The next request starts it again.
+    min_replicas = 0
+    max_replicas = 1
+
+    container {
+      name = "webapi"
+      # An earlier version, only to create the app. The pipeline puts in the current one.
+      image  = "ghcr.io/kiriltoshev/pieceofcake-webapi:8a211263a6b2fa8a2dc1d72d7305bd27ff60bdf9"
+      cpu    = 0.25
+      memory = "0.5Gi"
+
+      env {
+        name  = "ConnectionStrings__SqlDatabase"
+        value = "${local.connection_string};User Id=${azurerm_user_assigned_identity.webapi.client_id}"
+      }
+
+      # Makes links in the responses use the public https address.
+      env {
+        name  = "ASPNETCORE_FORWARDEDHEADERS_ENABLED"
+        value = "true"
+      }
+    }
+  }
+
+  # Otherwise Terraform would put the earlier version back on every deployment.
+  lifecycle {
+    ignore_changes = [template[0].container[0].image]
+  }
+}
+
+output "webapi_url" {
+  value = "https://${azurerm_container_app.webapi.ingress[0].fqdn}"
+}
