@@ -9,7 +9,7 @@ Work through the first three sections in order.
 Everything is infrastructure as code, in this repo: Terraform for Azure and the GitHub settings, GitHub Actions for the CI/CD pipelines. The plan, known difficulties and open choices are in [docs/azure.md](docs/azure.md).
 
 - [x] Install the Azure CLI and Terraform, and sign in with `az login`
-- [ ] Agree on the last open choice in the plan: database login. Region and approval are decided
+- [x] Agree on the open choices in the plan: database login, region, and approval before deploying
 - [x] Add the Terraform files that must stay private to `.gitignore`
 - [x] `ci.yml`: build and run all tests on every pull request. Needs nothing from Azure, so it can come first
 - [x] Protect `main` on GitHub: changes only through pull requests with a green `Build and test`

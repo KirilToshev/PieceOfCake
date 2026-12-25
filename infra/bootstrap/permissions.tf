@@ -24,3 +24,10 @@ resource "azurerm_role_assignment" "deploy_state" {
   role_definition_name = "Storage Blob Data Contributor"
   principal_id         = azurerm_user_assigned_identity.deploy.principal_id
 }
+
+# Lets us run plan for infra/main on our own computer, to read it before merging.
+resource "azurerm_role_assignment" "our_main_state" {
+  scope                = azurerm_storage_container.main_state.id
+  role_definition_name = "Storage Blob Data Contributor"
+  principal_id         = data.azurerm_client_config.current.object_id
+}
