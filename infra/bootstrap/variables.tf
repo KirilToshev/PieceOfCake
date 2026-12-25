@@ -3,8 +3,8 @@ variable "location" {
   type        = string
 }
 
-variable "app_state_container_id" {
-  description = "Resource ID of the storage container that holds the state of ../app."
+variable "main_state_container_id" {
+  description = "Resource ID of the storage container that holds the state of ../main."
   type        = string
 }
 

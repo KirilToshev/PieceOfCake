@@ -3,16 +3,45 @@ services:
     image: ${DOCKER_REGISTRY-}pieceofcakewebapi
     build:
       context: .
-      dockerfile: PieceOfCake.WebApi/Dockerfile
+      dockerfile: Presentation/PieceOfCake.WebApi/Dockerfile
+    environment:
+        - ConnectionStrings__SqlDatabase=Server=pieceofcake.database;Database=PieceOfCake;User Id=sa;Password=Pass1234!;TrustServerCertificate=True
     ports:
        - 8080:8080
        - 8081:8081
+    depends_on:
+      pieceofcake.dbmigrator:
+        condition: service_completed_successfully
+
+  # Creates or updates the database, then exits.
+  pieceofcake.dbmigrator:
+    image: ${DOCKER_REGISTRY-}pieceofcakedbmigrator
+    build:
+      context: .
+      dockerfile: Infrastructure/PieceOfCake.DbMigrator/Dockerfile
+    environment:
+        - ConnectionStrings__SqlDatabase=Server=pieceofcake.database;Database=PieceOfCake;User Id=sa;Password=Pass1234!;TrustServerCertificate=True
+    depends_on:
+      pieceofcake.database:
+        condition: service_healthy
 
   pieceofcake.database:
-    image: mcr.microsoft.com/mssql/server:2019-latest
+    image: mcr.microsoft.com/mssql/server:2025-latest
     environment:
         - ACCEPT_EULA=Y
         - MSSQL_SA_PASSWORD=Pass1234!
         - MSSQL_PID=Express
     ports:
         - 1433:1433
+    # Keeps the data when the containers are removed. The migrator then only applies new migrations.
+    volumes:
+        - database-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -b -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+volumes:
+  database-data:

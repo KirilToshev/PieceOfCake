@@ -44,7 +44,7 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
-          file: PieceOfCake.WebApi/Dockerfile
+          file: Presentation/PieceOfCake.WebApi/Dockerfile
           push: true
           tags: |
             ${{ steps.name.outputs.image }}:${{ github.sha }}
@@ -69,6 +69,7 @@ jobs:
       ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       STATE_ACCOUNT: ${{ vars.AZURE_STATE_ACCOUNT }}
       TF_VAR_resource_group_name: ${{ vars.AZURE_RESOURCE_GROUP }}
+      TF_VAR_allowed_ip_range: ${{ secrets.API_ALLOWED_IP_RANGE }}
       TF_VAR_container_image: ${{ needs.image.outputs.image }}
     steps:
       - uses: actions/checkout@v7
@@ -87,11 +88,11 @@ jobs:
 
       - name: Deploy infrastructure and API
         id: deploy
-        working-directory: infra/app
+        working-directory: infra/main
         run: |
           terraform init -input=false \
             -backend-config="storage_account_name=$STATE_ACCOUNT" \
-            -backend-config="container_name=app" \
+            -backend-config="container_name=main" \
             -backend-config="key=terraform.tfstate" \
             -backend-config="use_azuread_auth=true"
           terraform apply -input=false -auto-approve
@@ -99,8 +100,13 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Deployed to $url" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Smoke test
+      - name: Check that the API is closed to other addresses
         env:
           URL: ${{ steps.deploy.outputs.url }}
-        # Retries cover the cold start.
-        run: curl --fail --silent --show-error --retry 12 --retry-delay 10 --retry-all-errors --max-time 60 "$URL/healthz"
+        # This runner is not on the allowed address, so it must be refused.
+        run: |
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' --retry 5 --retry-delay 10 --retry-connrefused --max-time 60 "$URL/healthz")
+          if [ "$status" != 403 ]; then
+            echo "::error::Expected 403 from an address that is not allowed, got $status. The API may be open to everyone."
+            exit 1
+          fi

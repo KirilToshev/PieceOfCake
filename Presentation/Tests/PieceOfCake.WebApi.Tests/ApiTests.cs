@@ -1,0 +1,169 @@
+using Microsoft.AspNetCore.Mvc;
+using PieceOfCake.Application.DishFeature.Dtos;
+using PieceOfCake.Application.IngredientFeature.Dtos;
+using PieceOfCake.Application.MenuFeature.Dtos;
+using System.Net;
+using System.Net.Http.Json;
+
+namespace PieceOfCake.WebApi.Tests;
+
+[Collection(ApiCollection.Name)]
+public class ApiTests(ApiFixture api)
+{
+    private readonly HttpClient _client = api.CreateClient();
+
+    private static string NewName () => Guid.NewGuid().ToString("N");
+
+    private async Task<T> Read<T> (HttpResponseMessage response, HttpStatusCode expected)
+    {
+        Assert.True(expected == response.StatusCode, $"{response.StatusCode}: {await response.Content.ReadAsStringAsync()}");
+        return (await response.Content.ReadFromJsonAsync<T>())!;
+    }
+
+    private async Task<string> ReadError (HttpResponseMessage response, HttpStatusCode expected)
+    {
+        var problem = await Read<ProblemDetails>(response, expected);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        return problem.Detail!;
+    }
+
+    private async Task<T> Create<T> (string url, object body) =>
+        await Read<T>(await _client.PostAsJsonAsync(url, body), HttpStatusCode.Created);
+
+    [Theory]
+    [InlineData("/api/products")]
+    [InlineData("/api/measure-units")]
+    [InlineData("/api/meal-of-the-day-types")]
+    public async Task Named_Item_Should_Be_Created_Read_Updated_And_Deleted (string url)
+    {
+        var name = NewName();
+        var created = await _client.PostAsJsonAsync(url, new { name });
+        var item = await Read<ProductGetDto>(created, HttpStatusCode.Created);
+        var itemUrl = $"{url}/{item.Id}";
+        Assert.Equal(name, item.Name);
+        Assert.Equal(itemUrl, created.Headers.Location!.AbsolutePath);
+        Assert.Equal(item, await _client.GetFromJsonAsync<ProductGetDto>(itemUrl));
+        Assert.Contains(item, (await _client.GetFromJsonAsync<ProductGetDto[]>(url))!);
+
+        var changed = item with { Name = NewName() };
+        Assert.Equal(changed, await Read<ProductGetDto>(await _client.PutAsJsonAsync(itemUrl, changed), HttpStatusCode.OK));
+        Assert.Equal(changed, await _client.GetFromJsonAsync<ProductGetDto>(itemUrl));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await _client.DeleteAsync(itemUrl)).StatusCode);
+        await ReadError(await _client.GetAsync(itemUrl), HttpStatusCode.NotFound);
+    }
+
+    [Theory]
+    [InlineData("/api/products")]
+    [InlineData("/api/measure-units")]
+    [InlineData("/api/meal-of-the-day-types")]
+    [InlineData("/api/dishes")]
+    [InlineData("/api/menus")]
+    public async Task Missing_Item_Should_Return_Not_Found (string url)
+    {
+        var id = Guid.NewGuid();
+        // Has the fields of every feature. Unknown ones are ignored.
+        var body = new
+        {
+            id, name = NewName(), description = "Description", servingSize = 1,
+            startDate = "2026-01-01", endDate = "2026-01-02", numberOfPeople = 1
+        };
+
+        Assert.Contains(id.ToString(), await ReadError(await _client.GetAsync($"{url}/{id}"), HttpStatusCode.NotFound));
+        await ReadError(await _client.PutAsJsonAsync($"{url}/{id}", body), HttpStatusCode.NotFound);
+        await ReadError(await _client.DeleteAsync($"{url}/{id}"), HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Invalid_Input_Should_Return_Bad_Request ()
+    {
+        var item = await Create<ProductGetDto>("/api/products", new { name = NewName() });
+
+        await ReadError(await _client.PostAsJsonAsync("/api/products", new { name = item.Name }), HttpStatusCode.BadRequest);
+        await ReadError(await _client.PutAsJsonAsync($"/api/products/{Guid.NewGuid()}", item), HttpStatusCode.BadRequest);
+        await ReadError(await _client.PutAsJsonAsync($"/api/products/{item.Id}", item with { Name = "" }), HttpStatusCode.BadRequest);
+        await Read<ProblemDetails>(await _client.PostAsJsonAsync("/api/products", new { name = (string?)null }), HttpStatusCode.BadRequest);
+        await Read<ProblemDetails>(await _client.PostAsJsonAsync("/api/products", new { }), HttpStatusCode.BadRequest);
+    }
+
+    [Theory]
+    [InlineData("en-US", "Product must have name.")]
+    [InlineData("bg-BG", "Продукт трябва да има име.")]
+    [InlineData("fr-FR", "Product must have name.")]
+    public async Task Error_Should_Use_The_Requested_Language (string language, string expected)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/products") { Content = JsonContent.Create(new { name = "" }) };
+        request.Headers.Add("Accept-Language", language);
+
+        Assert.Contains(expected, await ReadError(await _client.SendAsync(request), HttpStatusCode.BadRequest));
+    }
+
+    [Fact]
+    public async Task Menu_Should_Be_Planned_From_New_Dish ()
+    {
+        var product = await Create<ProductGetDto>("/api/products", new { name = NewName() });
+        var unit = await Create<MeasureUnitGetDto>("/api/measure-units", new { name = NewName() });
+        var mealType = await Create<MealOfTheDayTypeDto>("/api/meal-of-the-day-types", new { name = NewName() });
+        var menu = await Create<MenuGetDto>("/api/menus", new
+        {
+            startDate = "2026-01-01", endDate = "2026-01-02", numberOfPeople = 2, mealOfTheDayTypes = new[] { mealType.Id }
+        });
+
+        // An unknown meal type, too many days and too many people are refused.
+        var unknownId = Guid.NewGuid();
+        var error = await ReadError(await _client.PostAsJsonAsync("/api/menus", new
+        {
+            startDate = "2026-01-01", endDate = "2026-01-02", numberOfPeople = 2, mealOfTheDayTypes = new[] { mealType.Id, unknownId }
+        }), HttpStatusCode.BadRequest);
+        Assert.Contains(unknownId.ToString(), error);
+        await ReadError(await _client.PutAsJsonAsync($"/api/menus/{menu.Id}", new
+        {
+            id = menu.Id, startDate = "2026-01-01", endDate = "2026-02-01", numberOfPeople = 2, mealOfTheDayTypes = new[] { mealType.Id }
+        }), HttpStatusCode.BadRequest);
+        await ReadError(await _client.PutAsJsonAsync($"/api/menus/{menu.Id}", new
+        {
+            id = menu.Id, startDate = "2026-01-01", endDate = "2026-01-02", numberOfPeople = 21, mealOfTheDayTypes = new[] { mealType.Id }
+        }), HttpStatusCode.BadRequest);
+
+        // No dish fits the meal type yet.
+        await ReadError(await _client.PostAsync($"/api/menus/{menu.Id}/calendar", null), HttpStatusCode.BadRequest);
+        await ReadError(await _client.PostAsync($"/api/menus/{Guid.NewGuid()}/calendar", null), HttpStatusCode.NotFound);
+
+        var dish = await Create<DishDto>("/api/dishes", new
+        {
+            name = "Soup", description = "Description", servingSize = 2,
+            mealOfTheDayTypeIds = new[] { mealType.Id },
+            ingredientsDtos = new[] { new { quantity = 1.5, measureUnitId = unit.Id, productId = product.Id } }
+        });
+        Assert.Equal(product, Assert.Single(dish.Ingredients).Product);
+
+        await Read<MenuGetDto>(await _client.PostAsync($"/api/menus/{menu.Id}/calendar", null), HttpStatusCode.OK);
+
+        var saved = await _client.GetFromJsonAsync<MenuGetDto>($"/api/menus/{menu.Id}");
+        Assert.Equal(2, saved!.CalendarItems.Count());
+        Assert.All(saved.CalendarItems, day => Assert.Equal(["Soup", "Soup"], Assert.Single(day.MealOfTheDayTypeDtos).Dishes.Select(x => x.Name)));
+
+        await ReadError(await _client.DeleteAsync($"/api/dishes/{dish.Id}"), HttpStatusCode.Conflict);
+        await ReadError(await _client.DeleteAsync($"/api/products/{product.Id}"), HttpStatusCode.Conflict);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await _client.DeleteAsync($"/api/menus/{menu.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await _client.DeleteAsync($"/api/dishes/{dish.Id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Starting_Dishes_Should_Be_Listed ()
+    {
+        var dishes = await _client.GetFromJsonAsync<DishDto[]>("/api/dishes");
+
+        Assert.Contains("Lentil soup", dishes!.Select(x => x.Name));
+    }
+
+    [Fact]
+    public async Task OpenApi_Document_Should_Describe_All_Features ()
+    {
+        var document = await _client.GetStringAsync("/openapi/v1.json");
+
+        foreach (var url in new[] { "products", "measure-units", "meal-of-the-day-types", "dishes", "menus", "menus/{id}/calendar" })
+            Assert.Contains($"\"/api/{url}\"", document);
+    }
+}

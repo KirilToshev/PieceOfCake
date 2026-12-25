@@ -1,0 +1,332 @@
+﻿using NSubstitute;
+using PieceOfCake.Core.Common.Persistence;
+using PieceOfCake.Core.Common.Specifications;
+using PieceOfCake.Core.DishFeature.Entities;
+using PieceOfCake.Core.MenuFeature.Entities;
+using PieceOfCake.Core.MenuFeature.Enumerations;
+using PieceOfCake.Tests.Common.Fakes.Interfaces;
+
+namespace PieceOfCake.Core.Tests.MenuFeature.Entities;
+
+public class MenuTests : TestsBase
+{
+    private IDishFakes _dishFakes;
+    private IMealOfTheDayTypeFakes _mealOfTheDayTypeFakes;
+    private IDishRepository _dishRepoMock;
+
+    public MenuTests ()
+    {
+        _dishFakes = GetRequiredService<IDishFakes>();
+        _mealOfTheDayTypeFakes = GetRequiredService<IMealOfTheDayTypeFakes>();
+        _dishRepoMock = Substitute.For<IDishRepository>();
+    }
+
+    [Fact]
+    public void Create_Should_Return_User_Error_If_StartDate_Is_Bigger_Than_EndDate ()
+    {
+        var startDate = DateTime.Now;
+        var endDate = DateTime.Now.AddDays(-1);
+        ushort numberOfPeople = 2;
+        var mealTypes = new MealOfTheDayType[]
+        {
+            _mealOfTheDayTypeFakes.Breakfast
+        };
+
+        var result = Menu.Create(startDate, endDate, numberOfPeople, mealTypes, Resources);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal($"Start Date {startDate.ToShortDateString()} " +
+            $"of a time period must be less than its End Date {endDate.ToShortDateString()}", result.Error);
+    }
+
+    [Fact]
+    public void Create_Should_Return_User_Error_If_There_Are_No_MealTypes ()
+    {
+        var startDate = DateTime.Now;
+        var endDate = DateTime.Now.AddDays(1);
+        ushort numberOfPeople = 2;
+        var mealTypes = new MealOfTheDayType[] { };
+
+        var result = Menu.Create(startDate, endDate, numberOfPeople, mealTypes, Resources);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal($"It is impossible to have a menu without at " +
+            $"least one meal type.", result.Error);
+    }
+
+    [Fact]
+    public void Create_Should_Return_User_Error_If_MealTypes_Are_Not_Unique ()
+    {
+        var startDate = DateTime.Now;
+        var endDate = DateTime.Now.AddDays(1);
+        ushort numberOfPeople = 2;
+        var mealTypes = new MealOfTheDayType[]
+        {
+            _mealOfTheDayTypeFakes.Breakfast,
+            _mealOfTheDayTypeFakes.Breakfast
+        };
+
+        var result = Menu.Create(startDate, endDate, numberOfPeople, mealTypes, Resources);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal($"Meals of the day must be unique.", result.Error);
+    }
+
+    [Fact]
+    public void Create_Should_Return_User_Error_If_There_Are_No_People ()
+    {
+        var startDate = DateTime.Now;
+        var endDate = DateTime.Now.AddDays(1);
+        ushort numberOfPeople = 0;
+        var mealTypes = new MealOfTheDayType[]
+        {
+            _mealOfTheDayTypeFakes.Breakfast
+        };
+
+        var result = Menu.Create(startDate, endDate, numberOfPeople, mealTypes, Resources);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal($"Menu should have one or more people.", result.Error);
+    }
+
+    [Theory]
+    [InlineData(31, 20, null)]
+    [InlineData(32, 20, "A menu can't be longer than 31 days.")]
+    [InlineData(31, 21, "A menu can't be for more than 20 people.")]
+    public void Create_And_Update_Should_Limit_Days_And_People (int days, ushort numberOfPeople, string? expectedError)
+    {
+        var startDate = new DateTime(2026, 1, 1);
+        var endDate = startDate.AddDays(days - 1);
+        var mealTypes = new[] { _mealOfTheDayTypeFakes.Breakfast };
+        var menu = Menu.Create(startDate, startDate, 1, mealTypes, Resources).Value;
+
+        var created = Menu.Create(startDate, endDate, numberOfPeople, mealTypes, Resources);
+        var updated = menu.Update(startDate, endDate, numberOfPeople, mealTypes, Resources);
+
+        Assert.All([created, updated], result => Assert.Equal(expectedError, result.IsFailure ? result.Error : null));
+        Assert.Equal(expectedError == null ? numberOfPeople : 1, menu.NumberOfPeople);
+    }
+
+    [Fact]
+    public void Create_Should_Succseed_If_Data_Is_Valid ()
+    {
+        var expectedDaysDifference = 7;
+        var startDate = DateTime.Now;
+        var endDate = DateTime.Now.AddDays(6);
+        ushort numberOfPeople = 2;
+        var mealTypes = new MealOfTheDayType[]
+        {
+            _mealOfTheDayTypeFakes.Breakfast,
+            _mealOfTheDayTypeFakes.Lunch,
+            _mealOfTheDayTypeFakes.Dinner
+        };
+
+        var result = Menu.Create(startDate, endDate, numberOfPeople, mealTypes, Resources);
+
+        Assert.True(result.IsSuccess);
+        var menu = result.Value;
+        Assert.Equal(numberOfPeople, menu.NumberOfPeople);
+        Assert.Equal(DateOnly.FromDateTime(startDate), menu.Duration.StartDate);
+        Assert.Equal(DateOnly.FromDateTime(endDate), menu.Duration.EndDate);
+        Assert.Equal(expectedDaysDifference, menu.Duration.DaysDifference);
+        Assert.Equal(MenuType.None, menu.Type);
+        Assert.Equal(mealTypes, menu.MealOfTheDayTypes);
+        Assert.Empty(menu.Calendar);
+    }
+
+    [Fact]
+    public void Update_Should_Return_User_Error_If_StartDate_Is_Bigger_Than_EndDate ()
+    {
+        var startDate = DateTime.Now;
+        var endDate = DateTime.Now.AddDays(1);
+        ushort numberOfPeople = 2;
+        var mealTypes = new MealOfTheDayType[]
+        {
+            _mealOfTheDayTypeFakes.Breakfast
+        };
+
+        var menu = Menu.Create(startDate, endDate, numberOfPeople, mealTypes, Resources);
+        var result = menu.Value.Update(startDate, endDate.AddDays(-2), numberOfPeople, mealTypes, Resources);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal($"Start Date {startDate.ToShortDateString()} " +
+            $"of a time period must be less than its End Date {endDate.AddDays(-2).ToShortDateString()}", result.Error);
+    }
+
+    [Fact]
+    public void Update_Should_Return_User_Error_If_There_Are_No_MealTypes ()
+    {
+        var startDate = DateTime.Now;
+        var endDate = DateTime.Now.AddDays(1);
+        ushort numberOfPeople = 2;
+        var mealTypes = new MealOfTheDayType[]
+        {
+            _mealOfTheDayTypeFakes.Breakfast
+        };
+
+        var menu = Menu.Create(startDate, endDate, numberOfPeople, mealTypes, Resources);
+        var result = menu.Value.Update(startDate, endDate, numberOfPeople, new MealOfTheDayType[] { }, Resources);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal($"It is impossible to have a menu without at " +
+            $"least one meal type.", result.Error);
+    }
+
+    [Fact]
+    public void Update_Should_Return_User_Error_If_MealTypes_Are_Not_Unique ()
+    {
+        var startDate = DateTime.Now;
+        var endDate = DateTime.Now.AddDays(1);
+        ushort numberOfPeople = 2;
+        var mealTypes = new MealOfTheDayType[]
+        {
+            _mealOfTheDayTypeFakes.Breakfast
+        };
+
+        var menu = Menu.Create(startDate, endDate, numberOfPeople, mealTypes, Resources);
+        var result = menu.Value.Update(
+            startDate,
+            endDate,
+            numberOfPeople,
+            new MealOfTheDayType[]
+            {
+                _mealOfTheDayTypeFakes.Breakfast,
+                _mealOfTheDayTypeFakes.Breakfast
+            },
+            Resources);
+
+
+        Assert.True(result.IsFailure);
+        Assert.Equal($"Meals of the day must be unique.", result.Error);
+    }
+
+    [Fact]
+    public void Update_Should_Return_User_Error_If_There_Are_No_People ()
+    {
+        var startDate = DateTime.Now;
+        var endDate = DateTime.Now.AddDays(1);
+        ushort numberOfPeople = 2;
+        var mealTypes = new MealOfTheDayType[]
+        {
+            _mealOfTheDayTypeFakes.Breakfast
+        };
+
+        var menu = Menu.Create(startDate, endDate, numberOfPeople, mealTypes, Resources);
+        var result = menu.Value.Update(startDate, endDate, 0, mealTypes, Resources);
+
+
+        Assert.True(result.IsFailure);
+        Assert.Equal($"Menu should have one or more people.", result.Error);
+    }
+
+    [Fact]
+    public void Update_Should_Succseed_If_Data_Is_Valid ()
+    {
+        var startDate = DateTime.Now;
+        var endDate = DateTime.Now.AddDays(1);
+        ushort numberOfPeople = 2;
+        var mealTypes = new MealOfTheDayType[]
+        {
+            _mealOfTheDayTypeFakes.Breakfast
+        };
+        var menu = Menu.Create(startDate, endDate, numberOfPeople, mealTypes, Resources);
+
+        var expectedDaysDifference = 3;
+        var expectedStartDate = startDate.AddDays(1);
+        var expectedEndDate = expectedStartDate.AddDays(2);
+        ushort expectedNumberOfPeople = 3;
+        var expectedMealTypes = new MealOfTheDayType[]
+        {
+            _mealOfTheDayTypeFakes.Dinner,
+            _mealOfTheDayTypeFakes.Lunch,
+        };
+
+        var result = menu.Value.Update(
+            expectedStartDate,
+            expectedEndDate,
+            expectedNumberOfPeople,
+            expectedMealTypes,
+            Resources);
+
+        Assert.True(result.IsSuccess);
+        var updatedMenu = result.Value;
+        Assert.Equal(expectedNumberOfPeople, updatedMenu.NumberOfPeople);
+        Assert.Equal(expectedDaysDifference, updatedMenu.Duration.DaysDifference);
+        Assert.Equal(MenuType.None, updatedMenu.Type);
+        Assert.Equal(expectedMealTypes, updatedMenu.MealOfTheDayTypes);
+        Assert.Empty(updatedMenu.Calendar);
+    }
+
+    [Fact]
+    public async Task Update_Should_Clear_Calendar_Data ()
+    {
+        var startDate = DateTime.Now;
+        var endDate = DateTime.Now.AddDays(1);
+        ushort numberOfPeople = 2;
+        var mealTypes = new MealOfTheDayType[]
+        {
+            _mealOfTheDayTypeFakes.Breakfast
+        };
+        var menuResult = Menu.Create(startDate, endDate, numberOfPeople, mealTypes, Resources);
+        var menu = menuResult.Value;
+        _dishRepoMock.GetAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dish[] { _dishFakes.Breakfast() }.AsReadOnly());
+
+        await menu.GenerateCalendar(_dishRepoMock, Resources, CancellationToken.None);
+        Assert.NotNull(menu.Calendar);
+        Assert.NotEmpty(menu.Calendar!);
+
+        var result = menu.Update(
+            startDate,
+            endDate,
+            numberOfPeople,
+            mealTypes,
+            Resources);
+
+        Assert.True(result.IsSuccess);
+        Assert.Empty(menu.Calendar);
+    }
+
+    [Fact]
+    public async Task GenerateCalendar_Should_Succseed_To_Fill_In_Calendar ()
+    {
+        var startDate = DateTime.Now;
+        var endDate = DateTime.Now.AddDays(1);
+        ushort numberOfPeople = 2;
+        var mealTypes = new MealOfTheDayType[]
+        {
+            _mealOfTheDayTypeFakes.Breakfast,
+            _mealOfTheDayTypeFakes.Lunch
+        };
+        var dishes = new Dish[]
+        {
+            _dishFakes.Breakfast(),
+            _dishFakes.Lunch()
+        };
+        _dishRepoMock.GetAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
+            .Returns(dishes.AsReadOnly());
+
+        var menu = Menu.Create(startDate, endDate, numberOfPeople, mealTypes, Resources).Value;
+        var result = await menu.GenerateCalendar(_dishRepoMock, Resources, CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+
+        var dayOne = menu.Calendar.ToArray()[0];
+        Assert.Equal(DateOnly.FromDateTime(startDate), dayOne.Date);
+        var dayOneBreakfast = dayOne.MealOfTheDayTypes.ToArray()[0];
+        var dayOneLunch = dayOne.MealOfTheDayTypes.ToArray()[1];
+        Assert.Equal(_mealOfTheDayTypeFakes.Breakfast.Id, dayOneBreakfast.Id);
+        Assert.Equal(_mealOfTheDayTypeFakes.Lunch.Id, dayOneLunch.Id);
+        Assert.Equal(new Guid[] { _dishFakes.Breakfast().Id, _dishFakes.Breakfast().Id }, dayOneBreakfast.Dishes.Select(x => x.Id));
+        Assert.Equal(new Guid[] { _dishFakes.Lunch().Id, _dishFakes.Lunch().Id }, dayOneLunch.Dishes.Select(x => x.Id));
+
+        var dayTwo = menu.Calendar.ToArray()[1];
+        Assert.Equal(DateOnly.FromDateTime(endDate), dayTwo.Date);
+        var dayTwoBreakfast = dayTwo.MealOfTheDayTypes.ToArray()[0];
+        var dayTwoLunch = dayTwo.MealOfTheDayTypes.ToArray()[1];
+        Assert.Equal(_mealOfTheDayTypeFakes.Breakfast.Id, dayTwoBreakfast.Id);
+        Assert.Equal(_mealOfTheDayTypeFakes.Lunch.Id, dayTwoLunch.Id);
+        Assert.Equal(new Guid[] { _dishFakes.Breakfast().Id, _dishFakes.Breakfast().Id }, dayTwoBreakfast.Dishes.Select(x => x.Id));
+        Assert.Equal(new Guid[] { _dishFakes.Lunch().Id, _dishFakes.Lunch().Id }, dayTwoLunch.Dishes.Select(x => x.Id));
+    }
+}

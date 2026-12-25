@@ -1,0 +1,60 @@
+# TODO
+
+Work through the first three sections in order.
+
+**Decided:** PieceOfCake is a shared library with user accounts, not an app for one household. So dishes keep their approval step.
+
+## 1. Host on Azure and try it out
+
+Everything is infrastructure as code, in this repo: Terraform for Azure and the GitHub settings, GitHub Actions for the CI/CD pipelines. The plan, known difficulties and open choices are in [docs/azure.md](docs/azure.md).
+
+- [ ] Install the Azure CLI and Terraform, and sign in with `az login`
+- [ ] Agree on the choices in the plan: database login, public or private images, region, and approval before deploying
+- [x] Add the Terraform files that must stay private to `.gitignore`
+- [x] `ci.yml`: build and run all tests on every pull request. Needs nothing from Azure, so it can come first
+- [ ] `infra/bootstrap`: state storage, the identity GitHub signs in with, and the GitHub settings. Run once by hand
+- [ ] `infra/main`: resource group, budget alert, free database, Container Apps environment, Web API and migrator job
+- [ ] Add the Terraform checks and plan to `ci.yml`
+- [ ] Create the database users for the migrator and the Web API
+- [ ] `deploy.yml`: push the images, apply Terraform, run the migrator, then update the Web API
+- [ ] Check that the API is open only to our own IP address, because it has no login yet
+- [ ] Try a few requests from `PieceOfCake.WebApi.http`: list dishes, create a menu, fill its calendar, delete it
+
+## 2. Authentication and authorization with claims
+
+Agree on these first:
+
+- [ ] Where accounts live: ASP.NET Core Identity in our own database, or an external provider such as Microsoft Entra External ID
+- [ ] Which claims exist and who gets them, e.g. `dishes.approve`, and how the first administrator is created
+- [ ] Who may change products, measure units and meal types, since everyone shares them
+- [ ] Whether menus are private to their user (suggested: yes)
+
+Then:
+
+- [ ] Require a signed-in user for every endpoint by default
+- [ ] Add a policy per claim, and use the policies in the controllers
+- [ ] Store the owner of a dish and of a menu (new migration). The seeded dishes have no owner
+- [ ] Only let owners change their dishes and menus
+- [ ] Test each endpoint without a login, without the claim, and with it
+- [ ] Remove the IP restriction on Azure, in Terraform
+
+## 3. Dish approval
+
+- [ ] Endpoints to submit, approve and reject a dish, with a rejection reason. `Dish` already has the transitions (`SubmitForApproval`, `Appove`, `Reject`), but the API can't reach them, so new dishes stay in Draft
+- [ ] Only approved (Active) dishes in menus: `Menu.GenerateCalendar` ignores the state now
+- [ ] Decide what others see of dishes that aren't approved, and what happens to menus when a dish in them is edited, which returns it to Draft
+
+## Later
+
+- [ ] Menu summary and shopping list
+- [ ] Diet-based menus: high-protein, vegetarian, low-carb
+- [ ] Link the people in a menu to user accounts, instead of only a number
+- [ ] Cache the lookups in `DishService`
+
+## Done
+
+- [x] EF Core mappings, repositories and `IUnitOfWork`, with the Specification pattern
+- [x] DAL tests against SQL Server in Docker
+- [x] First migration, starting data, and `PieceOfCake.DbMigrator` to apply them
+- [x] Application services, and controllers for all features, with tests over HTTP
+- [x] Menus are limited to 31 days and 20 people, and refuse unknown meal types

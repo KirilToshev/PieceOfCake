@@ -17,11 +17,8 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11.0.x
-      # Tests reference everything except the API. The solution itself is not built because
-      # it includes docker-compose.dcproj, which is meant for Visual Studio.
-      - run: dotnet build PieceOfCake.WebApi -c Release
-      - run: dotnet test PieceOfCake.Core.Tests -c Release
-      - run: dotnet test PieceOfCake.Application.Tests -c Release
+      # The DAL and Web API tests start SQL Server in Docker, which the runner has.
+      - run: dotnet test PieceOfCake.sln -c Release
 
   infra:
     name: Validate Terraform
@@ -34,7 +31,7 @@ jobs:
           terraform_version: ~1.17.0
       - run: terraform fmt -check -recursive infra
       - run: |
-          for dir in infra/bootstrap infra/app; do
+          for dir in infra/bootstrap infra/main; do
             terraform -chdir="$dir" init -backend=false -input=false
             terraform -chdir="$dir" validate
           done

@@ -1,0 +1,87 @@
+# Hosting on Azure
+
+A plan, nothing has been created yet. Facts were checked against the linked pages on 2026-12-24.
+
+## Goal
+
+Run the Web API and its database on Azure at little or no cost, and try a few requests. This comes before user accounts, so **the API must only be reachable from our own IP address** until it has a login.
+
+**Everything is defined as code in this repo.** Terraform describes the Azure resources and the GitHub settings. GitHub Actions workflows describe the CI/CD pipelines and run Terraform. Nothing is created or changed by hand in the Azure portal, except the first setup below.
+
+## Resources
+
+| Part | Service | Why |
+|---|---|---|
+| Database | Azure SQL Database, [free offer](https://learn.microsoft.com/en-us/azure/azure-sql/database/free-tier) | 100,000 vCore-seconds and 32 GB a month per database |
+| Web API | [Azure Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/billing), consumption plan | Monthly free grant, scales to zero, runs the existing Dockerfile |
+| `PieceOfCake.DbMigrator` | [Container Apps job](https://learn.microsoft.com/en-us/azure/container-apps/jobs), manual trigger | Runs once and exits, like in Docker Compose |
+| Access | [IP restriction](https://learn.microsoft.com/en-us/azure/container-apps/ip-restrictions) on the ingress | Without rules, everyone gets in |
+| Images | GitHub Container Registry | No monthly price, unlike Azure's. Container Apps accepts any registry, but Microsoft's pages don't name this one, so try it first |
+| Terraform state | [Azure Storage](https://developer.hashicorp.com/terraform/language/backend/azurerm) | Shared by the pipeline and our computers, with locking |
+
+## Files
+
+```
+infra/
+  bootstrap/    run once from our own computer
+  main/         the resources above, applied by the pipeline
+.github/workflows/
+  ci.yml        every pull request
+  deploy.yml    every push to main
+```
+
+- **`bootstrap`** creates what the pipeline itself needs: the storage for the state, the Azure identity GitHub signs in with, and the GitHub environment and variables. It can't run in the pipeline, because the pipeline depends on it.
+- **`main`** creates the resource group, budget alert, database, Container Apps environment, Web API and migrator job.
+
+## Pipelines
+
+**`ci.yml`**: build, run all tests (they need Docker, which GitHub's Linux runners have), `terraform fmt -check`, `terraform validate`, and `terraform plan` to show what would change.
+
+**`deploy.yml`**, in this order:
+
+1. Run the same checks.
+2. Build both images and push them, tagged with the commit id instead of `latest`.
+3. `terraform apply`.
+4. Set the new image on the migrator job, start it, and wait for it to succeed.
+5. Only then set the new image on the Web API, and check that it responds.
+
+Terraform would update the job and the API together, and doesn't run the job. So it creates both, but ignores later image changes (`ignore_changes`), and the pipeline does steps 4 and 5.
+
+## Rules
+
+- **No stored Azure password in GitHub.** The workflows sign in with [OpenID Connect](https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect).
+- **No secrets in Terraform.** Terraform [saves secret values in its state](https://developer.hashicorp.com/terraform/language/manage-sensitive-data), even when marked `sensitive`. This is the main reason to log in to the database without passwords.
+- **Never commit** state files, `.terraform/` or `*.tfvars`. Do commit `.terraform.lock.hcl`. Add these to `.gitignore` before the first `terraform init`.
+- **Our IP address** is a GitHub setting passed to Terraform, not a value in the repo.
+
+## Known difficulties
+
+- **The free database isn't supported by the `azurerm` provider.** `azurerm_mssql_database` has no setting for it, and would create a billed database. Use the `azapi` provider with [`useFreeLimit: true` and `freeLimitExhaustionBehavior: "AutoPause"`](https://learn.microsoft.com/en-us/azure/templates/microsoft.sql/servers/databases). Check the plan for both before the first apply, and check in the portal afterwards that the free offer is active.
+- **The database must exist before the migrator runs.** Otherwise the migrator creates one itself, and that one is billed.
+- **Database users need a SQL script.** The migrator needs `db_ddladmin`, `db_datareader` and `db_datawriter`. The Web API only needs `db_datareader` and `db_datawriter`. Tested locally with these roles: the migrator can create everything, and the Web API can't change the schema. Decide where this script runs.
+
+## Choices to make
+
+1. **Database login.**
+   - Managed identity, without passwords (suggested). `Microsoft.Data.SqlClient` 7 also needs the [`Microsoft.Data.SqlClient.Extensions.Azure`](https://learn.microsoft.com/en-us/sql/connect/ado-net/sql/azure-active-directory-authentication) package for this.
+   - SQL logins with passwords. Works with the current code, but the passwords end up in the Terraform state.
+2. **Images public or private.** Public needs no registry login, but anyone can download the compiled app. Private needs a GitHub token in Azure.
+3. **Region.** Suggested: West Europe. Check that it offers the free database.
+4. **Approval before deploying.** Whether a push to `main` deploys right away, or waits for a click in GitHub.
+
+## Settings
+
+| Setting | Web API | Migrator |
+|---|---|---|
+| `ConnectionStrings__SqlDatabase` | With the limited login | With the migrator login |
+| `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `true`, so links use the public https address | |
+| Ingress | External, target port 8080, with the IP rule | None |
+
+Don't reuse the password from `docker-compose.yml`. Leave `TrustServerCertificate` out, because Azure has a real certificate.
+
+## Expect
+
+- **Slow first request.** The API scales to zero, and the free database pauses after 15 minutes without use. The connection already retries (`EnableRetryOnFailure`), but check that this is long enough.
+- **No OpenAPI document.** It is only served in Development. Use `PieceOfCake.WebApi.http` with `@host` set to the Azure address.
+- **Paused at the limit.** Open connections keep the database awake and use up the monthly amount.
+- **HTTPS.** Azure handles HTTPS and calls the container over HTTP. Tested locally with a simulated proxy: no redirect loop, and links use the public https address.

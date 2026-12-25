@@ -1,5 +1,5 @@
 # One-time setup, run by a person through ../bootstrap.sh. Creates the resource group and
-# the identity GitHub Actions signs in with. Everything else is in ../app.
+# the identity GitHub Actions signs in with. Everything else is in ../main.
 
 terraform {
   required_version = ">= 1.9"
@@ -54,7 +54,7 @@ resource "azurerm_role_assignment" "github_app" {
 }
 
 resource "azurerm_role_assignment" "github_state" {
-  scope                = var.app_state_container_id
+  scope                = var.main_state_container_id
   role_definition_name = "Storage Blob Data Contributor"
   principal_id         = azurerm_user_assigned_identity.github.principal_id
   principal_type       = "ServicePrincipal"

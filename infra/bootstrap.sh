@@ -4,7 +4,7 @@
 # Usage: ./infra/bootstrap.sh [budget-alert-email]
 set -euo pipefail
 
-location="${LOCATION:-northeurope}"
+location="${LOCATION:-westeurope}"
 email="${1:-}"
 state_group="rg-pieceofcake-tfstate"
 
@@ -32,7 +32,7 @@ az storage account blob-service-properties update --account-name "$state_account
 ARM_ACCESS_KEY=$(az storage account keys list --account-name "$state_account" \
   --resource-group "$state_group" --query '[0].value' -o tsv)
 export ARM_ACCESS_KEY
-for container in bootstrap app; do
+for container in bootstrap main; do
   az storage container create --name "$container" --account-name "$state_account" \
     --account-key "$ARM_ACCESS_KEY" --output none
 done
@@ -46,7 +46,7 @@ terraform init -input=false -reconfigure \
 terraform apply -input=false -auto-approve \
   -var "location=$location" \
   -var "budget_email=$email" \
-  -var "app_state_container_id=$account_id/blobServices/default/containers/app"
+  -var "main_state_container_id=$account_id/blobServices/default/containers/main"
 
 cat <<EOF
 
@@ -58,4 +58,8 @@ AZURE_TENANT_ID       = $ARM_TENANT_ID
 AZURE_SUBSCRIPTION_ID = $ARM_SUBSCRIPTION_ID
 AZURE_RESOURCE_GROUP  = $(terraform output -raw resource_group)
 AZURE_STATE_ACCOUNT   = $state_account
+
+Add this as a repository secret (same page, Secrets tab), so it stays hidden in the logs:
+
+API_ALLOWED_IP_RANGE  = your public IPv4 address followed by /32, e.g. 203.0.113.7/32
 EOF

@@ -1,0 +1,4 @@
+{
+  "project": "Infrastructure/PieceOfCake.DAL",
+  "startupProject": "Infrastructure/PieceOfCake.DbMigrator"
+}
