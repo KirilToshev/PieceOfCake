@@ -1,6 +1,6 @@
 # Hosting on Azure
 
-A plan. `ci.yml` and the image part of `deploy.yml` exist, and on Azure only the state storage from `infra/bootstrap`. Facts were checked against the linked pages on 2026-12-24.
+A plan. `ci.yml` and the image part of `deploy.yml` exist, and on Azure only what `infra/bootstrap` creates. The deploy job waits for approval and signs in, but doesn't deploy anything yet. Facts were checked against the linked pages on 2026-12-24.
 
 ## Goal
 
@@ -30,7 +30,7 @@ infra/
   deploy.yml    every push to main
 ```
 
-- **`bootstrap`** creates what the pipeline itself needs: the storage for the state, the app's empty resource group, the Azure identity GitHub signs in with, and the GitHub environment and variables. The identity can only change that resource group and the state of `main`. So `bootstrap` also switches on the Azure services `main` uses, and will hold the budget alert for the whole subscription. It can't run in the pipeline, because the pipeline depends on it.
+- **`bootstrap`** creates what the pipeline itself needs: the storage for the state, the app's empty resource group, the Azure identity GitHub signs in with, and the GitHub environment and variables. The identity can only change that resource group and the state of `main`. So `bootstrap` also switches on the Azure services `main` uses, and holds the budget alert for the whole subscription. It can't run in the pipeline, because the pipeline depends on it.
 - **`main`** creates the database, Container Apps environment, Web API and migrator job.
 
 ## Pipelines

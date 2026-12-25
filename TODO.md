@@ -17,8 +17,8 @@ Everything is infrastructure as code, in this repo: Terraform for Azure and the 
 - [x] Learn the Terraform basics: create one harmless Azure resource from our own computer, then delete it
 - [ ] Move the `main` ruleset into Terraform with the other GitHub settings. It was set by hand
 - [ ] Build both images in `ci.yml` too. A broken Dockerfile is only found after merging to `main` now
-- [ ] `infra/bootstrap`: state storage, the identity GitHub signs in with, and the GitHub settings. Run once by hand. **This is the next step.** Done: the state storage, holding the bootstrap state, the identity and its permissions, and the `production` environment. Next: a test sign-in from GitHub, and the budget alert
-- [ ] `infra/main`: free database, Container Apps environment, Web API and migrator job
+- [x] `infra/bootstrap`: state storage, budget alert, the identity GitHub signs in with, and the `production` environment. Run once by hand
+- [ ] `infra/main`: free database, Container Apps environment, Web API and migrator job. **This is the next step**
 - [ ] Add the Terraform checks and plan to `ci.yml`
 - [ ] Create the database users for the migrator and the Web API
 - [ ] `deploy.yml`: apply Terraform, run the migrator, then update the Web API
