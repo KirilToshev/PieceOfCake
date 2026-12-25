@@ -57,6 +57,7 @@ jobs:
       ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
       # TF_VAR_ followed by a name fills in that Terraform variable.
       TF_VAR_sql_admin_group_id: ${{ vars.SQL_ADMIN_GROUP_ID }}
+      TF_VAR_our_ip_address: ${{ secrets.OUR_IP_ADDRESS }}
     defaults:
       run:
         working-directory: infra/main

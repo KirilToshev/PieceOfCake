@@ -1,6 +1,6 @@
 # Hosting on Azure
 
-A plan. `ci.yml` and the image part of `deploy.yml` exist, and on Azure only what `infra/bootstrap` creates. The deploy job waits for approval and applies `infra/main`, but doesn't update the app yet. Facts were checked against the linked pages on 2026-12-24.
+A plan. `ci.yml` and the image part of `deploy.yml` exist, and on Azure only what `infra/bootstrap` creates. The deploy job waits for approval and applies `infra/main`, which has the database server and the free database so far. It doesn't update the app yet. Facts were checked against the linked pages on 2026-12-24.
 
 ## Goal
 
@@ -52,7 +52,7 @@ Terraform would update the job and the API together, and doesn't run the job. So
 - **No stored Azure password in GitHub.** The workflows sign in with [OpenID Connect](https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect).
 - **No secrets in Terraform.** Terraform [saves secret values in its state](https://developer.hashicorp.com/terraform/language/manage-sensitive-data), even when marked `sensitive`. This is the main reason to log in to the database without passwords.
 - **Never commit** state files, `.terraform/` or `*.tfvars`. Do commit `.terraform.lock.hcl`. Add these to `.gitignore` before the first `terraform init`.
-- **Our IP address** is a GitHub setting passed to Terraform, not a value in the repo.
+- **Our IP address** is a GitHub secret passed to Terraform, not a value in the repo. When it changes, update `terraform.tfvars` in both `infra` folders, apply `bootstrap`, and re-run the last CD run.
 
 ## Known difficulties
 

@@ -3,7 +3,7 @@ variable "sql_admin_group_id" {
   type        = string
 }
 
-# Without firewall rules, nobody can connect yet.
+# Closed to everyone, except for the firewall rules below.
 resource "azurerm_mssql_server" "main" {
   name                = "sql-pieceofcake"
   resource_group_name = data.azurerm_resource_group.app.name
@@ -48,4 +48,18 @@ resource "azapi_resource" "database" {
   lifecycle {
     prevent_destroy = true
   }
+}
+
+variable "our_ip_address" {
+  description = "Our public IP address. Set it in terraform.tfvars, which stays out of git."
+  type        = string
+  sensitive   = true
+}
+
+# Lets our own computer connect, for example with SSMS.
+resource "azurerm_mssql_firewall_rule" "our_computer" {
+  name             = "our-computer"
+  server_id        = azurerm_mssql_server.main.id
+  start_ip_address = var.our_ip_address
+  end_ip_address   = var.our_ip_address
 }
