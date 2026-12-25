@@ -1,6 +1,6 @@
 # Hosting on Azure
 
-A plan. `ci.yml` and the image part of `deploy.yml` exist, and on Azure only the state storage from `infra/bootstrap`. Facts were checked against the linked pages on 2026-12-24.
+A plan. `ci.yml` and the image part of `deploy.yml` exist, and on Azure only what `infra/bootstrap` creates. The deploy job waits for approval and applies `infra/main`, but doesn't update the app yet. Facts were checked against the linked pages on 2026-12-24.
 
 ## Goal
 
@@ -30,7 +30,7 @@ infra/
   deploy.yml    every push to main
 ```
 
-- **`bootstrap`** creates what the pipeline itself needs: the storage for the state, the app's empty resource group, the Azure identity GitHub signs in with, and the GitHub environment and variables. The identity can only change that resource group and the state of `main`. So `bootstrap` also switches on the Azure services `main` uses, and will hold the budget alert for the whole subscription. It can't run in the pipeline, because the pipeline depends on it.
+- **`bootstrap`** creates what the pipeline itself needs: the storage for the state, the app's empty resource group, the Azure identity GitHub signs in with, and the GitHub environment and variables. The identity can only change that resource group and the state of `main`. So `bootstrap` also switches on the Azure services `main` uses, and holds the budget alert for the whole subscription. It can't run in the pipeline, because the pipeline depends on it.
 - **`main`** creates the database, Container Apps environment, Web API and migrator job.
 
 ## Pipelines
@@ -57,16 +57,17 @@ Terraform would update the job and the API together, and doesn't run the job. So
 ## Known difficulties
 
 - **The free database isn't supported by the `azurerm` provider.** `azurerm_mssql_database` has no setting for it, and would create a billed database. Use the `azapi` provider with [`useFreeLimit: true` and `freeLimitExhaustionBehavior: "AutoPause"`](https://learn.microsoft.com/en-us/azure/templates/microsoft.sql/servers/databases). Check the plan for both before the first apply, and check in the portal afterwards that the free offer is active.
+- **The lock file needs Linux checksums too.** `terraform init` on Windows only adds the Windows ones, and the pipeline then refuses to run. After adding or updating a provider in `infra/main`, run `terraform providers lock -platform=windows_amd64 -platform=linux_amd64` there.
 - **The database must exist before the migrator runs.** Otherwise the migrator creates one itself, and that one is billed.
-- **Database users need a SQL script.** The migrator needs `db_ddladmin`, `db_datareader` and `db_datawriter`. The Web API only needs `db_datareader` and `db_datawriter`. Tested locally with these roles: the migrator can create everything, and the Web API can't change the schema. Decide where this script runs. Only the server's Entra administrator can create these users, so don't give that role to the Web API's identity.
+- **Database users need a SQL script.** The migrator needs `db_ddladmin`, `db_datareader` and `db_datawriter`. The Web API only needs `db_datareader` and `db_datawriter`. Tested locally with these roles: the migrator can create everything, and the Web API can't change the schema. Decide where this script runs. Only the server's Entra administrator can create these users. That is the group `sql-admins-pieceofcake` from `bootstrap`, with us and the pipeline in it. Never add the app's identities to it.
 - **The pipeline can't call the API.** The IP rule also blocks GitHub's runners. Check the health of the new revision with `az containerapp revision show` instead.
 - **`terraform plan` on pull requests needs its own Azure sign-in.** Azure only trusts the exact branch, environment or event it was told about. Use a separate identity with read-only access.
 - **The first push of a new image name fails with `denied`.** It happened once for each image. Re-run the failed job.
 
 ## Choices to make
 
-1. **Database login.**
-   - Managed identity, without passwords (suggested). `Microsoft.Data.SqlClient` 7 also needs the [`Microsoft.Data.SqlClient.Extensions.Azure`](https://learn.microsoft.com/en-us/sql/connect/ado-net/sql/azure-active-directory-authentication) package for this.
+1. **Database login.** Decided: managed identity, without passwords.
+   - Managed identity, without passwords. `Microsoft.Data.SqlClient` 7 also needs the [`Microsoft.Data.SqlClient.Extensions.Azure`](https://learn.microsoft.com/en-us/sql/connect/ado-net/sql/azure-active-directory-authentication) package for this.
    - SQL logins with passwords. Works with the current code, but the passwords end up in the Terraform state.
 2. **Images public or private.** Decided: public. The code is public too, and Azure needs no registry login.
 3. **Region.** Decided: Poland Central. It is hard to change later. Checked for our subscription on 2026-12-25: West Europe [doesn't accept new customers](https://aka.ms/locationineligible), and North Europe and Germany West Central refuse new SQL servers. Poland Central, Sweden Central, Austria East, Italy North and France Central allow both storage and SQL.
