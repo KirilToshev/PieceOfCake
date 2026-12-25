@@ -18,9 +18,9 @@ Everything is infrastructure as code, in this repo: Terraform for Azure and the 
 - [ ] Move the `main` ruleset into Terraform with the other GitHub settings. It was set by hand
 - [ ] Build both images in `ci.yml` too. A broken Dockerfile is only found after merging to `main` now
 - [x] `infra/bootstrap`: state storage, budget alert, the identity GitHub signs in with, and the `production` environment. Run once by hand
-- [ ] `infra/main`: free database, Container Apps environment, Web API and migrator job. **This is the next step.** Done: the server and the free database. Next: the firewall rule for our computer, and a test with SSMS
+- [ ] `infra/main`: free database, Container Apps environment, Web API and migrator job. **This is the next step.** Done: the server, the free database, the firewall rule for our computer, and the identities of the migrator and the Web API
 - [ ] Add the Terraform checks and plan to `ci.yml`
-- [ ] Create the database users for the migrator and the Web API
+- [ ] Create the database users for the migrator and the Web API: run `infra/main/database-users.sql` in SSMS
 - [ ] `deploy.yml`: apply Terraform, run the migrator, then update the Web API
 - [ ] Check that the API is open only to our own IP address, because it has no login yet
 - [ ] Try a few requests from `PieceOfCake.WebApi.http`: list dishes, create a menu, fill its calendar, delete it

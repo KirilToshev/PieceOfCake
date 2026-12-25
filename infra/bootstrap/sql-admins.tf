@@ -1,16 +1,11 @@
 provider "azuread" {}
 
-# Administrators of the database server: us, and the pipeline that will set up the app's accounts.
-# The app itself must never be in this group.
+# Administrators of the database server. Only us: the pipeline and the app don't need it.
 resource "azuread_group" "sql_admins" {
   display_name     = "sql-admins-pieceofcake"
   security_enabled = true
   owners           = [data.azurerm_client_config.current.object_id]
-
-  members = [
-    data.azurerm_client_config.current.object_id,
-    azurerm_user_assigned_identity.deploy.principal_id,
-  ]
+  members          = [data.azurerm_client_config.current.object_id]
 }
 
 # infra/main needs the group's id. The pipeline reads it from GitHub, we read it from the output.
