@@ -260,3 +260,9 @@ pub/
 .devcontainer
 
 .azure
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan

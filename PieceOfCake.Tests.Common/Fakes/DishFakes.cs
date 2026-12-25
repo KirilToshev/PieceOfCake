@@ -81,7 +81,7 @@ public class DishFakes : EntityFakes<string, Dish>, IDishFakes
         var dish = Dish.Create(
             name,
             description,
-            servingSize ?? _fixture.Create<byte>(),
+            servingSize ?? (byte)Random.Shared.Next(1, byte.MaxValue), // 255 is not a valid serving size
             mealOfTheDayTypes,
             ingredients,
             _resources).Value;

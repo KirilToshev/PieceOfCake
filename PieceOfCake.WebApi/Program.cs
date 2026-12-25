@@ -9,9 +9,13 @@ var sqlConnectionString =
         ?? throw new InvalidOperationException("Connection string" + "'SqlDatabase' not found.");
 
 builder.Services.AddDbContext<PocDbContext>(options =>
-    options.UseSqlServer(sqlConnectionString));
+    options.UseSqlServer(
+        sqlConnectionString,
+        // A paused serverless database rejects connections until it has resumed.
+        sqlOptions => sqlOptions.EnableRetryOnFailure()));
 
 builder.Services.AddControllers();
+builder.Services.AddHealthChecks();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
@@ -28,5 +32,7 @@ app.UseHttpsRedirection();
 app.UseAuthorization();
 
 app.MapControllers();
+// Must not query the database: that would wake it up and use up the free quota.
+app.MapHealthChecks("/healthz");
 
 app.Run();
