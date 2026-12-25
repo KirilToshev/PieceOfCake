@@ -43,6 +43,8 @@ Code is grouped by feature within Core and Application (`DishFeature`, `Ingredie
 
 ## Branches and CI/CD
 
+CI/CD, Terraform and Azure are also a learning project. Explain each concept first, make one small change at a time, and let the user run it before moving on. Don't generate the whole setup at once.
+
 - `develop`: commit all work here.
 - `main`: the released version. Never commit or push to it. It only changes through a pull request from `develop`, and merging one triggers CD, so treat every merge as a release.
 - Merge `develop` into `main` with a merge commit, not squash or rebase, and keep `develop` afterwards. Otherwise the two histories drift apart and later pull requests conflict.

@@ -37,3 +37,25 @@ jobs:
         run: |
           docker push "$WEBAPI_IMAGE"
           docker push "$MIGRATOR_IMAGE"
+
+  deploy:
+    name: Deploy to Azure
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Waits for approval, and only accepts main. Set up in infra/bootstrap/github.tf.
+    environment: production
+    permissions:
+      # Lets the job ask GitHub for the signed note that Azure checks. There is no password.
+      id-token: write
+    steps:
+      - name: Sign in to Azure
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      # Only a test for now. Applying Terraform and updating the app come next.
+      - name: Read the app's resource group
+        run: az group show --name rg-pieceofcake --query "{name:name, location:location}" --output table
