@@ -3,7 +3,6 @@ using PieceOfCake.Application.DishFeature.Dtos;
 using PieceOfCake.Application.IngredientFeature.Dtos;
 using PieceOfCake.Application.MenuFeature.Dtos;
 using System.Net;
-using System.Net.Http.Json;
 
 namespace PieceOfCake.WebApi.Tests;
 
