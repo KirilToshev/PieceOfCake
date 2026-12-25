@@ -1,6 +1,6 @@
-@host = http://localhost:5283
+@host = https://ca-pieceofcake-webapi.thankfulsmoke-38beb386.polandcentral.azurecontainerapps.io
 # Copy ids from the responses of the lists below.
-@id = 00000000-0000-0000-0000-000000000000
+@id = e95f5dc2-7e25-471c-96b1-a1c9dadb8b39
 @mealTypeId = 00000000-0000-0000-0000-000000000000
 
 ### The other lists: measure-units, meal-of-the-day-types, dishes and menus
@@ -39,8 +39,14 @@ Content-Type: application/json
   "startDate": "2026-01-01",
   "endDate": "2026-01-07",
   "numberOfPeople": 2,
-  "mealOfTheDayTypes": [ "{{mealTypeId}}" ]
+  "mealOfTheDayTypes": [ "6350d969-e278-46b4-9ac7-39879d09e0d3", "1f4030d9-1168-40b5-8cfe-3f4d5668117b" ]
 }
 
 ### Fill the calendar of the menu
 POST {{host}}/api/menus/{{id}}/calendar
+
+### 
+GET {{host}}/api/dishes
+Accept: application/json
+
+###
