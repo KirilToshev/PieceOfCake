@@ -42,20 +42,39 @@ jobs:
     name: Deploy to Azure
     needs: images
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     # Waits for approval, and only accepts main. Set up in infra/bootstrap/github.tf.
     environment: production
     permissions:
+      contents: read
       # Lets the job ask GitHub for the signed note that Azure checks. There is no password.
       id-token: write
+    env:
+      # Terraform reads these by itself and signs in to Azure with the signed note.
+      ARM_USE_OIDC: true
+      ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      # TF_VAR_ followed by a name fills in that Terraform variable.
+      TF_VAR_sql_admin_group_id: ${{ vars.SQL_ADMIN_GROUP_ID }}
+    defaults:
+      run:
+        working-directory: infra/main
     steps:
-      - name: Sign in to Azure
-        uses: azure/login@v3
-        with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Get the code
+        uses: actions/checkout@v7
 
-      # Only a test for now. Applying Terraform and updating the app come next.
-      - name: Read the app's resource group
-        run: az group show --name rg-pieceofcake --query "{name:name, location:location}" --output table
+      - name: Install Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+
+      - name: Prepare Terraform
+        run: terraform init -input=false -lockfile=readonly
+
+      - name: Plan the changes
+        run: terraform plan -input=false -out=main.tfplan
+
+      # Applies exactly the plan above, so it doesn't ask for confirmation.
+      - name: Apply the plan
+        run: terraform apply -input=false main.tfplan
