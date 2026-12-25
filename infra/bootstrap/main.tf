@@ -34,6 +34,7 @@ provider "azurerm" {
   resource_providers_to_register = [
     "Microsoft.App",
     "Microsoft.ManagedIdentity",
+    "Microsoft.OperationalInsights",
     "Microsoft.Sql",
     "Microsoft.Storage",
   ]

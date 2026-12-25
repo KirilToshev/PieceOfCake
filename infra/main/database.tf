@@ -63,3 +63,12 @@ resource "azurerm_mssql_firewall_rule" "our_computer" {
   start_ip_address = var.our_ip_address
   end_ip_address   = var.our_ip_address
 }
+
+# Lets the app connect, because its address in Azure isn't fixed.
+# This address stands for all of Azure, also other customers. They still need an account in our database.
+resource "azurerm_mssql_firewall_rule" "azure_services" {
+  name             = "azure-services"
+  server_id        = azurerm_mssql_server.main.id
+  start_ip_address = "0.0.0.0"
+  end_ip_address   = "0.0.0.0"
+}
