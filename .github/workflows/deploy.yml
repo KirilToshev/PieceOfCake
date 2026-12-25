@@ -79,3 +79,35 @@ jobs:
       # Applies exactly the plan above, so it doesn't ask for confirmation.
       - name: Apply the plan
         run: terraform apply -input=false main.tfplan
+
+      # Terraform has its own sign-in. This one is for the az commands below.
+      - name: Sign in to Azure
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      # Gives the migrator the new image, runs it, and stops the deployment if it fails.
+      - name: Update the database
+        env:
+          JOB: job-pieceofcake-migrator
+          GROUP: rg-pieceofcake
+        run: |
+          az containerapp job update --name "$JOB" --resource-group "$GROUP" --image "$MIGRATOR_IMAGE" --output none
+          execution=$(az containerapp job start --name "$JOB" --resource-group "$GROUP" --query name --output tsv)
+          echo "Started $execution"
+
+          for _ in $(seq 1 75); do
+            status=$(az containerapp job execution show --name "$JOB" --resource-group "$GROUP" \
+              --job-execution-name "$execution" --query properties.status --output tsv)
+            echo "$status"
+            case "$status" in
+              Succeeded) exit 0 ;;
+              Failed | Stopped | Degraded) exit 1 ;;
+            esac
+            sleep 10
+          done
+
+          echo "The migrator didn't finish in time."
+          exit 1
