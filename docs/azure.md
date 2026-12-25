@@ -30,8 +30,8 @@ infra/
   deploy.yml    every push to main
 ```
 
-- **`bootstrap`** creates what the pipeline itself needs: the storage for the state, the Azure identity GitHub signs in with, and the GitHub environment and variables. It can't run in the pipeline, because the pipeline depends on it.
-- **`main`** creates the resource group, budget alert, database, Container Apps environment, Web API and migrator job.
+- **`bootstrap`** creates what the pipeline itself needs: the storage for the state, the app's empty resource group, the Azure identity GitHub signs in with, and the GitHub environment and variables. The identity can only change that resource group and the state of `main`. So `bootstrap` also switches on the Azure services `main` uses, and will hold the budget alert for the whole subscription. It can't run in the pipeline, because the pipeline depends on it.
+- **`main`** creates the database, Container Apps environment, Web API and migrator job.
 
 ## Pipelines
 

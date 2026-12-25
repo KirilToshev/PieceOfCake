@@ -8,6 +8,11 @@ terraform {
       source  = "hashicorp/azurerm"
       version = "~> 5.16"
     }
+
+    github = {
+      source  = "integrations/github"
+      version = "~> 6.13"
+    }
   }
 }
 
@@ -20,7 +25,13 @@ provider "azurerm" {
   }
 
   # Azure services start switched off in a new subscription. Switching them on is free.
-  resource_providers_to_register = ["Microsoft.Storage", "Microsoft.Sql", "Microsoft.ManagedIdentity"]
+  # The pipeline can't do this itself, so add what infra/main needs here too.
+  resource_providers_to_register = [
+    "Microsoft.App",
+    "Microsoft.ManagedIdentity",
+    "Microsoft.Sql",
+    "Microsoft.Storage",
+  ]
 
   # Reach the storage with an Azure sign-in instead of a key.
   storage_use_azuread = true
