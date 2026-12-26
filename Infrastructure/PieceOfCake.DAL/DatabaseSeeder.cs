@@ -111,7 +111,7 @@ internal static class DatabaseSeeder
                 .Select(x => Ingredient.Create(x.Quantity, measureUnits[x.MeasureUnit], products[x.Product], resources).Value)
                 .ToList();
             var dish = Dish.Create(
-                data.Name, data.Description, data.ServingSize, data.MealTypes.Select(x => mealTypes[x]).ToList(), ingredients, resources).Value;
+                ownerId: null, data.Name, data.Description, data.ServingSize, data.MealTypes.Select(x => mealTypes[x]).ToList(), ingredients, resources).Value;
             // Ready to be used in menus, without a review.
             dish.SubmitForApproval();
             dish.Appove();

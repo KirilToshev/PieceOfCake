@@ -14,29 +14,38 @@ namespace PieceOfCake.Application.DishFeature.Services;
 
 public class DishService : BaseService<IDishRepository, Dish>, IDishService
 {
+    private readonly ICurrentUser _currentUser;
+
     protected override IDishRepository Repository => UnitOfWork.DishRepository;
 
     public DishService(
         IResources resources,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        ICurrentUser currentUser)
         : base(resources, unitOfWork)
     {
+        _currentUser = currentUser;
     }
 
     public async Task<Result<DishDto>> CreateAsync(DishCreateDto createDto, CancellationToken cancellationToken)
     {
-        return await ValidateInputs(createDto, Dish.Create, cancellationToken)
+        return await ValidateInputs(
+                createDto,
+                (name, description, servingSize, mealTypes, ingredients, resources) =>
+                    Dish.Create(_currentUser.Id, name, description, servingSize, mealTypes, ingredients, resources),
+                cancellationToken)
             .Map(async dish =>
             {
                 UnitOfWork.DishRepository.Insert(dish);
                 await UnitOfWork.SaveAsync(cancellationToken);
-                return dish.MapToGetDto();
+                return MapToGetDto(dish);
             });
     }
 
     public async Task<Result<DishDto>> UpdateAsync(DishUpdateDto updateDto, CancellationToken cancellationToken)
     {
         return await GetEntityAsync(updateDto.Id, cancellationToken)
+            .Bind(CheckOwner)
             .Bind(async dish =>
             {
                 var result = await ValidateInputs(updateDto, dish.Update, cancellationToken)
@@ -45,7 +54,7 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
                         Repository.Update(dish);
                         await UnitOfWork.SaveAsync(cancellationToken);
                     })
-                    .Map(dish => dish.MapToGetDto());
+                    .Map(MapToGetDto);
                 return result;
             });
     }
@@ -53,17 +62,18 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
     public async Task<IReadOnlyCollection<DishDto>> GetAllAsync(CancellationToken cancellationToken)
     {
         var dishes = await Repository.GetAsync(cancellationToken);
-        return dishes.Select(d => d.MapToGetDto()).ToArray().AsReadOnly();
+        return dishes.Select(MapToGetDto).ToArray().AsReadOnly();
     }
 
     public async Task<Result<DishDto>> GetByIdAsync(Guid id, CancellationToken cancellationToken)
     {
-        return await GetEntityAsync(id, cancellationToken).Map(dish => dish.MapToGetDto());
+        return await GetEntityAsync(id, cancellationToken).Map(MapToGetDto);
     }
 
     public async Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
         return await GetEntityAsync(id, cancellationToken)
+            .Bind(CheckOwner)
             .Bind(async dish =>
             {
                 var isUsedInMenu = await UnitOfWork.MenuRepository
@@ -76,6 +86,13 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
                 return Result.Success();
             });
     }
+
+    private DishDto MapToGetDto(Dish dish) => dish.MapToGetDto(_currentUser.CanChange(dish));
+
+    private Result<Dish> CheckOwner(Dish dish) =>
+        _currentUser.CanChange(dish)
+            ? dish
+            : Result.Failure<Dish>(I18N.GenereteSentence(x => x.UserErrors.OnlyOwnerCanChange, x => x.CommonTerms.Dish));
 
     private async Task<Result<Dish>> ValidateInputs(
         DishCreateDto createDto,

@@ -60,7 +60,7 @@ public class DishServiceTests : TestsBase
         _dishRepoMock.GetByIdAsync(Arg.Is(notExistingId), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(null as Dish));
 
-        var sut = new DishService(Resources, _uowMock);
+        var sut = new DishService(Resources, _uowMock, CurrentUser);
         var result = await sut.GetByIdAsync(notExistingId, CancellationToken.None);
 
         Assert.True(result.IsFailure);
@@ -71,6 +71,7 @@ public class DishServiceTests : TestsBase
     public async Task Get_Should_Return_Dish_If_Id_Is_Found()
     {
         var breakfast = Dish.Create(
+        Guid.NewGuid(),
         name: TestsConstants.Dishes.BREAKFAST_DISH,
         description: Fixture.Create<string>(),
         servingSize: Fixture.CreateServingSize(),
@@ -81,7 +82,7 @@ public class DishServiceTests : TestsBase
         _dishRepoMock.GetByIdAsync(breakfast.Id, CancellationToken.None)
             .Returns(Task.FromResult(breakfast));
 
-        var sut = new DishService(Resources, _uowMock);
+        var sut = new DishService(Resources, _uowMock, CurrentUser);
         var result = await sut.GetByIdAsync(breakfast.Id, CancellationToken.None);
         var dto = result.Value;
 
@@ -117,7 +118,7 @@ public class DishServiceTests : TestsBase
         _dishRepoMock.GetAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new Dish[] { breakfast, lunch } as IReadOnlyCollection<Dish>));
 
-        var sut = new DishService(Resources, _uowMock);
+        var sut = new DishService(Resources, _uowMock, CurrentUser);
         var result = await sut.GetAllAsync(CancellationToken.None);
 
         Assert.True(result.Count == 2);
@@ -174,7 +175,7 @@ public class DishServiceTests : TestsBase
             } as IReadOnlyCollection<MealOfTheDayType>));
 
         //Act
-        var sut = new DishService(Resources, _uowMock);
+        var sut = new DishService(Resources, _uowMock, CurrentUser);
         var result = await sut.CreateAsync(createDto, CancellationToken.None);
 
         //Assert
@@ -234,7 +235,7 @@ public class DishServiceTests : TestsBase
                             $"Element with Id={invalidMealOfTheDayTypeId} does not exists.";
 
         //Act
-        var sut = new DishService(Resources, _uowMock);
+        var sut = new DishService(Resources, _uowMock, CurrentUser);
         var result = await sut.CreateAsync(createDto, CancellationToken.None);
 
         //Assert
@@ -295,7 +296,7 @@ public class DishServiceTests : TestsBase
                             $"Quantity value must be grater than zero.";
 
         //Act
-        var sut = new DishService(Resources, _uowMock);
+        var sut = new DishService(Resources, _uowMock, CurrentUser);
         var result = await sut.CreateAsync(createDto, CancellationToken.None);
 
         //Assert
@@ -355,7 +356,7 @@ public class DishServiceTests : TestsBase
             $"Check your products in the ingredients list.";
 
         //Act
-        var sut = new DishService(Resources, _uowMock);
+        var sut = new DishService(Resources, _uowMock, CurrentUser);
         var result = await sut.CreateAsync(createDto, CancellationToken.None);
 
         //Assert
@@ -413,7 +414,7 @@ public class DishServiceTests : TestsBase
             .Returns(Task.FromResult(dinnerDish));
 
         //Act
-        var sut = new DishService(Resources, _uowMock);
+        var sut = new DishService(Resources, _uowMock, CurrentUser);
         var result = await sut.UpdateAsync(updateDto, CancellationToken.None);
 
         //Assert
@@ -474,7 +475,7 @@ public class DishServiceTests : TestsBase
             .ThrowsAsync(new InvalidOperationException());
 
         //Act & Assert
-        var sut = new DishService(Resources, _uowMock);
+        var sut = new DishService(Resources, _uowMock, CurrentUser);
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => sut.UpdateAsync(updateDto, CancellationToken.None));
     }
@@ -508,7 +509,7 @@ public class DishServiceTests : TestsBase
             .Returns(Task.FromResult(null as Dish));
 
         //Act
-        var sut = new DishService(Resources, _uowMock);
+        var sut = new DishService(Resources, _uowMock, CurrentUser);
         var result = await sut.UpdateAsync(updateDto, CancellationToken.None);
 
         //Assert
@@ -572,7 +573,7 @@ public class DishServiceTests : TestsBase
                             $"Element with Id={invalidMealOfTheDayTypeId} does not exists.";
 
         //Act
-        var sut = new DishService(Resources, _uowMock);
+        var sut = new DishService(Resources, _uowMock, CurrentUser);
         var result = await sut.UpdateAsync(updateDto, CancellationToken.None);
 
         //Assert
@@ -589,7 +590,7 @@ public class DishServiceTests : TestsBase
         var notExistingId = Fixture.Create<Guid>();
         _dishRepoMock.GetByIdAsync(Arg.Is(notExistingId), CancellationToken.None)
             .Returns(Task.FromResult(null as Dish));
-        var sut = new DishService(Resources, _uowMock);
+        var sut = new DishService(Resources, _uowMock, CurrentUser);
         var result = await sut.DeleteAsync(notExistingId, CancellationToken.None);
 
         _dishRepoMock.DidNotReceiveWithAnyArgs().Delete(default);
@@ -607,7 +608,7 @@ public class DishServiceTests : TestsBase
         _menuRepoMock.AnyAsync(Arg.Any<Specification<Menu>>(), Arg.Any<CancellationToken>())
             .Returns(true);
 
-        var sut = new DishService(Resources, _uowMock);
+        var sut = new DishService(Resources, _uowMock, CurrentUser);
         var result = await sut.DeleteAsync(id, CancellationToken.None);
 
         _dishRepoMock.DidNotReceiveWithAnyArgs().Delete(default);
@@ -623,11 +624,31 @@ public class DishServiceTests : TestsBase
         _dishRepoMock.GetByIdAsync(Arg.Is(id), CancellationToken.None)
             .Returns(Task.FromResult(_dishFakes.Breakfast()));
 
-        var sut = new DishService(Resources, _uowMock);
+        var sut = new DishService(Resources, _uowMock, CurrentUser);
         var result = await sut.DeleteAsync(id, CancellationToken.None);
 
         _dishRepoMock.Received(1).Delete(Arg.Any<Dish>());
         await _uowMock.Received(1).SaveAsync(Arg.Any<CancellationToken>());
         Assert.True(result.IsSuccess);
+    }
+
+    [Fact]
+    public async Task Dish_Of_Someone_Else_Should_Not_Be_Changed()
+    {
+        //Arrange
+        var dish = GetRequiredService<IDishFakes>().Breakfast();
+        _dishRepoMock.GetByIdAsync(Arg.Is(dish.Id), Arg.Any<CancellationToken>()).Returns(dish);
+        var updateDto = new DishUpdateDto { Id = dish.Id, Name = "Name", Description = "Description", ServingSize = 1 };
+
+        //Act
+        var sut = new DishService(Resources, _uowMock, new TestUser(Guid.NewGuid()));
+        var updated = await sut.UpdateAsync(updateDto, CancellationToken.None);
+        var deleted = await sut.DeleteAsync(dish.Id, CancellationToken.None);
+
+        //Assert
+        const string expected = "Dish can only be changed or deleted by its owner or an administrator.";
+        Assert.Equal(expected, updated.Error);
+        Assert.Equal(expected, deleted.Error);
+        await _uowMock.DidNotReceiveWithAnyArgs().SaveAsync(default);
     }
 }

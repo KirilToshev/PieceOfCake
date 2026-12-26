@@ -17,7 +17,7 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226144839_AddRoles";
+    public override string LastMigrationId => "20261226151256_AddOwners";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -311,10 +311,15 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)");
 
+                b.Property<Guid?>("OwnerId")
+                    .HasColumnType("uniqueidentifier");
+
                 b.Property<byte>("ServingSize")
                     .HasColumnType("tinyint");
 
                 b.HasKey("Id");
+
+                b.HasIndex("OwnerId");
 
                 b.ToTable("Dishes");
             });
@@ -385,6 +390,9 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("NumberOfPeople")
                     .HasColumnType("int");
 
+                b.Property<Guid?>("OwnerId")
+                    .HasColumnType("uniqueidentifier");
+
                 b.Property<int>("Type")
                     .HasColumnType("int");
 
@@ -402,6 +410,8 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
                     });
 
                 b.HasKey("Id");
+
+                b.HasIndex("OwnerId");
 
                 b.ToTable("Menus");
             });
@@ -580,6 +590,11 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("PieceOfCake.Core.DishFeature.Entities.Dish", b =>
             {
+                b.HasOne("PieceOfCake.DAL.Identity.User", null)
+                    .WithMany()
+                    .HasForeignKey("OwnerId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
                 b.OwnsMany("PieceOfCake.Core.IngredientFeature.ValueObjects.Ingredient", "Ingredients", b1 =>
                     {
                         var id = b1.Property<int>("Id")
@@ -633,6 +648,14 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
                     });
 
                 b.Navigation("Ingredients");
+            });
+
+        modelBuilder.Entity("PieceOfCake.Core.MenuFeature.Entities.Menu", b =>
+            {
+                b.HasOne("PieceOfCake.DAL.Identity.User", null)
+                    .WithMany()
+                    .HasForeignKey("OwnerId")
+                    .OnDelete(DeleteBehavior.Cascade);
             });
 #pragma warning restore 612, 618
     }

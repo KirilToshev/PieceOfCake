@@ -1,8 +1,10 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using PieceOfCake.Application.Common.Services;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Resources;
+using PieceOfCake.DAL.Identity;
 
 namespace PieceOfCake.DAL.Tests;
 
@@ -46,7 +48,24 @@ public abstract class DatabaseTests : IAsyncLifetime
     {
         await using var scope = _services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<PocDbContext>().Database.MigrateAsync();
+        CurrentUser = await AddUser("owner@example.com");
     }
+
+    /// <summary>
+    /// The owner of what the tests create. A real account, because the database checks that it exists.
+    /// </summary>
+    protected TestUser CurrentUser { get; private set; } = null!;
+
+    protected async Task<TestUser> AddUser (string email)
+    {
+        var user = new User { Id = Guid.NewGuid(), UserName = email, NormalizedUserName = email.ToUpperInvariant(), Email = email };
+        await using var context = NewContext();
+        context.Add(user);
+        await context.SaveChangesAsync();
+        return new TestUser(user.Id);
+    }
+
+    protected record TestUser (Guid Id, bool IsAdmin = false) : ICurrentUser;
 
     public async Task DisposeAsync () => await _services.DisposeAsync();
 }

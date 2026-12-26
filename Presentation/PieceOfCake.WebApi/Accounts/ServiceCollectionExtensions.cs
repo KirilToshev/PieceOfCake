@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
+using PieceOfCake.Application.Common.Services;
 using PieceOfCake.DAL;
 using PieceOfCake.DAL.Identity;
 
@@ -26,6 +27,9 @@ public static class ServiceCollectionExtensions
             .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<PocDbContext>()
             .AddErrorDescriber<AccountErrors>();
+
+        services.AddHttpContextAccessor();
+        services.AddScoped<ICurrentUser, CurrentUser>();
 
         // Without the name, the keys only work for an app that runs from the same folder.
         services.AddDataProtection()

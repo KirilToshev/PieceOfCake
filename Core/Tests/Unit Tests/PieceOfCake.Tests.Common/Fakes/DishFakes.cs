@@ -79,6 +79,7 @@ public class DishFakes : EntityFakes<string, Dish>, IDishFakes
                 _ingredientFakes.Three_Litters_Of_Water);
 
         var dish = Dish.Create(
+            Guid.NewGuid(),
             name,
             description,
             servingSize ?? _fixture.CreateServingSize(),
