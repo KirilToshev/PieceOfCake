@@ -165,4 +165,15 @@ public class ApiTests(ApiFixture api)
         foreach (var url in new[] { "products", "measure-units", "meal-of-the-day-types", "dishes", "menus", "menus/{id}/calendar" })
             Assert.Contains($"\"/api/{url}\"", document);
     }
+
+    [Theory]
+    [InlineData("/swagger/index.html", "text/html")]
+    [InlineData("/health", "text/plain")]
+    public async Task Page_Should_Be_Served (string url, string contentType)
+    {
+        var response = await _client.GetAsync(url);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(contentType, response.Content.Headers.ContentType?.MediaType);
+    }
 }

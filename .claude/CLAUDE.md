@@ -20,7 +20,7 @@ Needs Docker, and the `ConnectionStrings:SqlDatabase` user secret in the Web API
 
 - `docker compose up -d --wait pieceofcake.database`
 - `dotnet run --project Infrastructure/PieceOfCake.DbMigrator`
-- `dotnet run --project Presentation/PieceOfCake.WebApi --launch-profile http`, then use `PieceOfCake.WebApi.http`
+- `dotnet run --project Presentation/PieceOfCake.WebApi --launch-profile http`, then open `/swagger` or use `PieceOfCake.WebApi.http`
 - Everything in containers: `docker compose up --build`
 - Tests: `dotnet test PieceOfCake.sln`
 
@@ -51,8 +51,8 @@ CI/CD, Terraform and Azure are also a learning project. Explain each concept fir
 - **CI** (`.github/workflows/ci.yml`): builds and runs all tests, builds both Docker images and checks the Terraform files, on every pull request and every push to `develop`. If `develop` turns red, fix it before adding more work.
 - **Plan** (`.github/workflows/plan.yml`): on every pull request, shows what merging would change in Azure. It signs in with an identity that can only read.
 - **CD** (`.github/workflows/deploy.yml`): on every merge to `main`, builds the Web API and migrator images and pushes them to GitHub Container Registry, tagged with the commit id. After an approval it applies `infra/main`, runs the migrator and then updates the Web API, see `docs/azure.md`.
-- A GitHub ruleset protects `main`: pull requests only, all three CI checks must pass, no force pushes or deletion. It is defined in `infra/bootstrap/ruleset.tf`, so change it there and apply `bootstrap` by hand.
-- The checks are the `name`s of the jobs in `ci.yml`: `Build and test`, `Build images` and `Check Terraform`. Renaming one blocks every merge until the ruleset is updated too.
+- A GitHub ruleset protects `main`: pull requests only, all four checks must pass, no force pushes or deletion. It is defined in `infra/bootstrap/ruleset.tf`, so change it there and apply `bootstrap` by hand.
+- The checks are the `name`s of the jobs in `ci.yml` and `plan.yml`: `Build and test`, `Build images`, `Check Terraform` and `Plan Azure changes`. Renaming one blocks every merge until the ruleset is updated too.
 - The repo and its workflow logs are public. Never commit or print secrets.
 
 ## Infrastructure as code
