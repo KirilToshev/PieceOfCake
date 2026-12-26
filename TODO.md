@@ -20,7 +20,7 @@ Everything is infrastructure as code, in this repo: Terraform for Azure and the 
 - [x] `infra/bootstrap`: state storage, budget alert, the identity GitHub signs in with, and the `production` environment. Run once by hand
 - [x] `infra/main`: free database, Container Apps environment, Web API and migrator job
 - [x] Add the Terraform checks that don't need Azure to `ci.yml`: formatting and `validate`
-- [ ] Add `terraform plan` to `ci.yml`, with its own read-only identity. **This is the next step**
+- [ ] Run `terraform plan` on pull requests, with its own read-only identity. **This is the next step.** `plan.yml` is written. Once it has worked, make it a required check in `infra/bootstrap/ruleset.tf`
 - [x] Create the database users for the migrator and the Web API: run `infra/main/database-users.sql` in SSMS
 - [x] `deploy.yml`: apply Terraform, run the migrator, then update the Web API
 - [x] Check that the API is open only to our own IP address, because it has no login yet. Every deployment checks this
