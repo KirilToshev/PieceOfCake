@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PieceOfCake.Core.DishFeature.Entities;
 using PieceOfCake.Core.MenuFeature.Calendar;
 using PieceOfCake.Core.MenuFeature.Entities;
+using PieceOfCake.Core.MenuFeature.ValueObjects;
 using PieceOfCake.DAL.Identity;
 using System.Text.Json;
 
@@ -34,6 +35,19 @@ internal class MenuConfiguration : IEntityTypeConfiguration<Menu>
 
         // Menus are private, so they go together with the account of their owner.
         builder.HasOne<User>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Cascade);
+
+        builder.OwnsMany(x => x.People, person =>
+        {
+            person.ToTable("MenuPerson");
+            person.WithOwner().HasForeignKey("MenuId");
+            person.HasKey("MenuId", nameof(MenuPerson.Place));
+            person.Property(x => x.Place).ValueGeneratedNever();
+            person.HasIndex(nameof(MenuPerson.UserId), "MenuId").IsUnique();
+
+            // Users already cascade to their menus, and SQL Server only allows one such path to a table.
+            // So an account can only be deleted after emptying its places in menus of others.
+            person.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        });
 
         builder.HasMany(x => x.MealOfTheDayTypes)
             .WithMany()

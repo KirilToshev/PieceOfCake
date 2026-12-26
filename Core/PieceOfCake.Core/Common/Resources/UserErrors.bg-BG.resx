@@ -177,6 +177,15 @@
   <data name="MenuMustHaveAtLeastOneServing" xml:space="preserve">
     <value>Невъзможно е създаване на меню без минимум една порция за ден.</value>
   </data>
+  <data name="MenuPeopleWouldLosePlace" xml:space="preserve">
+    <value>Тези хора ще загубят мястото си в менюто: {0}. Първо ги премахнете или преместете.</value>
+  </data>
+  <data name="MenuPlaceIsTaken" xml:space="preserve">
+    <value>Място {0} вече е заето. Първо премахнете или преместете този човек.</value>
+  </data>
+  <data name="MenuPlaceNotFound" xml:space="preserve">
+    <value>Менюто няма място {0}. Местата му са от 1 до {1}.</value>
+  </data>
   <data name="NameAlreadyExists" xml:space="preserve">
     <value>Запис с име {0} вече съществува.</value>
   </data>

@@ -29,6 +29,9 @@ public interface IUserErrors
     public string MenuMustHaveAtleastOnePerson { get; }
     public string MenuExceedsMaxDays { get; }
     public string MenuExceedsMaxPeople { get; }
+    public string MenuPeopleWouldLosePlace { get; }
+    public string MenuPlaceIsTaken { get; }
+    public string MenuPlaceNotFound { get; }
     public string EmailAlreadyExists { get; }
     public string EmailIsInvalid { get; }
     public string EmailNotFound { get; }

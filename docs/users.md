@@ -24,7 +24,18 @@ What people can do in PieceOfCake, seen from the business side. Agreed on 2026-1
 - The owner links someone by their **exact email address**, so nobody can browse the users. They need an account first. An invite link that can be shared comes later.
 - Menus are private. Only the owner, the linked users and an administrator can see one.
 - Linked users can't change the menu, but they can always remove themselves from it.
+- Everyone who can see a menu also sees who is linked to it, with their email addresses.
+- A place has to be empty before someone else can get it. A user has at most one place in a menu, so linking them again moves them.
 - A user can ask **what they eat on a given date**, in all menus they are linked to. They only get their own dishes, not those of the other people.
+
+### Friends
+
+Not built yet. Until then, the owner of a menu can link everyone who has an account.
+
+- Users can link to one another, as **friends**. The other person has to accept first.
+- You find a friend by their **exact email address**, so nobody can browse the users.
+- The owner of a menu can only link their friends to it.
+- When two people stop being friends, they keep their places in each other's menus. The owner can still remove someone, and everyone can leave.
 
 ### Roles
 
@@ -62,7 +73,7 @@ People can delete their own account, which the app stores require too. Private t
 
 - Accounts are kept in our own database with ASP.NET Core Identity. The web app signs in with a cookie and the mobile app with a token.
 - Dishes and menus only store the id of a user. Core knows nothing about passwords or how people sign in, so the login can be replaced later.
-- A link between a menu and a user stores the number of the place. Places without a user are not stored.
+- A link between a menu and a user stores the number of the place, in the table `MenuPerson`. Places without a user are not stored.
 - Which user eats which dish follows from the menu: its calendar and the user's place. Dishes don't store it, because a dish is a shared recipe that many menus use, and the calendar can be generated again.
 - Whether someone may change a dish or a menu depends on its owner, so the services in Application check that. For someone else, a menu looks like it doesn't exist.
 - Each action has its own policy, which says which roles may do it. Controllers only name the policy, so a new role doesn't change them.

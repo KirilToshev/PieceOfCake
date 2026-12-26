@@ -73,6 +73,13 @@ Content-Type: application/json
   "mealOfTheDayTypes": [ "6350d969-e278-46b4-9ac7-39879d09e0d3", "1f4030d9-1168-40b5-8cfe-3f4d5668117b" ]
 }
 
+### Link someone to place 2 of the menu. They need an account first. DELETE empties the place again
+PUT {{host}}/api/menus/{{id}}/people/2
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "email": "boris@example.com" }
+
 ### Fill the calendar of the menu
 POST {{host}}/api/menus/{{id}}/calendar
 Authorization: Bearer {{login.response.body.$.accessToken}}

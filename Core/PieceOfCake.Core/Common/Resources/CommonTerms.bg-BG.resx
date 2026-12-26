@@ -138,6 +138,9 @@
   <data name="MeasureUnit" xml:space="preserve">
     <value>Еденица за измерване</value>
   </data>
+  <data name="Menu" xml:space="preserve">
+    <value>Меню</value>
+  </data>
   <data name="Monday" xml:space="preserve">
     <value>Понеделник</value>
   </data>

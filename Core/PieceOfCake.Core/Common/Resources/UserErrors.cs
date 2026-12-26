@@ -59,6 +59,12 @@ public class UserErrors : IUserErrors
 
     public string MenuExceedsMaxPeople => GetString(nameof(MenuExceedsMaxPeople));
 
+    public string MenuPeopleWouldLosePlace => GetString(nameof(MenuPeopleWouldLosePlace));
+
+    public string MenuPlaceIsTaken => GetString(nameof(MenuPlaceIsTaken));
+
+    public string MenuPlaceNotFound => GetString(nameof(MenuPlaceNotFound));
+
     public string DishMustHaveMenuOfTheDayType => GetString(nameof(DishMustHaveMenuOfTheDayType));
 
     public string MealOfTheDayTypeAlreadyExists => GetString(nameof(MealOfTheDayTypeAlreadyExists));

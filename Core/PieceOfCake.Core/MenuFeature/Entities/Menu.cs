@@ -18,6 +18,7 @@ public class Menu : GuidEntity, IOwned
     public const ushort MaxPeople = 20;
 
     private List<Dish> _dishes = [];
+    private readonly List<MenuPerson> _people = [];
 
     protected Menu ()
     {
@@ -37,6 +38,8 @@ public class Menu : GuidEntity, IOwned
         MealOfTheDayTypes = mealOfTheDayTypes.ToList();
         Type = type;
         Calendar = new List<CalendarItem> ();
+        if (ownerId is { } userId)
+            _people.Add(new MenuPerson(1, userId));
     }
 
     /// <summary>
@@ -45,6 +48,12 @@ public class Menu : GuidEntity, IOwned
     public Guid? OwnerId { get; private set; }
 
     public ushort NumberOfPeople { get; private set; }
+
+    /// <summary>
+    /// The users who eat from this menu. Places without a user are not in the list.
+    /// </summary>
+    public IReadOnlyCollection<MenuPerson> People => _people.AsReadOnly();
+
     public TimePeriod Duration { get; private set; }
     public MenuType Type { get; private set; }
     public IEnumerable<MealOfTheDayType> MealOfTheDayTypes { get; private set; }
@@ -94,16 +103,24 @@ public class Menu : GuidEntity, IOwned
         return Result.Success(new Menu(ownerId, duration.Value, numberOfPeople, mealOfTheDayTypes));
     }
 
+    /// <param name="emails">The email addresses of <see cref="People"/>, to say who would lose their place.</param>
     public Result<Menu> Update (
         DateTime startDate,
         DateTime endDate,
         ushort numberOfPeople,
         IEnumerable<MealOfTheDayType> mealOfTheDayTypes,
+        IReadOnlyDictionary<Guid, string> emails,
         IResources resources)
     {
         var menuResult = Create(OwnerId, startDate, endDate, numberOfPeople, mealOfTheDayTypes, resources);
         if (menuResult.IsFailure)
             return menuResult;
+
+        var withoutPlace = _people.Where(x => x.Place > numberOfPeople).OrderBy(x => x.Place)
+            .Select(x => $"{emails[x.UserId]} ({x.Place})").ToList();
+        if (withoutPlace.Count > 0)
+            return Result.Failure<Menu>(resources.GenereteSentence(
+                x => x.UserErrors.MenuPeopleWouldLosePlace, x => string.Join(", ", withoutPlace)));
 
         MealOfTheDayTypes = menuResult.Value.MealOfTheDayTypes;
         Duration = menuResult.Value.Duration;
@@ -112,6 +129,28 @@ public class Menu : GuidEntity, IOwned
 
         return Result.Success(this);
     }
+
+    /// <summary>
+    /// Gives a free place to a user. Someone who already has another place in this menu moves.
+    /// </summary>
+    public Result<Menu> LinkPerson (ushort place, Guid userId, IResources resources)
+    {
+        if (place < 1 || place > NumberOfPeople)
+            return Result.Failure<Menu>(resources.GenereteSentence(
+                x => x.UserErrors.MenuPlaceNotFound, x => place.ToString(), x => NumberOfPeople.ToString()));
+
+        var current = _people.Find(x => x.Place == place);
+        if (current is not null)
+            return current.UserId == userId
+                ? this
+                : Result.Failure<Menu>(resources.GenereteSentence(x => x.UserErrors.MenuPlaceIsTaken, x => place.ToString()));
+
+        _people.RemoveAll(x => x.UserId == userId);
+        _people.Add(new MenuPerson(place, userId));
+        return this;
+    }
+
+    public void UnlinkPerson (ushort place) => _people.RemoveAll(x => x.Place == place);
 
     public async Task<Result> GenerateCalendar(IDishRepository dishRepository, IResources resources, CancellationToken cancellationToken)
     {
