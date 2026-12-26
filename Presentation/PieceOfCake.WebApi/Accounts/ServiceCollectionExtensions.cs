@@ -1,0 +1,38 @@
+using Microsoft.AspNetCore.DataProtection;
+using PieceOfCake.DAL;
+using PieceOfCake.DAL.Identity;
+
+namespace PieceOfCake.WebApi.Accounts;
+
+public static class ServiceCollectionExtensions
+{
+    /// <summary>
+    /// Registering and signing in, with a cookie for the web app or a token for the mobile app.
+    /// </summary>
+    public static IServiceCollection AddAccounts(this IServiceCollection services)
+    {
+        services
+            .AddIdentityApiEndpoints<User>(options =>
+            {
+                // Checked when someone registers or changes their password. Existing passwords keep working.
+                options.Password.RequiredLength = 6;
+                options.Password.RequireDigit = true;
+                options.Password.RequireLowercase = true;
+                options.Password.RequireUppercase = true;
+                options.Password.RequireNonAlphanumeric = true;
+            })
+            .AddEntityFrameworkStores<PocDbContext>()
+            .AddErrorDescriber<AccountErrors>();
+
+        // Without the name, the keys only work for an app that runs from the same folder.
+        services.AddDataProtection()
+            .SetApplicationName("PieceOfCake")
+            .PersistKeysToDbContext<PocDbContext>();
+
+        // .NET loads the keys before the app answers its first request. While the free database sleeps,
+        // that takes so long that Azure restarts the app. Without this service, the first sign-in loads them.
+        services.Remove(services.Single(x => x.ImplementationType?.Name == "DataProtectionHostedService"));
+
+        return services;
+    }
+}

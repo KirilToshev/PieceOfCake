@@ -129,6 +129,12 @@
   <data name="DishMustHaveMenuOfTheDayType" xml:space="preserve">
     <value>A dish must have assigned at least one menu of the day type. (Breakfast, Lunch, Dinner, etc...)</value>
   </data>
+  <data name="EmailAlreadyExists" xml:space="preserve">
+    <value>There is already an account with the email address {0}.</value>
+  </data>
+  <data name="EmailIsInvalid" xml:space="preserve">
+    <value>'{0}' is not a valid email address.</value>
+  </data>
   <data name="EndDateIsMandatory" xml:space="preserve">
     <value>End Date is mandatory.</value>
   </data>
@@ -146,6 +152,12 @@
   </data>
   <data name="ItemIsInUse" xml:space="preserve">
     <value>{0} can't be deleted, because it is still being used.</value>
+  </data>
+  <data name="LoginFailed" xml:space="preserve">
+    <value>The email address or password is wrong.</value>
+  </data>
+  <data name="LoginLockedOut" xml:space="preserve">
+    <value>Too many wrong passwords. Try again in a few minutes.</value>
   </data>
   <data name="MealOfTheDayTypeAlreadyExists" xml:space="preserve">
     <value>Meals of the day must be unique.</value>
@@ -176,6 +188,24 @@
   </data>
   <data name="NotEnoughDishesOfMenuType" xml:space="preserve">
     <value>There are not enough dishes of menu type {0} to complete your menu.</value>
+  </data>
+  <data name="PasswordIsWrong" xml:space="preserve">
+    <value>The current password is wrong.</value>
+  </data>
+  <data name="PasswordRequiresDigit" xml:space="preserve">
+    <value>The password must have at least one digit.</value>
+  </data>
+  <data name="PasswordRequiresLower" xml:space="preserve">
+    <value>The password must have at least one small letter (a-z).</value>
+  </data>
+  <data name="PasswordRequiresSymbol" xml:space="preserve">
+    <value>The password must have at least one symbol, such as ! or #.</value>
+  </data>
+  <data name="PasswordRequiresUpper" xml:space="preserve">
+    <value>The password must have at least one capital letter (A-Z).</value>
+  </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>The password must have at least {0} characters.</value>
   </data>
   <data name="PeriodStartDateLaterThanEndDate" xml:space="preserve">
     <value>Start Date {0} of a time period must be less than its End Date {1}</value>

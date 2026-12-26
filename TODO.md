@@ -1,8 +1,10 @@
 # TODO
 
-Work through the first three sections in order.
+Work through the numbered sections in order.
 
 **Decided:** PieceOfCake is a shared library with user accounts, not an app for one household. So dishes keep their approval step.
+
+**Planned:** a mobile app and a web app, both in .NET and sharing as much code as possible, see section 4. Keep them in mind in every earlier step.
 
 ## 1. Host on Azure and try it out
 
@@ -28,36 +30,52 @@ Everything is infrastructure as code, in this repo: Terraform for Azure and the 
 - [x] Add a `/health` endpoint, and API documentation at `/swagger`
 - [x] Let Azure call `/health`, with probes in `infra/main/web-api.tf`
 
-## 2. Authentication and authorization with claims
+## 2. User accounts and roles
 
-Agree on these first:
+What users and roles can do is in [docs/users.md](docs/users.md).
 
-- [ ] Where accounts live: ASP.NET Core Identity in our own database, or an external provider such as Microsoft Entra External ID
-- [ ] Which claims exist and who gets them, e.g. `dishes.approve`, and how the first administrator is created
-- [ ] Who may change products, measure units and meal types, since everyone shares them
-- [ ] Whether menus are private to their user (suggested: yes)
+**Decided:** accounts live in our own database, with ASP.NET Core Identity. It supports both planned apps: cookies for the web app, tokens for the mobile app. A separate login service, such as Duende IdentityServer or Microsoft Entra External ID, is more than one API with our own apps needs. It can be added later.
 
-Then:
-
-- [ ] Require a signed-in user for every endpoint by default
-- [ ] Add a policy per claim, and use the policies in the controllers
-- [ ] Store the owner of a dish and of a menu (new migration). The seeded dishes have no owner
-- [ ] Only let owners change their dishes and menus
-- [ ] Test each endpoint without a login, without the claim, and with it
+- [x] Accounts: the Identity tables (new migration), and endpoints to register and sign in. Nothing is locked yet. Store the keys that protect the logins in the database too, otherwise everyone may be signed out when the API goes to sleep
+- [ ] Require a signed-in user for every endpoint by default. **This is the next step.** Keep `/health` open, because Azure calls it without a login and would restart the API
+- [ ] Add the roles `admin` and `reviewer`, a policy for each action, an endpoint where administrators give and take away roles, and a SQL script for the first administrator
+- [ ] Store the owner of a dish and of a menu (new migration). The seeded dishes have no owner. Only the owner or an administrator may change them
+- [ ] Link users to the people in a menu, optionally and at most one for each person
+- [ ] An endpoint for what the signed-in user eats on a given date
+- [ ] When something can't be deleted because it is in use, say how many dishes or menus use it. The message only says that it is in use now
+- [ ] Test each endpoint without a login, with the wrong role, and with the right one
+- [ ] Let people delete their own account
+- [ ] Emails to confirm an address and to reset a password. Needs an email service. Do this before removing the IP restriction
+- [ ] Limit how often one address can register or try to sign in. Do this before removing the IP restriction
 - [ ] Remove the IP restriction on Azure, in Terraform. Decide first whether `/swagger` stays open to everyone
 
 ## 3. Dish approval
 
-- [ ] Endpoints to submit, approve and reject a dish, with a rejection reason. `Dish` already has the transitions (`SubmitForApproval`, `Appove`, `Reject`), but the API can't reach them, so new dishes stay in Draft
-- [ ] Only approved (Active) dishes in menus: `Menu.GenerateCalendar` ignores the state now
-- [ ] Decide what others see of dishes that aren't approved, and what happens to menus when a dish in them is edited, which returns it to Draft
+- [ ] Endpoints to submit, approve and reject a dish, with a required reason for rejecting. `Dish` already has the transitions (`SubmitForApproval`, `Appove`, `Reject`), but the API can't reach them, so new dishes stay in Draft
+- [ ] Store who approved or rejected a dish, and when
+- [ ] Only plan approved (Active) dishes and the menu owner's own dishes: `Menu.GenerateCalendar` ignores the state now
+- [ ] Only list approved dishes and your own. Reviewers also get the ones that wait for approval
+- [ ] Clear the approval or rejection of a dish when it is edited
+
+## 4. Mobile and web apps
+
+Two apps in .NET that use the Web API: one for phones, one for the browser.
+
+- [ ] Agree on how they share code. Suggested: [.NET MAUI Blazor Hybrid with a Blazor Web App](https://learn.microsoft.com/en-us/aspnet/core/blazor/hybrid/tutorials/maui-blazor-web-app). The pages are written once, in a shared library that both apps use. Microsoft also has [a version with ASP.NET Core Identity](https://learn.microsoft.com/en-us/aspnet/core/blazor/hybrid/security/maui-blazor-web-identity)
+- [ ] Put the code that calls the API in a shared library too. The DTOs are in `PieceOfCake.Application` now. Move them to their own project, so the apps don't have to include the business logic
+- [ ] Decide where the web app runs. On the same address as the API, the login cookies are simplest
+- [ ] Mobile app. Decide on Android, iPhone or both: an iPhone app needs a Mac to build it and a paid Apple developer account
+- [ ] Web app
+- [ ] Invite someone to a menu with a link, also when they have no account yet
 
 ## Later
 
+- [ ] Keep the approved version of a dish for others while an edited one waits for approval
+- [ ] Let an administrator replace a product by another one in all dishes, and then delete it. For duplicates
 - [ ] Menu summary and shopping list
 - [ ] Diet-based menus: high-protein, vegetarian, low-carb
-- [ ] Link the people in a menu to user accounts, instead of only a number
 - [ ] Cache the lookups in `DishService`
+- [ ] Encrypt the keys that protect the logins, for example with Azure Key Vault. Now anyone who can read our database could use them to sign in as someone else
 
 ## Done
 

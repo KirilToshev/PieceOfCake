@@ -63,5 +63,25 @@ public class UserErrors : IUserErrors
 
     public string ServingSizeMustBeLessThanByteLimit => GetString(nameof(ServingSizeMustBeLessThanByteLimit));
 
+    public string EmailAlreadyExists => GetString(nameof(EmailAlreadyExists));
+
+    public string EmailIsInvalid => GetString(nameof(EmailIsInvalid));
+
+    public string LoginFailed => GetString(nameof(LoginFailed));
+
+    public string LoginLockedOut => GetString(nameof(LoginLockedOut));
+
+    public string PasswordIsWrong => GetString(nameof(PasswordIsWrong));
+
+    public string PasswordRequiresDigit => GetString(nameof(PasswordRequiresDigit));
+
+    public string PasswordRequiresLower => GetString(nameof(PasswordRequiresLower));
+
+    public string PasswordRequiresSymbol => GetString(nameof(PasswordRequiresSymbol));
+
+    public string PasswordRequiresUpper => GetString(nameof(PasswordRequiresUpper));
+
+    public string PasswordTooShort => GetString(nameof(PasswordTooShort));
+
     private string GetString (string name) => _localizer[name]!;
 }
