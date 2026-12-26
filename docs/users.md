@@ -41,7 +41,9 @@ A user can have a role. An administrator may do anything, also with what others 
 | Change and delete products, measure units and meal types | No | No | Yes |
 | Give and take away roles | No | No | Yes |
 
-The first administrator registers normally. Then we give them the role with a SQL script, run once by hand like `infra/main/database-users.sql`.
+The first administrator registers normally. Then we give them the role with a SQL script, `infra/main/first-admin.sql`, run once by hand.
+
+Administrators can't take away their own `admin` role. So there is always at least one left.
 
 Measure units and meal types are short lists that rarely change, and duplicates would spoil the shopping list later. That is why only an administrator adds them.
 
@@ -63,3 +65,4 @@ People can delete their own account, which the app stores require too. Private t
 - A link between a menu and a user stores the number of the place. Places without a user are not stored.
 - Which user eats which dish follows from the menu: its calendar and the user's place. Dishes don't store it, because a dish is a shared recipe that many menus use, and the calendar can be generated again.
 - Each action has its own policy, which says which roles may do it. Controllers only name the policy, so a new role doesn't change them.
+- The roles are part of the cookie and the token. A change counts after signing in again, or within an hour otherwise.

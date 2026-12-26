@@ -8,6 +8,7 @@ namespace PieceOfCake.WebApi.Controllers;
 
 /// <summary>
 /// The endpoints that all features share, and the translation of a <see cref="Result"/> into an HTTP response.
+/// Override one to say who may use it.
 /// </summary>
 [ApiController]
 public abstract class CrudController<TGetDto, TCreateDto, TUpdateDto>(
@@ -34,7 +35,7 @@ public abstract class CrudController<TGetDto, TCreateDto, TUpdateDto>(
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<TGetDto>> Create (TCreateDto createDto, CancellationToken cancellationToken)
+    public virtual async Task<ActionResult<TGetDto>> Create (TCreateDto createDto, CancellationToken cancellationToken)
     {
         var result = await service.CreateAsync(createDto, cancellationToken);
         return result.IsSuccess
@@ -46,7 +47,7 @@ public abstract class CrudController<TGetDto, TCreateDto, TUpdateDto>(
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<TGetDto>> Update (Guid id, TUpdateDto updateDto, CancellationToken cancellationToken)
+    public virtual async Task<ActionResult<TGetDto>> Update (Guid id, TUpdateDto updateDto, CancellationToken cancellationToken)
     {
         if (id != updateDto.Id)
             return Problem(resources.UserErrors.IdMismatch, statusCode: StatusCodes.Status400BadRequest);
@@ -61,7 +62,7 @@ public abstract class CrudController<TGetDto, TCreateDto, TUpdateDto>(
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult> Delete (Guid id, CancellationToken cancellationToken)
+    public virtual async Task<ActionResult> Delete (Guid id, CancellationToken cancellationToken)
     {
         // An existing item can only be refused because it is still in use.
         var result = await service.DeleteAsync(id, cancellationToken);

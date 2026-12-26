@@ -17,7 +17,7 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226120747_AddUsers";
+    public override string LastMigrationId => "20261226144839_AddRoles";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -118,6 +118,22 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
                     .HasFilter("[NormalizedName] IS NOT NULL");
 
                 b.ToTable("AspNetRoles");
+
+                b.HasData(
+                    new
+                    {
+                        Id = new Guid("0b0c7a3e-3d0e-4a39-9d3c-6f4c0c3f6a01"),
+                        ConcurrencyStamp = "0b0c7a3e-3d0e-4a39-9d3c-6f4c0c3f6a01",
+                        Name = "admin",
+                        NormalizedName = "ADMIN"
+                    },
+                    new
+                    {
+                        Id = new Guid("5f0a2f0b-8f5e-4f6e-8a55-2b1f6f0c9d02"),
+                        ConcurrencyStamp = "5f0a2f0b-8f5e-4f6e-8a55-2b1f6f0c9d02",
+                        Name = "reviewer",
+                        NormalizedName = "REVIEWER"
+                    });
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>

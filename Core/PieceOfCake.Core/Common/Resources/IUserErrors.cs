@@ -30,8 +30,10 @@ public interface IUserErrors
     public string MenuExceedsMaxPeople { get; }
     public string EmailAlreadyExists { get; }
     public string EmailIsInvalid { get; }
+    public string EmailNotFound { get; }
     public string LoginFailed { get; }
     public string LoginLockedOut { get; }
+    public string OwnAdminRole { get; }
     public string PasswordIsWrong { get; }
     public string PasswordRequiresDigit { get; }
     public string PasswordRequiresLower { get; }

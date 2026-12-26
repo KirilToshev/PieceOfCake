@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using PieceOfCake.Application.DishFeature.Dtos;
 using PieceOfCake.Application.IngredientFeature.Dtos;
 using PieceOfCake.Application.MenuFeature.Dtos;
+using PieceOfCake.DAL.Identity;
 using System.Net;
 
 namespace PieceOfCake.WebApi.Tests;
@@ -9,7 +10,7 @@ namespace PieceOfCake.WebApi.Tests;
 [Collection(ApiCollection.Name)]
 public class ApiTests(ApiFixture api)
 {
-    private readonly HttpClient _client = api.CreateSignedInClient();
+    private readonly HttpClient _client = api.CreateSignedInClient(Roles.Admin);
 
     private static string NewName () => Guid.NewGuid().ToString("N");
 

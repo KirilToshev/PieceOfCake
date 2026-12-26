@@ -94,12 +94,13 @@ public class AccountController(
     }
 
     /// <summary>
-    /// The account of the signed-in user.
+    /// The account of the signed-in user, with the roles from when they signed in.
     /// </summary>
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public ActionResult<AccountGetDto> Get () => new AccountGetDto(User.FindFirstValue(ClaimTypes.Email)!);
+    public ActionResult<AccountGetDto> Get () =>
+        new AccountGetDto(User.FindFirstValue(ClaimTypes.Email)!, User.FindAll(ClaimTypes.Role).Select(x => x.Value));
 
     [HttpPut("password")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -115,5 +116,5 @@ public class AccountController(
     }
 
     private ObjectResult Refused (IdentityResult result) =>
-        Problem(string.Join(" ", result.Errors.Select(x => x.Description)), statusCode: StatusCodes.Status400BadRequest);
+        Problem(result.ErrorText(), statusCode: StatusCodes.Status400BadRequest);
 }

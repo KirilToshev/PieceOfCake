@@ -38,8 +38,8 @@ What users and roles can do is in [docs/users.md](docs/users.md).
 
 - [x] Accounts: the Identity tables (new migration), and endpoints to register and sign in. Nothing is locked yet. Store the keys that protect the logins in the database too, otherwise everyone may be signed out when the API goes to sleep
 - [x] Require a signed-in user for every endpoint by default. Keep `/health` open, because Azure calls it without a login and would restart the API
-- [ ] **This is the next step.** Add the roles `admin` and `reviewer`, a policy for each action, an endpoint where administrators give and take away roles, and a SQL script for the first administrator
-- [ ] Store the owner of a dish and of a menu (new migration). The seeded dishes have no owner. Only the owner or an administrator may change them
+- [x] Add the roles `admin` and `reviewer`, a policy for each action, an endpoint where administrators give and take away roles, and a SQL script for the first administrator: `infra/main/first-admin.sql`
+- [ ] **This is the next step.** Store the owner of a dish and of a menu (new migration). The seeded dishes have no owner. Only the owner or an administrator may change them
 - [ ] Link users to the people in a menu, optionally and at most one for each person
 - [ ] An endpoint for what the signed-in user eats on a given date
 - [ ] When something can't be deleted because it is in use, say how many dishes or menus use it. The message only says that it is in use now
@@ -51,7 +51,7 @@ What users and roles can do is in [docs/users.md](docs/users.md).
 
 ## 3. Dish approval
 
-- [ ] Endpoints to submit, approve and reject a dish, with a required reason for rejecting. `Dish` already has the transitions (`SubmitForApproval`, `Appove`, `Reject`), but the API can't reach them, so new dishes stay in Draft
+- [ ] Endpoints to submit, approve and reject a dish, with a required reason for rejecting, and a policy for the `reviewer` role. `Dish` already has the transitions (`SubmitForApproval`, `Appove`, `Reject`), but the API can't reach them, so new dishes stay in Draft
 - [ ] Store who approved or rejected a dish, and when
 - [ ] Only plan approved (Active) dishes and the menu owner's own dishes: `Menu.GenerateCalendar` ignores the state now
 - [ ] Only list approved dishes and your own. Reviewers also get the ones that wait for approval

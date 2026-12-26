@@ -20,6 +20,13 @@ Content-Type: application/json
 GET {{host}}/api/account
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
+### Make someone a reviewer. Only for administrators: infra/main/first-admin.sql makes the first one
+POST {{host}}/api/roles/reviewer/users
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "email": "anna@example.com" }
+
 ### The other lists: measure-units, meal-of-the-day-types, dishes and menus
 GET {{host}}/api/products
 Authorization: Bearer {{login.response.body.$.accessToken}}
