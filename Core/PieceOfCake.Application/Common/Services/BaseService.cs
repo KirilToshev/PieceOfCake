@@ -20,16 +20,15 @@ public abstract class BaseService<IRepository, TEntity> : IDisposable
 
     protected abstract IRepository Repository { get; }
 
-    protected async Task<Result<TEntity>> GetEntityAsync (Guid id, CancellationToken cancellationToken)
+    protected virtual async Task<Result<TEntity>> GetEntityAsync (Guid id, CancellationToken cancellationToken)
     {
         var entity = await Repository.GetByIdAsync(id, cancellationToken);
 
-        if (entity == null)
-            return Result.Failure<TEntity>(
-                I18N.GenereteSentence(x => x.UserErrors.IdNotFound, x => id.ToString()));
-
-        return Result.Success(entity);
+        return entity == null ? NotFound(id) : Result.Success(entity);
     }
+
+    protected Result<TEntity> NotFound (Guid id) =>
+        Result.Failure<TEntity>(I18N.GenereteSentence(x => x.UserErrors.IdNotFound, x => id.ToString()));
 
     public Task<int> SaveAsync(CancellationToken cancellationToken)
     {

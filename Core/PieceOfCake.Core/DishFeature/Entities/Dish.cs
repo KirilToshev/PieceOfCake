@@ -8,7 +8,7 @@ using PieceOfCake.Core.MenuFeature.Entities;
 
 namespace PieceOfCake.Core.DishFeature.Entities;
 
-public class Dish : GuidEntity
+public class Dish : GuidEntity, IOwned
 {
     private List<Ingredient> _ingredients = [];
     private List<Menu> _menus = [];
@@ -19,6 +19,7 @@ public class Dish : GuidEntity
     }
 
     protected Dish (
+        Guid? ownerId,
         Name name,
         string description,
         byte servingSize,
@@ -26,6 +27,7 @@ public class Dish : GuidEntity
         IEnumerable<Ingredient> ingredients,
         IResources resources)
     {
+        OwnerId = ownerId;
         Name = name;
         Description = description;
         DishState = new States.DraftState(resources);
@@ -33,6 +35,11 @@ public class Dish : GuidEntity
         ServingSize = servingSize;
         MealOfTheDayTypes = mealOfTheDayTypes.ToList();
     }
+
+    /// <summary>
+    /// The user who added the dish. The starting dishes have no owner.
+    /// </summary>
+    public Guid? OwnerId { get; protected set; }
 
     public Name Name { get; protected set; }
     public string Description { get; protected set; }
@@ -46,6 +53,7 @@ public class Dish : GuidEntity
     public virtual IReadOnlyCollection<Menu> Menus => _menus.ToList().AsReadOnly();
 
     public static Result<Dish> Create (
+        Guid? ownerId,
         string name,
         string description,
         byte servingSize,
@@ -81,7 +89,7 @@ public class Dish : GuidEntity
         if (ingredients.DistinctBy(x => x.Product).Count() != ingredients.Count())
             return Result.Failure<Dish>(resources.GenereteSentence(x => x.UserErrors.IngredientAlreadyExists));
 
-        return Result.Success(new Dish(nameResult.Value, description, servingSize, mealOfTheDayTypes, ingredients, resources));
+        return Result.Success(new Dish(ownerId, nameResult.Value, description, servingSize, mealOfTheDayTypes, ingredients, resources));
     }
 
     public Result<Dish> Update (
@@ -94,7 +102,7 @@ public class Dish : GuidEntity
     {
         return DishState.Draft(() =>
         {
-            var dishResult = Create(name, description, servingSize, mealOfTheDayTypes, ingredients, resources);
+            var dishResult = Create(OwnerId, name, description, servingSize, mealOfTheDayTypes, ingredients, resources);
             if (dishResult.IsFailure)
                 return dishResult;
 

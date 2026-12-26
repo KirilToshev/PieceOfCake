@@ -5,6 +5,7 @@ using PieceOfCake.Core.Common;
 using PieceOfCake.Core.Common.Resources;
 using PieceOfCake.Core.DishFeature.Entities;
 using PieceOfCake.Core.DishFeature.States;
+using PieceOfCake.DAL.Identity;
 
 namespace PieceOfCake.DAL.Configurations;
 
@@ -23,6 +24,9 @@ internal class DishConfiguration(IResources resources) : IEntityTypeConfiguratio
                 new ValueComparer<DishState>(
                     (left, right) => left!.State == right!.State,
                     state => state.State.GetHashCode()));
+
+        // Dishes are shared, so they stay when their owner deletes the account.
+        builder.HasOne<User>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.SetNull);
 
         builder.HasMany(x => x.MealOfTheDayTypes)
             .WithMany()

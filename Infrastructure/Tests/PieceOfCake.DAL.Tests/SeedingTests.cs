@@ -32,7 +32,7 @@ public class SeedingTests(SqlServerFixture sqlServer) : DatabaseTests(sqlServer)
         using var unitOfWork = NewUnitOfWork();
         var mealTypes = await unitOfWork.MealOfTheDayTypeRepository.GetAsync(None);
 
-        using var service = new MenuService(Resources, NewUnitOfWork());
+        using var service = new MenuService(Resources, NewUnitOfWork(), CurrentUser);
         var menu = await service.CreateAsync(new MenuCreateDto
         {
             StartDate = new DateTime(2026, 1, 1),

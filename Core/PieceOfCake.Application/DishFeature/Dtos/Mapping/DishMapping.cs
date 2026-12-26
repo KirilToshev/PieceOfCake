@@ -4,7 +4,7 @@ using PieceOfCake.Core.DishFeature.Entities;
 namespace PieceOfCake.Application.DishFeature.Dtos.Mapping;
 public static class DishMapping
 {
-    public static DishDto MapToGetDto(this Dish entity)
+    public static DishDto MapToGetDto(this Dish entity, bool canChange)
     {
         return new DishDto
         {
@@ -13,6 +13,7 @@ public static class DishMapping
             Description = entity.Description,
             ServingSize = entity.ServingSize,
             DishState = entity.DishState.State.ToString(),
+            CanChange = canChange,
             MealOfTheDayTypes = entity.MealOfTheDayTypes.Select(mt => mt.MapToGetDto()),
             Ingredients = entity.Ingredients.Select(i => i.MapToGetDto())
         };

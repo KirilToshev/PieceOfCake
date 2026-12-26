@@ -42,7 +42,7 @@ public class MenuServiceTests : TestsBase
         {
             breakfastMealType
         };
-        _menuFake = Menu.Create(startDate, endDate, numberOfPeople, mealTypes, Resources).Value;
+        _menuFake = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources).Value;
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public class MenuServiceTests : TestsBase
             .Returns(Task.FromResult(null as Menu));
 
         //Act
-        var sut = new MenuService(Resources, _uowMock);
+        var sut = new MenuService(Resources, _uowMock, CurrentUser);
         var result = await sut.GetByIdAsync(unknownId, CancellationToken.None);
 
         //Assert
@@ -81,7 +81,7 @@ public class MenuServiceTests : TestsBase
         await _menuFake.GenerateCalendar(_dishRepoMock, Resources, CancellationToken.None);
 
         //Act
-        var sut = new MenuService(Resources, _uowMock);
+        var sut = new MenuService(Resources, _uowMock, CurrentUser);
         var result = await sut.GetByIdAsync(id, CancellationToken.None);
 
         //Assert
@@ -127,7 +127,7 @@ public class MenuServiceTests : TestsBase
         };
 
         //Act
-        var sut = new MenuService(Resources, _uowMock);
+        var sut = new MenuService(Resources, _uowMock, CurrentUser);
         var result = await sut.CreateAsync(createDto, CancellationToken.None);
 
         //Assert
@@ -156,7 +156,7 @@ public class MenuServiceTests : TestsBase
             .Returns(new MealOfTheDayType[] { _mealOfTheDayTypeFakes.Breakfast });
 
         //Act
-        var sut = new MenuService(Resources, _uowMock);
+        var sut = new MenuService(Resources, _uowMock, CurrentUser);
         var created = await sut.CreateAsync(updateDto, CancellationToken.None);
         var updated = await sut.UpdateAsync(updateDto, CancellationToken.None);
 
@@ -186,7 +186,7 @@ public class MenuServiceTests : TestsBase
             as IReadOnlyCollection<MealOfTheDayType>));
 
         //Act
-        var sut = new MenuService(Resources, _uowMock);
+        var sut = new MenuService(Resources, _uowMock, CurrentUser);
         var result = await sut.CreateAsync(createDto, CancellationToken.None);
 
         //Assert
@@ -223,7 +223,7 @@ public class MenuServiceTests : TestsBase
             .Returns(Task.FromResult(null as Menu));
 
         //Act
-        var sut = new MenuService(Resources, _uowMock);
+        var sut = new MenuService(Resources, _uowMock, CurrentUser);
         var result = await sut.UpdateAsync(updateDto, CancellationToken.None);
 
         //Assert
@@ -247,6 +247,7 @@ public class MenuServiceTests : TestsBase
         };
 
         var menuFake = Menu.Create(
+            Guid.NewGuid(),
             startDate: updateDto.StartDate.AddDays(-1),
             endDate: updateDto.EndDate.AddDays(-1),
             numberOfPeople: 2,
@@ -262,7 +263,7 @@ public class MenuServiceTests : TestsBase
             as IReadOnlyCollection<MealOfTheDayType>));
 
         //Act
-        var sut = new MenuService(Resources, _uowMock);
+        var sut = new MenuService(Resources, _uowMock, CurrentUser);
         var result = await sut.UpdateAsync(updateDto, CancellationToken.None);
 
         //Assert
@@ -293,7 +294,7 @@ public class MenuServiceTests : TestsBase
             .Returns(null as Menu);
 
         //Act
-        var sut = new MenuService(Resources, _uowMock);
+        var sut = new MenuService(Resources, _uowMock, CurrentUser);
         var result = await sut.GenerateDishesListAsync(unknownId, CancellationToken.None);
 
         //Assert
@@ -312,7 +313,7 @@ public class MenuServiceTests : TestsBase
             .Returns(Array.Empty<Dish>());
 
         //Act
-        var sut = new MenuService(Resources, _uowMock);
+        var sut = new MenuService(Resources, _uowMock, CurrentUser);
         var result = await sut.GenerateDishesListAsync(_menuFake.Id, CancellationToken.None);
 
         //Assert
@@ -332,7 +333,7 @@ public class MenuServiceTests : TestsBase
             .Returns(new Dish[] { dish });
 
         //Act
-        var sut = new MenuService(Resources, _uowMock);
+        var sut = new MenuService(Resources, _uowMock, CurrentUser);
         var result = await sut.GenerateDishesListAsync(_menuFake.Id, CancellationToken.None);
 
         //Assert
@@ -358,7 +359,7 @@ public class MenuServiceTests : TestsBase
             .Returns(Task.FromResult(null as Menu));
 
         //Act
-        var sut = new MenuService(Resources, _uowMock);
+        var sut = new MenuService(Resources, _uowMock, CurrentUser);
         var result = await sut.DeleteAsync(unknownId, CancellationToken.None);
 
         //Assert
@@ -379,7 +380,7 @@ public class MenuServiceTests : TestsBase
             .Returns(Task.FromResult(Substitute.For<Menu>()));
 
         //Act
-        var sut = new MenuService(Resources, _uowMock);
+        var sut = new MenuService(Resources, _uowMock, CurrentUser);
         var result = await sut.DeleteAsync(id, CancellationToken.None);
 
         //Assert
@@ -388,5 +389,28 @@ public class MenuServiceTests : TestsBase
         _menuRepoMock.Received(1).Delete(Arg.Any<Menu>());
         await _uowMock.Received(1).SaveAsync(default);
         Assert.True(result.IsSuccess);
+    }
+
+    [Fact]
+    public async Task Menu_Of_Someone_Else_Should_Look_Missing()
+    {
+        //Arrange
+        var id = _menuFake.Id;
+        _menuRepoMock.GetByIdAsync(Arg.Is(id), Arg.Any<CancellationToken>()).Returns(_menuFake);
+        var updateDto = new MenuUpdateDto { Id = id, StartDate = DateTime.Now, EndDate = DateTime.Now, NumberOfPeople = 1 };
+
+        //Act
+        var sut = new MenuService(Resources, _uowMock, new TestUser(Guid.NewGuid()));
+        var errors = new[]
+        {
+            (await sut.GetByIdAsync(id, CancellationToken.None)).Error,
+            (await sut.UpdateAsync(updateDto, CancellationToken.None)).Error,
+            (await sut.GenerateDishesListAsync(id, CancellationToken.None)).Error,
+            (await sut.DeleteAsync(id, CancellationToken.None)).Error
+        };
+
+        //Assert
+        Assert.All(errors, error => Assert.Equal($"Element with Id={id} does not exists.", error));
+        await _uowMock.DidNotReceiveWithAnyArgs().SaveAsync(default);
     }
 }

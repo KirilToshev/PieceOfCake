@@ -51,6 +51,7 @@ public class DishTests : TestsBase
         var validDish = _dishFakes.Create();
 
         var dishResult = Dish.Create(
+            Guid.NewGuid(),
             name: name, 
             description: validDish.Description,
             servingSize: validDish.ServingSize,
@@ -71,6 +72,7 @@ public class DishTests : TestsBase
         var validDish = _dishFakes.Create();
 
         var dishResult = Dish.Create(
+            Guid.NewGuid(),
             name: validDish.Name,
             description: description,
             servingSize: validDish.ServingSize,
@@ -88,6 +90,7 @@ public class DishTests : TestsBase
         var validDish = _dishFakes.Create();
 
         var dishResult = Dish.Create(
+            Guid.NewGuid(),
             name: validDish.Name,
             description: Fixture.CreateStringOfLength(Constants.TEN_THOUSAND + 1),
             servingSize: validDish.ServingSize,
@@ -105,6 +108,7 @@ public class DishTests : TestsBase
         var validDish = _dishFakes.Create();
 
         var dishResult = Dish.Create(
+            Guid.NewGuid(),
             name: validDish.Name,
             description: validDish.Description,
             servingSize: 0,
@@ -122,6 +126,7 @@ public class DishTests : TestsBase
         var validDish = _dishFakes.Create();
 
         var dishResult = Dish.Create(
+            Guid.NewGuid(),
             name: validDish.Name,
             description: validDish.Description,
             servingSize: byte.MaxValue,
@@ -139,6 +144,7 @@ public class DishTests : TestsBase
         var validDish = _dishFakes.Create();
 
         var dishResult = Dish.Create(
+            Guid.NewGuid(),
             name: validDish.Name,
             description: validDish.Description,
             servingSize: validDish.ServingSize,
@@ -157,6 +163,7 @@ public class DishTests : TestsBase
         var validDish = _dishFakes.Create();
 
         var dishResult = Dish.Create(
+            Guid.NewGuid(),
             name: validDish.Name,
             description: validDish.Description,
             servingSize: validDish.ServingSize,
@@ -178,6 +185,7 @@ public class DishTests : TestsBase
         var validDish = _dishFakes.Create();
 
         var dishResult = Dish.Create(
+            Guid.NewGuid(),
             name: validDish.Name,
             description: validDish.Description,
             servingSize: validDish.ServingSize,
@@ -195,6 +203,7 @@ public class DishTests : TestsBase
         var validDish = _dishFakes.Create();
 
         var dishResult = Dish.Create(
+            Guid.NewGuid(),
             name: validDish.Name,
             description: validDish.Description,
             servingSize: validDish.ServingSize,
@@ -217,6 +226,7 @@ public class DishTests : TestsBase
         var validDish = _dishFakes.Create();
 
         var dishResult = Dish.Create(
+            Guid.NewGuid(),
             name: validDish.Name,
             description: validDish.Description,
             servingSize: validDish.ServingSize,

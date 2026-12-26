@@ -32,7 +32,7 @@ public class MenuTests : TestsBase
             _mealOfTheDayTypeFakes.Breakfast
         };
 
-        var result = Menu.Create(startDate, endDate, numberOfPeople, mealTypes, Resources);
+        var result = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources);
 
         Assert.True(result.IsFailure);
         Assert.Equal($"Start Date {startDate.ToShortDateString()} " +
@@ -47,7 +47,7 @@ public class MenuTests : TestsBase
         ushort numberOfPeople = 2;
         var mealTypes = new MealOfTheDayType[] { };
 
-        var result = Menu.Create(startDate, endDate, numberOfPeople, mealTypes, Resources);
+        var result = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources);
 
         Assert.True(result.IsFailure);
         Assert.Equal($"It is impossible to have a menu without at " +
@@ -66,7 +66,7 @@ public class MenuTests : TestsBase
             _mealOfTheDayTypeFakes.Breakfast
         };
 
-        var result = Menu.Create(startDate, endDate, numberOfPeople, mealTypes, Resources);
+        var result = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources);
 
         Assert.True(result.IsFailure);
         Assert.Equal($"Meals of the day must be unique.", result.Error);
@@ -83,7 +83,7 @@ public class MenuTests : TestsBase
             _mealOfTheDayTypeFakes.Breakfast
         };
 
-        var result = Menu.Create(startDate, endDate, numberOfPeople, mealTypes, Resources);
+        var result = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources);
 
         Assert.True(result.IsFailure);
         Assert.Equal($"Menu should have one or more people.", result.Error);
@@ -98,9 +98,9 @@ public class MenuTests : TestsBase
         var startDate = new DateTime(2026, 1, 1);
         var endDate = startDate.AddDays(days - 1);
         var mealTypes = new[] { _mealOfTheDayTypeFakes.Breakfast };
-        var menu = Menu.Create(startDate, startDate, 1, mealTypes, Resources).Value;
+        var menu = Menu.Create(Guid.NewGuid(), startDate, startDate, 1, mealTypes, Resources).Value;
 
-        var created = Menu.Create(startDate, endDate, numberOfPeople, mealTypes, Resources);
+        var created = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources);
         var updated = menu.Update(startDate, endDate, numberOfPeople, mealTypes, Resources);
 
         Assert.All([created, updated], result => Assert.Equal(expectedError, result.IsFailure ? result.Error : null));
@@ -121,7 +121,7 @@ public class MenuTests : TestsBase
             _mealOfTheDayTypeFakes.Dinner
         };
 
-        var result = Menu.Create(startDate, endDate, numberOfPeople, mealTypes, Resources);
+        var result = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources);
 
         Assert.True(result.IsSuccess);
         var menu = result.Value;
@@ -145,7 +145,7 @@ public class MenuTests : TestsBase
             _mealOfTheDayTypeFakes.Breakfast
         };
 
-        var menu = Menu.Create(startDate, endDate, numberOfPeople, mealTypes, Resources);
+        var menu = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources);
         var result = menu.Value.Update(startDate, endDate.AddDays(-2), numberOfPeople, mealTypes, Resources);
 
         Assert.True(result.IsFailure);
@@ -164,7 +164,7 @@ public class MenuTests : TestsBase
             _mealOfTheDayTypeFakes.Breakfast
         };
 
-        var menu = Menu.Create(startDate, endDate, numberOfPeople, mealTypes, Resources);
+        var menu = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources);
         var result = menu.Value.Update(startDate, endDate, numberOfPeople, new MealOfTheDayType[] { }, Resources);
 
         Assert.True(result.IsFailure);
@@ -183,7 +183,7 @@ public class MenuTests : TestsBase
             _mealOfTheDayTypeFakes.Breakfast
         };
 
-        var menu = Menu.Create(startDate, endDate, numberOfPeople, mealTypes, Resources);
+        var menu = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources);
         var result = menu.Value.Update(
             startDate,
             endDate,
@@ -211,7 +211,7 @@ public class MenuTests : TestsBase
             _mealOfTheDayTypeFakes.Breakfast
         };
 
-        var menu = Menu.Create(startDate, endDate, numberOfPeople, mealTypes, Resources);
+        var menu = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources);
         var result = menu.Value.Update(startDate, endDate, 0, mealTypes, Resources);
 
 
@@ -229,7 +229,7 @@ public class MenuTests : TestsBase
         {
             _mealOfTheDayTypeFakes.Breakfast
         };
-        var menu = Menu.Create(startDate, endDate, numberOfPeople, mealTypes, Resources);
+        var menu = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources);
 
         var expectedDaysDifference = 3;
         var expectedStartDate = startDate.AddDays(1);
@@ -267,7 +267,7 @@ public class MenuTests : TestsBase
         {
             _mealOfTheDayTypeFakes.Breakfast
         };
-        var menuResult = Menu.Create(startDate, endDate, numberOfPeople, mealTypes, Resources);
+        var menuResult = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources);
         var menu = menuResult.Value;
         _dishRepoMock.GetAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
             .Returns(new Dish[] { _dishFakes.Breakfast() }.AsReadOnly());
@@ -306,7 +306,7 @@ public class MenuTests : TestsBase
         _dishRepoMock.GetAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
             .Returns(dishes.AsReadOnly());
 
-        var menu = Menu.Create(startDate, endDate, numberOfPeople, mealTypes, Resources).Value;
+        var menu = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources).Value;
         var result = await menu.GenerateCalendar(_dishRepoMock, Resources, CancellationToken.None);
 
         Assert.True(result.IsSuccess);
