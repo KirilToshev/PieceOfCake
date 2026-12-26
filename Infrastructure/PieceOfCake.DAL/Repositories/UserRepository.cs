@@ -6,20 +6,14 @@ namespace PieceOfCake.DAL.Repositories;
 
 internal class UserRepository(PocDbContext context) : IUserRepository
 {
-    public async Task<IReadOnlyDictionary<string, Guid>> FindIdsAsync (IEnumerable<string> emails, CancellationToken cancellationToken)
+    public Task<Guid?> FindIdByEmailAsync (string email, CancellationToken cancellationToken)
     {
-        // ASP.NET Core Identity stores the addresses in this form too, to ignore capitals and to find them fast.
-        var normalizer = new UpperInvariantLookupNormalizer();
-        var emailPairs = emails.Distinct().Select(email => (Email: email, Normalized: normalizer.NormalizeEmail(email))).ToList();
-        var normalizedEmails = emailPairs.Select(x => x.Normalized).ToList();
+        // ASP.NET Core Identity stores the address in this form too, to ignore capitals and to find it fast.
+        var normalizedEmail = new UpperInvariantLookupNormalizer().NormalizeEmail(email);
 
-        var users = await context.Users.Where(user => normalizedEmails.Contains(user.NormalizedEmail))
-            .Select(user => new { user.Id, user.NormalizedEmail })
-            .ToListAsync(cancellationToken);
-
-        return emailPairs
-            .Join(users, pair => pair.Normalized, user => user.NormalizedEmail, (pair, user) => (pair.Email, user.Id))
-            .ToDictionary(x => x.Email, x => x.Id);
+        return context.Users.Where(user => user.NormalizedEmail == normalizedEmail)
+            .Select(user => (Guid?)user.Id)
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyDictionary<Guid, string>> GetEmailsAsync (IEnumerable<Guid> userIds, CancellationToken cancellationToken) =>

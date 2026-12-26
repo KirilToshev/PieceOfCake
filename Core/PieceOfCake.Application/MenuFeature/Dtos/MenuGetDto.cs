@@ -11,7 +11,7 @@ public record MenuGetDto : IdDto<Guid>, IOwnedDto
     public required ushort NumberOfPeople { get; init; }
 
     /// <summary>
-    /// The users who eat from this menu. Places without a user are not in the list.
+    /// Everyone who eats from this menu. Empty places are not in the list.
     /// </summary>
     public required IEnumerable<MenuPersonGetDto> People { get; init; }
 

@@ -144,6 +144,9 @@
   <data name="Monday" xml:space="preserve">
     <value>Понеделник</value>
   </data>
+  <data name="Person" xml:space="preserve">
+    <value>Човек</value>
+  </data>
   <data name="Product" xml:space="preserve">
     <value>Продукт</value>
   </data>

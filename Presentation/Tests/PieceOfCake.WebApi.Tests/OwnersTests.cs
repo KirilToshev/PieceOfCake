@@ -15,11 +15,13 @@ public class OwnersTests(ApiFixture api) : IAsyncLifetime
     private readonly HttpClient _owner = api.CreateClient();
     private readonly HttpClient _someoneElse = api.CreateSignedInClient(ApiFixture.NoRole);
     private readonly HttpClient _admin = api.CreateSignedInClient(Roles.Admin);
+    private Guid _ownerId;
 
     public async Task InitializeAsync ()
     {
         var token = await api.RegisterAndLogin(_ownerEmail);
         _owner.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token.AccessToken);
+        _ownerId = await ApiFixture.GetUserId(_owner);
     }
 
     public Task DisposeAsync () => Task.CompletedTask;
@@ -44,6 +46,20 @@ public class OwnersTests(ApiFixture api) : IAsyncLifetime
             }
         }
     };
+
+    /// <summary>
+    /// For creating and for editing a menu. Each ignores the fields of the other.
+    /// </summary>
+    private async Task<object> NewMenu (params object?[] people) => new
+    {
+        startDate = "2026-01-01", endDate = "2026-01-02", people, numberOfPeople = people.Length,
+        mealOfTheDayTypes = new[]
+        {
+            (await _owner.GetFromJsonAsync<MealOfTheDayTypeDto[]>("/api/meal-of-the-day-types"))!.First(x => x.Name == "Lunch").Id
+        }
+    };
+
+    private static object User (Guid userId) => new { userId };
 
     private static object WithId (object body, Guid id)
     {
@@ -85,8 +101,7 @@ public class OwnersTests(ApiFixture api) : IAsyncLifetime
     [Fact]
     public async Task Menu_Should_Look_Missing_To_Others ()
     {
-        var mealType = (await _owner.GetFromJsonAsync<MealOfTheDayTypeDto[]>("/api/meal-of-the-day-types"))!.First(x => x.Name == "Lunch").Id;
-        var body = new { startDate = "2026-01-01", endDate = "2026-01-02", numberOfPeople = 2, mealOfTheDayTypes = new[] { mealType } };
+        var body = await NewMenu(User(_ownerId));
         var menu = await Read<MenuGetDto>(await _owner.PostAsJsonAsync("/api/menus", body), HttpStatusCode.Created);
         var url = $"/api/menus/{menu.Id}";
         var update = WithId(body, menu.Id);
@@ -109,56 +124,74 @@ public class OwnersTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Linked_Person_Should_See_The_Menu_And_Be_Able_To_Leave ()
+    public async Task Linked_User_Should_See_The_Menu_And_Be_Able_To_Leave ()
     {
-        var mealType = (await _owner.GetFromJsonAsync<MealOfTheDayTypeDto[]>("/api/meal-of-the-day-types"))!.First(x => x.Name == "Lunch").Id;
-        var body = new { startDate = "2026-01-01", endDate = "2026-01-02", numberOfPeople = 2, mealOfTheDayTypes = new[] { mealType } };
+        var linkedId = await ApiFixture.GetUserId(_someoneElse);
+        MenuPersonGetDto owner = new(1, _ownerId, _ownerEmail, null), maria = new(2, null, null, "Maria");
+        MenuPersonGetDto linked = new(3, linkedId, "test-@example.com", null);
+        var body = await NewMenu(User(_ownerId), new { name = "Maria" }, User(linkedId));
         var menu = await Read<MenuGetDto>(await _owner.PostAsJsonAsync("/api/menus", body), HttpStatusCode.Created);
         var url = $"/api/menus/{menu.Id}";
-        MenuPersonGetDto owner = new(1, _ownerEmail), linked = new(2, "test-@example.com");
-        Assert.Equal([owner], menu.People);
-
-        var link = await _owner.PostAsJsonAsync($"{url}/people/link", new { emails = new[] { linked.Email } });
-        Assert.Equal([owner, linked], (await Read<MenuGetDto>(link, HttpStatusCode.OK)).People);
+        Assert.Equal(3, menu.NumberOfPeople);
+        Assert.Equal([owner, maria, linked], menu.People);
 
         var seen = await Read<MenuGetDto>(await _someoneElse.GetAsync(url), HttpStatusCode.OK);
-        Assert.Equal([owner, linked], seen.People);
+        Assert.Equal([owner, maria, linked], seen.People);
         Assert.False(seen.CanChange);
 
         foreach (var refused in new[]
         {
             await _someoneElse.PutAsJsonAsync(url, WithId(body, menu.Id)), await _someoneElse.DeleteAsync(url),
-            await _someoneElse.PostAsync($"{url}/calendar", null),
-            await _someoneElse.PostAsJsonAsync($"{url}/people/link", new { emails = new[] { linked.Email } }),
-            await _someoneElse.PostAsJsonAsync($"{url}/people/unlink", new { emails = new[] { owner.Email } })
+            await _someoneElse.PostAsync($"{url}/calendar", null), await _someoneElse.DeleteAsync($"{url}/people/2"),
+            await _someoneElse.PostAsJsonAsync($"{url}/people", new { name = "Ivan" })
         })
             await Read<ProblemDetails>(refused, HttpStatusCode.Forbidden);
 
-        var leave = await _someoneElse.PostAsJsonAsync($"{url}/people/unlink", new { emails = new[] { linked.Email } });
-        Assert.Equal(HttpStatusCode.NoContent, leave.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await _someoneElse.DeleteAsync($"{url}/people/3")).StatusCode);
         await Read<ProblemDetails>(await _someoneElse.GetAsync(url), HttpStatusCode.NotFound);
+
+        var added = await _owner.PostAsJsonAsync($"{url}/people", new { email = linked.Email });
+        Assert.Equal([owner, maria, linked], (await Read<MenuGetDto>(added, HttpStatusCode.OK)).People);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await _owner.DeleteAsync($"{url}/people/2")).StatusCode);
+        added = await _owner.PostAsJsonAsync($"{url}/people", new { name = "Ivan" });
+        Assert.Equal([owner, maria with { Name = "Ivan" }, linked], (await Read<MenuGetDto>(added, HttpStatusCode.OK)).People);
     }
 
     [Fact]
-    public async Task People_Who_Can_Not_Be_Linked_Should_Be_Refused ()
+    public async Task Menu_Should_Only_Be_For_Registered_Users_And_Names ()
     {
-        var mealType = (await _owner.GetFromJsonAsync<MealOfTheDayTypeDto[]>("/api/meal-of-the-day-types"))!.First(x => x.Name == "Lunch").Id;
-        var body = new { startDate = "2026-01-01", endDate = "2026-01-02", numberOfPeople = 2, mealOfTheDayTypes = new[] { mealType } };
-        var menu = await Read<MenuGetDto>(await _owner.PostAsJsonAsync("/api/menus", body), HttpStatusCode.Created);
+        var unknownId = Guid.NewGuid();
+        const string either = "either a user or a name";
 
-        const string linked = "test-@example.com", other = "test-reviewer@example.com";
-        foreach (var (emails, error) in new (string?[]?, string?)[]
+        foreach (var (people, error) in new (object?[], string)[]
         {
-            ([linked, other], "Places: 2, free: 1"), ([linked, "unknown@example.com"], "address unknown@example.com."),
-            ([null], "no account"), (null, null)
+            ([User(_ownerId), User(unknownId)], $"no registered users with these ids: {unknownId}."), ([new { userId = "anna" }], "people[0].userId"),
+            ([User(_ownerId), User(_ownerId)], "only be in a menu once"), ([new { name = "Maria" }, new { name = "maria" }], "only be in a menu once"),
+            ([], "one or more people"), ([new { }], either), ([null], either), ([new { userId = _ownerId, name = "Anna" }], either)
         })
         {
-            var refused = await _owner.PostAsJsonAsync($"/api/menus/{menu.Id}/people/link", new { emails });
-            var problem = await Read<ProblemDetails>(refused, HttpStatusCode.BadRequest);
-            if (error is not null)
-                Assert.Contains(error, problem.Detail);
+            var refused = await _owner.PostAsJsonAsync("/api/menus", await NewMenu(people));
+            var answer = await refused.Content.ReadAsStringAsync();
+            Assert.True(refused.StatusCode == HttpStatusCode.BadRequest && answer.Contains(error), $"{error}: {refused.StatusCode} {answer}");
         }
 
-        Assert.Single((await _owner.GetFromJsonAsync<MenuGetDto>($"/api/menus/{menu.Id}"))!.People);
+        Assert.Empty((await _owner.GetFromJsonAsync<MenuGetDto[]>("/api/menus"))!);
+    }
+
+    [Fact]
+    public async Task Person_Should_Need_A_Free_Place_And_An_Account_Or_Name ()
+    {
+        var menu = await Read<MenuGetDto>(await _owner.PostAsJsonAsync("/api/menus", await NewMenu(User(_ownerId))), HttpStatusCode.Created);
+
+        foreach (var (person, error) in new (object, string)[]
+        {
+            (new { email = "test-@example.com" }, "no free place"), (new { name = "Maria" }, "no free place"),
+            (new { email = "unknown@example.com" }, "no account with the email address"), (new { }, "either a user or a name")
+        })
+        {
+            var refused = await _owner.PostAsJsonAsync($"/api/menus/{menu.Id}/people", person);
+            Assert.Contains(error, (await Read<ProblemDetails>(refused, HttpStatusCode.BadRequest)).Detail);
+        }
     }
 }

@@ -38,7 +38,9 @@ internal class MenuConfiguration : IEntityTypeConfiguration<Menu>
 
         builder.OwnsMany(x => x.People, person =>
         {
-            person.ToTable("MenuPerson");
+            person.ToTable("MenuPerson", table => table.HasCheckConstraint(
+                "CK_MenuPerson_UserOrName",
+                "([UserId] IS NULL AND [Name] IS NOT NULL) OR ([UserId] IS NOT NULL AND [Name] IS NULL)"));
             person.WithOwner().HasForeignKey("MenuId");
             person.HasKey("MenuId", nameof(MenuPerson.Place));
             person.Property(x => x.Place).ValueGeneratedNever();

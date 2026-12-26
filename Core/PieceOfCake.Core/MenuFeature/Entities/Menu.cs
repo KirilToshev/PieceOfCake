@@ -28,29 +28,29 @@ public class Menu : GuidEntity, IOwned
     private Menu (
         Guid? ownerId,
         TimePeriod duration,
-        ushort numberOfPeople,
+        IReadOnlyCollection<MenuPerson> people,
         IEnumerable<MealOfTheDayType> mealOfTheDayTypes,
         MenuType type = MenuType.None)
     {
         OwnerId = ownerId;
         Duration = duration;
-        NumberOfPeople = numberOfPeople;
+        NumberOfPeople = (ushort)people.Count;
         MealOfTheDayTypes = mealOfTheDayTypes.ToList();
         Type = type;
         Calendar = new List<CalendarItem> ();
-        if (ownerId is { } userId)
-            _people.Add(new MenuPerson(1, userId));
+        GivePlaces(people);
     }
 
     /// <summary>
-    /// The user who created the menu. Menus from before there were accounts have no owner.
+    /// The user who created the menu. They only eat from it when they are one of the <see cref="People"/>.
+    /// Menus from before there were accounts have no owner.
     /// </summary>
     public Guid? OwnerId { get; private set; }
 
     public ushort NumberOfPeople { get; private set; }
 
     /// <summary>
-    /// The users who eat from this menu. Places without a user are not in the list.
+    /// Everyone who eats from this menu. Empty places are not in the list.
     /// </summary>
     public IReadOnlyCollection<MenuPerson> People => _people.AsReadOnly();
 
@@ -73,34 +73,52 @@ public class Menu : GuidEntity, IOwned
 
     public virtual IReadOnlyCollection<Dish> Dishes => _dishes.ToList().AsReadOnly();
 
+    /// <param name="people">Everyone who eats from the menu, in the order of their places.</param>
     public static Result<Menu> Create (
         Guid? ownerId,
         DateTime startDate,
         DateTime endDate,
-        ushort numberOfPeople,
+        IReadOnlyCollection<MenuPerson> people,
+        IEnumerable<MealOfTheDayType> mealOfTheDayTypes,
+        IResources resources)
+    {
+        var duration = Validate(startDate, endDate, people.Count, mealOfTheDayTypes, resources);
+        if (duration.IsFailure)
+            return duration.ConvertFailure<Menu>();
+
+        if (people.Select(x => x.Identity).HasDuplicates())
+            return Result.Failure<Menu>(resources.GenereteSentence(x => x.UserErrors.MenuPeopleMustBeUnique));
+
+        return Result.Success(new Menu(ownerId, duration.Value, people, mealOfTheDayTypes));
+    }
+
+    private static Result<TimePeriod> Validate (
+        DateTime startDate,
+        DateTime endDate,
+        int numberOfPeople,
         IEnumerable<MealOfTheDayType> mealOfTheDayTypes,
         IResources resources)
     {
         var duration = TimePeriod.Create(startDate, endDate, resources);
         if (duration.IsFailure)
-            return duration.ConvertFailure<Menu>();
+            return duration;
 
         if (duration.Value.DaysDifference > MaxDays)
-            return Result.Failure<Menu>(resources.GenereteSentence(x => x.UserErrors.MenuExceedsMaxDays, x => MaxDays.ToString()));
+            return Result.Failure<TimePeriod>(resources.GenereteSentence(x => x.UserErrors.MenuExceedsMaxDays, x => MaxDays.ToString()));
 
         if (!mealOfTheDayTypes.Any())
-            return Result.Failure<Menu>(resources.GenereteSentence(x => x.UserErrors.MenuMustHaveAtLeastOneServing));
+            return Result.Failure<TimePeriod>(resources.GenereteSentence(x => x.UserErrors.MenuMustHaveAtLeastOneServing));
 
         if (mealOfTheDayTypes.HasDuplicates())
-            return Result.Failure<Menu>(resources.GenereteSentence(x => x.UserErrors.MealOfTheDayTypeAlreadyExists));
+            return Result.Failure<TimePeriod>(resources.GenereteSentence(x => x.UserErrors.MealOfTheDayTypeAlreadyExists));
 
         if (numberOfPeople < 1)
-            return Result.Failure<Menu>(resources.GenereteSentence(x => x.UserErrors.MenuMustHaveAtleastOnePerson));
+            return Result.Failure<TimePeriod>(resources.GenereteSentence(x => x.UserErrors.MenuMustHaveAtleastOnePerson));
 
         if (numberOfPeople > MaxPeople)
-            return Result.Failure<Menu>(resources.GenereteSentence(x => x.UserErrors.MenuExceedsMaxPeople, x => MaxPeople.ToString()));
+            return Result.Failure<TimePeriod>(resources.GenereteSentence(x => x.UserErrors.MenuExceedsMaxPeople, x => MaxPeople.ToString()));
 
-        return Result.Success(new Menu(ownerId, duration.Value, numberOfPeople, mealOfTheDayTypes));
+        return duration;
     }
 
     public Result<Menu> Update (
@@ -110,52 +128,54 @@ public class Menu : GuidEntity, IOwned
         IEnumerable<MealOfTheDayType> mealOfTheDayTypes,
         IResources resources)
     {
-        var menuResult = Create(OwnerId, startDate, endDate, numberOfPeople, mealOfTheDayTypes, resources);
-        if (menuResult.IsFailure)
-            return menuResult;
+        var duration = Validate(startDate, endDate, numberOfPeople, mealOfTheDayTypes, resources);
+        if (duration.IsFailure)
+            return duration.ConvertFailure<Menu>();
 
         if (_people.Count > numberOfPeople)
             return Result.Failure<Menu>(resources.GenereteSentence(
-                x => x.UserErrors.MenuHasMoreLinkedPeople,
+                x => x.UserErrors.MenuHasMorePeople,
                 x => _people.Count.ToString(), x => (_people.Count - numberOfPeople).ToString()));
 
-        MealOfTheDayTypes = menuResult.Value.MealOfTheDayTypes;
-        Duration = menuResult.Value.Duration;
+        MealOfTheDayTypes = mealOfTheDayTypes.ToList();
+        Duration = duration.Value;
         NumberOfPeople = numberOfPeople;
         ClearCalendar();
 
         // Without a calendar the places have no dishes yet, so it's safe to move people whose place is gone.
         var withoutPlace = _people.Where(x => x.Place > numberOfPeople).ToList();
         _people.RemoveAll(withoutPlace.Contains);
-        GivePlaces(withoutPlace.Select(x => x.UserId));
+        GivePlaces(withoutPlace);
 
         return Result.Success(this);
     }
 
     /// <summary>
-    /// Gives each user the first free place. Those who are already linked keep theirs.
+    /// Gives someone the first free place. A user who is already in the menu keeps theirs.
     /// </summary>
-    public Result<Menu> LinkPeople (IEnumerable<Guid> userIds, IResources resources)
+    public Result<Menu> AddPerson (MenuPerson person, IResources resources)
     {
-        var newUserIds = userIds.Except(_people.Select(x => x.UserId)).ToList();
-        var freePlaces = NumberOfPeople - _people.Count;
-        if (newUserIds.Count > freePlaces)
-            return Result.Failure<Menu>(resources.GenereteSentence(
-                x => x.UserErrors.MenuHasNotEnoughPlaces, x => NumberOfPeople.ToString(), x => freePlaces.ToString()));
+        if (_people.Any(x => x.Identity == person.Identity))
+            return person.Name is null
+                ? this
+                : Result.Failure<Menu>(resources.GenereteSentence(x => x.UserErrors.MenuPeopleMustBeUnique));
 
-        GivePlaces(newUserIds);
+        if (_people.Count >= NumberOfPeople)
+            return Result.Failure<Menu>(resources.GenereteSentence(x => x.UserErrors.MenuHasNoFreePlace));
+
+        GivePlaces([person]);
         return this;
     }
 
     /// <summary>
-    /// Empties the places of these users. The others keep theirs, because the calendar has a dish for each place.
+    /// Empties a place. The others keep theirs, because the calendar has a dish for each place.
     /// </summary>
-    public void UnlinkPeople (IEnumerable<Guid> userIds) => _people.RemoveAll(x => userIds.Contains(x.UserId));
+    public void RemovePerson (ushort place) => _people.RemoveAll(x => x.Place == place);
 
-    private void GivePlaces (IEnumerable<Guid> userIds)
+    private void GivePlaces (IEnumerable<MenuPerson> people)
     {
         var freePlaces = Enumerable.Range(1, NumberOfPeople).Select(x => (ushort)x).Except(_people.Select(x => x.Place));
-        _people.AddRange(freePlaces.Zip(userIds, (place, userId) => new MenuPerson(place, userId)).ToList());
+        _people.AddRange(freePlaces.Zip(people, (place, person) => person with { Place = place }).ToList());
     }
 
     public async Task<Result> GenerateCalendar(IDishRepository dishRepository, IResources resources, CancellationToken cancellationToken)

@@ -72,7 +72,7 @@ public class LockedEndpointsTests(ApiFixture api)
         foreach (var endpoint in _endpointsByOpen[false])
         {
             var url = endpoint.RoutePattern.RawText!.Replace("{role}", Roles.Reviewer);
-            url = Regex.Replace(url, @"\{\w+:guid\}", Guid.NewGuid().ToString());
+            url = Regex.Replace(url, @"\{\w+:guid\}", Guid.NewGuid().ToString()).Replace("{place:int}", "1");
             using var request = new HttpRequestMessage(new HttpMethod(Method(endpoint)), url);
             if (request.Method != HttpMethod.Get)
                 request.Content = JsonContent.Create(new { });

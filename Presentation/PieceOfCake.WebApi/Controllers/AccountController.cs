@@ -100,7 +100,10 @@ public class AccountController(
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public ActionResult<AccountGetDto> Get () =>
-        new AccountGetDto(User.FindFirstValue(ClaimTypes.Email)!, User.FindAll(ClaimTypes.Role).Select(x => x.Value));
+        new AccountGetDto(
+            Guid.Parse(userManager.GetUserId(User)!),
+            User.FindFirstValue(ClaimTypes.Email)!,
+            User.FindAll(ClaimTypes.Role).Select(x => x.Value));
 
     [HttpPut("password")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
