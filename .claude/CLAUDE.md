@@ -13,7 +13,7 @@ What users and roles can do is in `docs/users.md`. Read it before working on acc
 - **Dish**: ingredients, serving size, suitable meal types. States: Draft -> AwaitingApproval -> Active or Rejected. Editing returns it to Draft.
 - **Menu**: period, people, meal types and the generated calendar. The algorithm is an `IMenuCalculationStrategy`, chosen by `MenuType`.
 
-The app is a shared library with user accounts (planned, see `TODO.md`), which is why dishes need approval. There is no login yet, so the API must not be open to the internet.
+The app is a shared library with user accounts, which is why dishes need approval. Every endpoint needs a signed-in user, unless it has `[AllowAnonymous]`. The API must not be open to the internet yet, because the accounts are not finished: see section 2 of `TODO.md`.
 
 ## Run it locally
 
@@ -79,3 +79,4 @@ The plan and what we learned are in `docs/azure.md`.
 - Repository queries take a `Specification<T>`, kept in the feature's `Specifications` folder in Core. Combine them with `And` / `Or`. Use `AnyAsync` for existence checks.
 - Pass a `CancellationToken` through async calls, and await them.
 - Tests use xUnit and NSubstitute. Shared fakes are in `Tests.Common`.
+- Fix error like this one: "IDE0005: Using directive is unnecessary."

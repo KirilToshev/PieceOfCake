@@ -37,8 +37,8 @@ What users and roles can do is in [docs/users.md](docs/users.md).
 **Decided:** accounts live in our own database, with ASP.NET Core Identity. It supports both planned apps: cookies for the web app, tokens for the mobile app. A separate login service, such as Duende IdentityServer or Microsoft Entra External ID, is more than one API with our own apps needs. It can be added later.
 
 - [x] Accounts: the Identity tables (new migration), and endpoints to register and sign in. Nothing is locked yet. Store the keys that protect the logins in the database too, otherwise everyone may be signed out when the API goes to sleep
-- [ ] Require a signed-in user for every endpoint by default. **This is the next step.** Keep `/health` open, because Azure calls it without a login and would restart the API
-- [ ] Add the roles `admin` and `reviewer`, a policy for each action, an endpoint where administrators give and take away roles, and a SQL script for the first administrator
+- [x] Require a signed-in user for every endpoint by default. Keep `/health` open, because Azure calls it without a login and would restart the API
+- [ ] **This is the next step.** Add the roles `admin` and `reviewer`, a policy for each action, an endpoint where administrators give and take away roles, and a SQL script for the first administrator
 - [ ] Store the owner of a dish and of a menu (new migration). The seeded dishes have no owner. Only the owner or an administrator may change them
 - [ ] Link users to the people in a menu, optionally and at most one for each person
 - [ ] An endpoint for what the signed-in user eats on a given date

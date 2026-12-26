@@ -23,6 +23,7 @@ public class AccountController(
     IOptionsMonitor<BearerTokenOptions> tokenOptions,
     IResources resources) : ControllerBase
 {
+    [AllowAnonymous]
     [HttpPost("register")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -40,6 +41,7 @@ public class AccountController(
     /// <summary>
     /// Signs in with a cookie for the web app, or a token for the mobile app.
     /// </summary>
+    [AllowAnonymous]
     [HttpPost("login")]
     [ProducesResponseType<AccessTokenResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
@@ -62,6 +64,7 @@ public class AccountController(
     /// <summary>
     /// Gives a new token for the refresh token of an earlier one, so people don't have to sign in every hour.
     /// </summary>
+    [AllowAnonymous]
     [HttpPost("refresh")]
     [ProducesResponseType<AccessTokenResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -81,7 +84,6 @@ public class AccountController(
     /// <summary>
     /// Removes the login cookie. An app that signed in with a token only has to forget it.
     /// </summary>
-    [Authorize]
     [HttpPost("logout")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -94,13 +96,11 @@ public class AccountController(
     /// <summary>
     /// The account of the signed-in user.
     /// </summary>
-    [Authorize]
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public ActionResult<AccountGetDto> Get () => new AccountGetDto(User.FindFirstValue(ClaimTypes.Email)!);
 
-    [Authorize]
     [HttpPut("password")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]

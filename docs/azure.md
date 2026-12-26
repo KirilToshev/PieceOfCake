@@ -4,7 +4,7 @@ The plan, and what we learned building it. `infra/bootstrap` and `infra/main` ex
 
 ## Goal
 
-Run the Web API and its database on Azure at little or no cost, and try a few requests. This comes before user accounts, so **the API must only be reachable from our own IP address** until it has a login.
+Run the Web API and its database on Azure at little or no cost, and try a few requests. **The API must only be reachable from our own IP address** until the user accounts are finished, see section 2 of [TODO.md](../TODO.md).
 
 **Everything is defined as code in this repo.** Terraform describes the Azure resources and the GitHub settings. GitHub Actions workflows describe the CI/CD pipelines and run Terraform. Nothing is created or changed by hand in the Azure portal, except the first setup below.
 

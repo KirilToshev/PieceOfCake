@@ -9,7 +9,7 @@ Content-Type: application/json
 
 { "email": "anna@example.com", "password": "Correct-horse-1" }
 
-### Sign in with a token. Add ?useCookies=true for a cookie instead
+### Sign in with a token. Run this first: the requests below use it for an hour
 # @name login
 POST {{host}}/api/account/login
 Content-Type: application/json
@@ -22,15 +22,18 @@ Authorization: Bearer {{login.response.body.$.accessToken}}
 
 ### The other lists: measure-units, meal-of-the-day-types, dishes and menus
 GET {{host}}/api/products
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
 ###
 POST {{host}}/api/products
+Authorization: Bearer {{login.response.body.$.accessToken}}
 Content-Type: application/json
 
 { "name": "Potatoes" }
 
 ### Error in Bulgarian
 POST {{host}}/api/products
+Authorization: Bearer {{login.response.body.$.accessToken}}
 Content-Type: application/json
 Accept-Language: bg-BG
 
@@ -38,18 +41,22 @@ Accept-Language: bg-BG
 
 ###
 PUT {{host}}/api/products/{{id}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
 Content-Type: application/json
 
 { "id": "{{id}}", "name": "Sweet potatoes" }
 
 ###
 DELETE {{host}}/api/products/{{id}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
 ###
 GET {{host}}/api/meal-of-the-day-types
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
 ###
 POST {{host}}/api/menus
+Authorization: Bearer {{login.response.body.$.accessToken}}
 Content-Type: application/json
 
 {
@@ -61,9 +68,11 @@ Content-Type: application/json
 
 ### Fill the calendar of the menu
 POST {{host}}/api/menus/{{id}}/calendar
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
 ### 
 GET {{host}}/api/dishes
+Authorization: Bearer {{login.response.body.$.accessToken}}
 Accept: application/json
 
 ###

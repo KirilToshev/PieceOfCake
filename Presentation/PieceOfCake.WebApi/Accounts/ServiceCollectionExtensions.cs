@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using PieceOfCake.DAL;
 using PieceOfCake.DAL.Identity;
@@ -32,6 +33,11 @@ public static class ServiceCollectionExtensions
         // .NET loads the keys before the app answers its first request. While the free database sleeps,
         // that takes so long that Azure restarts the app. Without this service, the first sign-in loads them.
         services.Remove(services.Single(x => x.ImplementationType?.Name == "DataProtectionHostedService"));
+
+        // Locks every endpoint without its own rule, so a new one can't be left open by accident.
+        // [AllowAnonymous] opens one for everybody.
+        services.AddAuthorizationBuilder()
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
         return services;
     }
