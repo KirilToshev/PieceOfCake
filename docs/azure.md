@@ -93,6 +93,6 @@ The connection string has no password: `Server=sql-pieceofcake.database.windows.
 ## Expect
 
 - **Slow first request.** The API scales to zero, and the free database pauses after 15 minutes without use. The connection already retries (`EnableRetryOnFailure`), but check that this is long enough.
-- **No OpenAPI document.** It is only served in Development. Use `PieceOfCake.WebApi.http` with `@host` set to the Azure address.
+- **API documentation.** Open `/swagger` on the Azure address to read about the endpoints and try them, or use `PieceOfCake.WebApi.http`. Like the rest of the API, it only opens from our own IP address.
 - **Paused at the limit.** Open connections keep the database awake and use up the monthly amount.
 - **HTTPS.** Azure handles HTTPS and calls the container over HTTP. Tested locally with a simulated proxy: no redirect loop, and links use the public https address.

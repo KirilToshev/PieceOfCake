@@ -28,15 +28,12 @@ builder.Services
 builder.Services.AddProblemDetails();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+builder.Services.AddHealthChecks();
 
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
-if(app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-}
-else
+if(!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler();
 }
@@ -50,8 +47,14 @@ app.UseRequestLocalization(options => options
     .AddSupportedCultures(cultures)
     .AddSupportedUICultures(cultures));
 
+// The page at /swagger, which reads the document from MapOpenApi.
+app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "PieceOfCake"));
+
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapOpenApi();
+// Tells Azure that the app is up. It doesn't check the database, because that would keep the free one awake.
+app.MapHealthChecks("/health");
 
 app.Run();

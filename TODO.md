@@ -24,7 +24,9 @@ Everything is infrastructure as code, in this repo: Terraform for Azure and the 
 - [x] Create the database users for the migrator and the Web API: run `infra/main/database-users.sql` in SSMS
 - [x] `deploy.yml`: apply Terraform, run the migrator, then update the Web API
 - [x] Check that the API is open only to our own IP address, because it has no login yet. Every deployment checks this
-- [ ] Try a few requests from `PieceOfCake.WebApi.http`: list dishes, create a menu, fill its calendar, delete it. **This is the next step.** Only deleting is left
+- [ ] Try a few requests from `PieceOfCake.WebApi.http`: list dishes, create a menu, fill its calendar, delete it. Only deleting is left
+- [x] Add a `/health` endpoint, and API documentation at `/swagger`
+- [ ] Let Azure call `/health`: add probes to `infra/main/web-api.tf`. **This is the next step**, but only after `/health` is released. CD applies Terraform before it updates the image, so the old version would be asked for a page it doesn't have
 
 ## 2. Authentication and authorization with claims
 
@@ -42,7 +44,7 @@ Then:
 - [ ] Store the owner of a dish and of a menu (new migration). The seeded dishes have no owner
 - [ ] Only let owners change their dishes and menus
 - [ ] Test each endpoint without a login, without the claim, and with it
-- [ ] Remove the IP restriction on Azure, in Terraform
+- [ ] Remove the IP restriction on Azure, in Terraform. Decide first whether `/swagger` stays open to everyone
 
 ## 3. Dish approval
 

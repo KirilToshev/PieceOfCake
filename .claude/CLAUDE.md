@@ -20,7 +20,7 @@ Needs Docker, and the `ConnectionStrings:SqlDatabase` user secret in the Web API
 
 - `docker compose up -d --wait pieceofcake.database`
 - `dotnet run --project Infrastructure/PieceOfCake.DbMigrator`
-- `dotnet run --project Presentation/PieceOfCake.WebApi --launch-profile http`, then use `PieceOfCake.WebApi.http`
+- `dotnet run --project Presentation/PieceOfCake.WebApi --launch-profile http`, then open `/swagger` or use `PieceOfCake.WebApi.http`
 - Everything in containers: `docker compose up --build`
 - Tests: `dotnet test PieceOfCake.sln`
 
