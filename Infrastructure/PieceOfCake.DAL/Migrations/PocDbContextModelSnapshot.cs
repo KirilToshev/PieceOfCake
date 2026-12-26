@@ -17,7 +17,7 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226165429_AddMenuPeople";
+    public override string LastMigrationId => "20261226181321_AddMenuPersonNames";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -665,15 +665,23 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
                         b1.Property<int>("Place")
                             .HasColumnType("int");
 
-                        b1.Property<Guid>("UserId")
+                        b1.Property<string>("Name")
+                            .HasMaxLength(50)
+                            .HasColumnType("nvarchar(50)");
+
+                        b1.Property<Guid?>("UserId")
                             .HasColumnType("uniqueidentifier");
 
                         b1.HasKey("MenuId", "Place");
 
                         b1.HasIndex("UserId", "MenuId")
-                            .IsUnique();
+                            .IsUnique()
+                            .HasFilter("[UserId] IS NOT NULL");
 
-                        b1.ToTable("MenuPerson");
+                        b1.ToTable("MenuPerson", t =>
+                            {
+                                t.HasCheckConstraint("CK_MenuPerson_UserOrName", "([UserId] IS NULL AND [Name] IS NOT NULL) OR ([UserId] IS NOT NULL AND [Name] IS NULL)");
+                            });
 
                         b1.WithOwner()
                             .HasForeignKey("MenuId");
@@ -681,8 +689,7 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
                         b1.HasOne("PieceOfCake.DAL.Identity.User", null)
                             .WithMany()
                             .HasForeignKey("UserId")
-                            .OnDelete(DeleteBehavior.Restrict)
-                            .IsRequired();
+                            .OnDelete(DeleteBehavior.Restrict);
                     });
 
                 b.Navigation("People");

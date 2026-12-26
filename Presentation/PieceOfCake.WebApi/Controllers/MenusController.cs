@@ -26,35 +26,32 @@ public class MenusController(IMenuService service, IResources resources)
     }
 
     /// <summary>
-    /// Links people who have an account, by their exact email addresses, so they can see the menu.
-    /// Each of them gets a free place. Links nobody when one of them has no account or doesn't fit.
+    /// Adds a registered user by their exact email address, so they can see the menu, or someone without an account by name.
+    /// They get the first free place. To make room, raise the number of people of the menu.
     /// </summary>
-    [HttpPost("{id:guid}/people/link")]
+    [HttpPost("{id:guid}/people")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<MenuGetDto>> LinkPeople (Guid id, MenuPeopleDto dto, CancellationToken cancellationToken)
+    public async Task<ActionResult<MenuGetDto>> AddPerson (Guid id, MenuPersonAddDto dto, CancellationToken cancellationToken)
     {
-        var result = await service.LinkPeopleAsync(id, dto, cancellationToken);
+        var result = await service.AddPersonAsync(id, dto, cancellationToken);
         return result.IsSuccess
             ? result.Value
             : await FailureAsync(id, result.Error, StatusCodes.Status400BadRequest, cancellationToken);
     }
 
     /// <summary>
-    /// Unlinks people. Everyone can leave a menu with their own address, but only its owner can unlink others.
+    /// Empties a place. Users can leave a menu this way, but only its owner can remove others.
     /// </summary>
-    /// <remarks>
-    /// Not a DELETE, because that can't reliably send a list: some clients and proxies drop its body.
-    /// </remarks>
-    [HttpPost("{id:guid}/people/unlink")]
+    [HttpDelete("{id:guid}/people/{place:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult> UnlinkPeople (Guid id, MenuPeopleDto dto, CancellationToken cancellationToken)
+    public async Task<ActionResult> RemovePerson (Guid id, ushort place, CancellationToken cancellationToken)
     {
-        var result = await service.UnlinkPeopleAsync(id, dto, cancellationToken);
+        var result = await service.RemovePersonAsync(id, place, cancellationToken);
         return result.IsSuccess
             ? NoContent()
             : await FailureAsync(id, result.Error, StatusCodes.Status400BadRequest, cancellationToken);

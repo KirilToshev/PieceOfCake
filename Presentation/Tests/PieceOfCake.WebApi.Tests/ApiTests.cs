@@ -104,16 +104,17 @@ public class ApiTests(ApiFixture api)
         var product = await Create<ProductGetDto>("/api/products", new { name = NewName() });
         var unit = await Create<MeasureUnitGetDto>("/api/measure-units", new { name = NewName() });
         var mealType = await Create<MealOfTheDayTypeDto>("/api/meal-of-the-day-types", new { name = NewName() });
+        var people = new object[] { new { userId = await ApiFixture.GetUserId(_client) }, new { name = "Maria" } };
         var menu = await Create<MenuGetDto>("/api/menus", new
         {
-            startDate = "2026-01-01", endDate = "2026-01-02", numberOfPeople = 2, mealOfTheDayTypes = new[] { mealType.Id }
+            startDate = "2026-01-01", endDate = "2026-01-02", people, mealOfTheDayTypes = new[] { mealType.Id }
         });
 
         // An unknown meal type, too many days and too many people are refused.
         var unknownId = Guid.NewGuid();
         var error = await ReadError(await _client.PostAsJsonAsync("/api/menus", new
         {
-            startDate = "2026-01-01", endDate = "2026-01-02", numberOfPeople = 2, mealOfTheDayTypes = new[] { mealType.Id, unknownId }
+            startDate = "2026-01-01", endDate = "2026-01-02", people, mealOfTheDayTypes = new[] { mealType.Id, unknownId }
         }), HttpStatusCode.BadRequest);
         Assert.Contains(unknownId.ToString(), error);
         await ReadError(await _client.PutAsJsonAsync($"/api/menus/{menu.Id}", new

@@ -171,17 +171,23 @@
   <data name="MenuExceedsMaxPeople" xml:space="preserve">
     <value>A menu can't be for more than {0} people.</value>
   </data>
-  <data name="MenuHasMoreLinkedPeople" xml:space="preserve">
-    <value>{0} people are linked to this menu. Remove {1} of them first.</value>
+  <data name="MenuHasMorePeople" xml:space="preserve">
+    <value>{0} people have a place in this menu. Remove {1} of them first.</value>
   </data>
-  <data name="MenuHasNotEnoughPlaces" xml:space="preserve">
-    <value>There are not enough places in this menu. Places: {0}, free: {1}.</value>
+  <data name="MenuHasNoFreePlace" xml:space="preserve">
+    <value>This menu has no free place. Remove someone or raise the number of people first.</value>
   </data>
   <data name="MenuMustHaveAtleastOnePerson" xml:space="preserve">
     <value>Menu should have one or more people.</value>
   </data>
   <data name="MenuMustHaveAtLeastOneServing" xml:space="preserve">
     <value>It is impossible to have a menu without at least one meal type.</value>
+  </data>
+  <data name="MenuPeopleMustBeUnique" xml:space="preserve">
+    <value>Each person and each name can only be in a menu once.</value>
+  </data>
+  <data name="MenuPersonNeedsUserOrName" xml:space="preserve">
+    <value>Each person needs either a user or a name.</value>
   </data>
   <data name="NameAlreadyExists" xml:space="preserve">
     <value>An entity with name {0} already exist.</value>
@@ -239,5 +245,8 @@
   </data>
   <data name="StartDateIsMandatory" xml:space="preserve">
     <value>Start Date is mandatory.</value>
+  </data>
+  <data name="UsersNotFound" xml:space="preserve">
+    <value>There are no registered users with these ids: {0}.</value>
   </data>
 </root>

@@ -16,26 +16,28 @@ What people can do in PieceOfCake, seen from the business side. Agreed on 2026-1
 ### Menus
 
 - A menu has an **owner**: the user who created it.
-- A menu can also be linked to the **people who eat from it**, one user for each of its number of people. A menu for 3 people can have up to 3 users.
-- These links are optional. Places can stay empty.
-- The owner gets place 1 when they create the menu. They can remove themselves, for example when they plan for others. They stay the owner either way.
-- Each linked user has a **fixed place** in the menu: person 1, person 2 and so on. The calendar plans a dish for each person, and two people can get different dishes at the same meal, for example when leftovers run out.
+- A new menu gets a list of the **people who eat from it**. Each of them is a registered **user**, or only a **name** for someone without an account, such as a child. The number of people is the length of that list.
+- User ids that aren't registered are refused, with a message that names them. Your own id is in `GET /api/account`. The ids of others are in the menus you share with them, and later in your list of friends.
+- The owner only eats from the menu when they are in the list, so they can also plan for others. They stay the owner either way.
+- Everyone has a **fixed place** in the menu: person 1, person 2 and so on. The calendar plans a dish for each person, and two people can get different dishes at the same meal, for example when leftovers run out.
 - The app chooses the places: everyone gets the first free one. They keep it when someone else leaves. Only when the number of people is lowered can someone move to another place, and then the calendar is emptied anyway.
-- The number of people can't be lower than the number of linked users. The message says how many have to be removed first.
-- The owner links people by their **exact email addresses**, one or more at a time, so nobody can browse the users. They need an account first. When one of them can't be linked, nobody is. An invite link that can be shared comes later.
-- Menus are private. Only the owner, the linked users and an administrator can see one.
-- Linked users can't change the menu, but they can always remove themselves from it.
-- Everyone who can see a menu also sees who is linked to it, with their email addresses.
-- A user has at most one place in a menu, so linking them again changes nothing.
-- A user can ask **what they eat on a given date**, in all menus they are linked to. They only get their own dishes, not those of the other people.
+- Places can be **empty**: after removing someone, or after raising the number of people. Removing someone doesn't change the number of people or the calendar.
+- Later, the owner can add one person at a time to an empty place: a user by their **exact email address**, so nobody can browse the users, or someone else by name. An invite link that can be shared comes later.
+- The number of people can't be lower than the number of people with a place. The message says how many have to be removed first.
+- A user, and also a name, can only be in a menu once. Two people called Maria need different names, such as "Maria B."
+- Someone with only a name can't sign in, so they don't see the menu. The others see their dishes in the calendar.
+- Menus are private. Only the owner, the users in it and an administrator can see one. They all see who is in it: users with their email address, others with their name.
+- Users can't change a menu of someone else, but they can always remove themselves from it.
+- A user can ask **what they eat on a given date**, in all menus they are in. They only get their own dishes, not those of the other people.
 
 ### Friends
 
-Not built yet. Until then, the owner of a menu can link everyone who has an account.
+Not built yet. Until then, the owner of a menu can add everyone who has an account.
 
 - Users can link to one another, as **friends**. The other person has to accept first.
 - You find a friend by their **exact email address**, so nobody can browse the users.
-- The owner of a menu can only link their friends to it.
+- The owner of a menu can only add friends to it, or people by name. Also when they create it.
+- People can save **family members** without an account next to their friends, so they don't have to type the names for every menu.
 - When two people stop being friends, they keep their places in each other's menus. The owner can still remove someone, and everyone can leave.
 
 ### Roles
@@ -74,7 +76,7 @@ People can delete their own account, which the app stores require too. Private t
 
 - Accounts are kept in our own database with ASP.NET Core Identity. The web app signs in with a cookie and the mobile app with a token.
 - Dishes and menus only store the id of a user. Core knows nothing about passwords or how people sign in, so the login can be replaced later.
-- A link between a menu and a user stores the number of the place, in the table `MenuPerson`. Places without a user are not stored.
+- The table `MenuPerson` stores who has which place in a menu, with either the id of a user or a name. Empty places are not stored.
 - Which user eats which dish follows from the menu: its calendar and the user's place. Dishes don't store it, because a dish is a shared recipe that many menus use, and the calendar can be generated again.
 - Whether someone may change a dish or a menu depends on its owner, so the services in Application check that. For someone else, a menu looks like it doesn't exist.
 - Each action has its own policy, which says which roles may do it. Controllers only name the policy, so a new role doesn't change them.

@@ -6,6 +6,7 @@ using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Specifications;
 using PieceOfCake.Core.DishFeature.Entities;
 using PieceOfCake.Core.MenuFeature.Entities;
+using PieceOfCake.Core.MenuFeature.ValueObjects;
 using PieceOfCake.Tests.Common.Fakes.Interfaces;
 
 namespace PieceOfCake.Application.Tests.MenuFeature.Services;
@@ -37,12 +38,11 @@ public class MenuServiceTests : TestsBase
         var breakfastMealType = _mealOfTheDayTypeFakes.Breakfast;
         var startDate = DateTime.Now;
         var endDate = DateTime.Now.AddDays(0);
-        ushort numberOfPeople = 1;
         var mealTypes = new MealOfTheDayType[]
         {
             breakfastMealType
         };
-        _menuFake = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources).Value;
+        _menuFake = Menu.Create(Guid.NewGuid(), startDate, endDate, [MenuPerson.ForUser(Guid.NewGuid())], mealTypes, Resources).Value;
     }
 
     [Fact]
@@ -122,7 +122,7 @@ public class MenuServiceTests : TestsBase
         {
             StartDate = DateTime.Now,
             EndDate = DateTime.Now.AddDays(1),
-            NumberOfPeople = 1,
+            People = [new(Guid.NewGuid())],
             MealOfTheDayTypes = []
         };
 
@@ -142,6 +142,13 @@ public class MenuServiceTests : TestsBase
     {
         //Arrange
         var unknownId = Guid.NewGuid();
+        var createDto = new MenuCreateDto
+        {
+            StartDate = DateTime.Now,
+            EndDate = DateTime.Now.AddDays(1),
+            People = [new(Guid.NewGuid())],
+            MealOfTheDayTypes = [_mealOfTheDayTypeFakes.Breakfast.Id, unknownId]
+        };
         var updateDto = new MenuUpdateDto
         {
             Id = _menuFake.Id,
@@ -157,7 +164,7 @@ public class MenuServiceTests : TestsBase
 
         //Act
         var sut = new MenuService(Resources, _uowMock, CurrentUser);
-        var created = await sut.CreateAsync(updateDto, CancellationToken.None);
+        var created = await sut.CreateAsync(createDto, CancellationToken.None);
         var updated = await sut.UpdateAsync(updateDto, CancellationToken.None);
 
         //Assert
@@ -173,13 +180,16 @@ public class MenuServiceTests : TestsBase
     public async Task Create_Should_Succseed_If_Data_Is_Valid()
     {
         //Arrange
+        var userId = Guid.NewGuid();
         var createDto = new MenuCreateDto
         {
             StartDate = DateTime.Now,
             EndDate = DateTime.Now.AddDays(1),
-            NumberOfPeople = 1,
+            People = [new(userId), new(Name: "Maria")],
             MealOfTheDayTypes = [_mealOfTheDayTypeFakes.Breakfast.Id]
         };
+        _uowMock.UserRepository.GetEmailsAsync(default!, default)
+            .ReturnsForAnyArgs(new Dictionary<Guid, string> { [userId] = "anna@example.com" });
 
         _mealOfTheDayTypeRepoMock.GetAsync(Arg.Any<Specification<MealOfTheDayType>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new MealOfTheDayType[] { _mealOfTheDayTypeFakes.Breakfast }
@@ -197,7 +207,10 @@ public class MenuServiceTests : TestsBase
         Assert.Equal(DateOnly.FromDateTime(createDto.StartDate),  resultDto.StartDate);
         Assert.Equal(DateOnly.FromDateTime(createDto.EndDate),  resultDto.EndDate);
         Assert.Equal(2,  resultDto.DaysDifference);
-        Assert.Equal(createDto.NumberOfPeople,  resultDto.NumberOfPeople);
+        Assert.Equal(2, resultDto.NumberOfPeople);
+        Assert.Equal(
+            [new MenuPersonGetDto(1, userId, "anna@example.com", null), new MenuPersonGetDto(2, null, null, "Maria")],
+            resultDto.People);
         Assert.Collection(resultDto.MealOfTheDayTypes,
             mt =>
             {
@@ -250,7 +263,7 @@ public class MenuServiceTests : TestsBase
             Guid.NewGuid(),
             startDate: updateDto.StartDate.AddDays(-1),
             endDate: updateDto.EndDate.AddDays(-1),
-            numberOfPeople: 2,
+            people: [MenuPerson.ForUser(Guid.NewGuid())],
             mealOfTheDayTypes: [_mealOfTheDayTypeFakes.Dinner],
             Resources).Value;
 

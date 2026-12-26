@@ -37,7 +37,7 @@ public class SeedingTests(SqlServerFixture sqlServer) : DatabaseTests(sqlServer)
         {
             StartDate = new DateTime(2026, 1, 1),
             EndDate = new DateTime(2026, 1, 7),
-            NumberOfPeople = 2,
+            People = [new(CurrentUser.Id), new(Name: "Maria")],
             MealOfTheDayTypes = mealTypes.Select(x => x.Id).ToArray()
         }, None);
         var generated = await service.GenerateDishesListAsync(menu.Value.Id, None);

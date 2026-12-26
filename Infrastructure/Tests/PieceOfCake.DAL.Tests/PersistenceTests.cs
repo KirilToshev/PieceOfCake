@@ -55,7 +55,7 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
         {
             StartDate = new DateTime(2026, 1, 1),
             EndDate = new DateTime(2026, 1, 2),
-            NumberOfPeople = 2,
+            People = [new(CurrentUser.Id), new(Name: "Maria")],
             MealOfTheDayTypes = mealTypeIds
         }, None)).Value.Id;
     }
@@ -292,7 +292,7 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
                 Id = menu,
                 StartDate = new DateTime(2026, 2, 1),
                 EndDate = new DateTime(2026, 2, 1),
-                NumberOfPeople = 1,
+                NumberOfPeople = 2,
                 MealOfTheDayTypes = [lunch]
             }, None)).IsSuccess);
 

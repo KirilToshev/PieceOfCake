@@ -1,3 +1,4 @@
+using CSharpFunctionalExtensions;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using PieceOfCake.Application.MenuFeature.Dtos;
@@ -7,94 +8,108 @@ namespace PieceOfCake.DAL.Tests;
 
 public class MenuPeopleTests(SqlServerFixture sqlServer) : DatabaseTests(sqlServer)
 {
-    private const string Owner = "owner@example.com";
-    private const string Anna = "anna@example.com";
-    private const string Boris = "boris@example.com";
-
     private static readonly CancellationToken None = CancellationToken.None;
+    private static readonly DateTime Date = new(2026, 1, 1);
 
     private MenuService Service (TestUser user) => new(Resources, NewUnitOfWork(), user);
 
-    private async Task<Guid> AddMenu ()
+    private async Task<Result<MenuGetDto>> AddMenu (params MenuPersonCreateDto[] people)
     {
         using var unitOfWork = NewUnitOfWork();
         var mealTypes = await unitOfWork.MealOfTheDayTypeRepository.GetAsync(None);
         using var service = Service(CurrentUser);
-        return (await service.CreateAsync(new MenuCreateDto
+        return await service.CreateAsync(new MenuCreateDto
         {
-            StartDate = new DateTime(2026, 1, 1),
-            EndDate = new DateTime(2026, 1, 1),
-            NumberOfPeople = 3,
-            MealOfTheDayTypes = [mealTypes.First().Id]
-        }, None)).Value.Id;
+            StartDate = Date, EndDate = Date, People = people, MealOfTheDayTypes = [mealTypes.First().Id]
+        }, None);
     }
 
-    private async Task Link (Guid menuId, params string[] emails)
+    private async Task Remove (Guid menuId, ushort place)
     {
         using var service = Service(CurrentUser);
-        var result = await service.LinkPeopleAsync(menuId, new(emails), None);
-        Assert.True(result.IsSuccess, result.IsFailure ? result.Error : null);
+        Assert.True((await service.RemovePersonAsync(menuId, place, None)).IsSuccess);
     }
 
-    private async Task Unlink (Guid menuId, params string[] emails)
+    private async Task Add (Guid menuId, MenuPersonAddDto person)
     {
         using var service = Service(CurrentUser);
-        Assert.True((await service.UnlinkPeopleAsync(menuId, new(emails), None)).IsSuccess);
+        Assert.True((await service.AddPersonAsync(menuId, person, None)).IsSuccess);
     }
 
-    private async Task<IEnumerable<(ushort, string)>> GetPeople (Guid menuId)
+    private async Task<IEnumerable<(int, string?)>> GetPeople (Guid menuId)
     {
         using var service = Service(CurrentUser);
-        return (await service.GetByIdAsync(menuId, None)).Value.People.Select(x => (x.Place, x.Email));
+        return (await service.GetByIdAsync(menuId, None)).Value.People.Select(x => ((int)x.Place, x.Email ?? x.Name));
     }
 
     [Fact]
-    public async Task People_Should_Be_Linked_Moved_And_Removed ()
+    public async Task People_Should_Be_Added_Moved_And_Removed ()
     {
-        await AddUser(Anna);
-        await AddUser(Boris);
-        var menu = await AddMenu();
-        Assert.Equal([(1, Owner)], await GetPeople(menu));
+        var anna = await AddUser("anna@example.com");
+        var menu = (await AddMenu(new(CurrentUser.Id), new(Name: "Maria"), new(anna.Id), new(Name: "Иван"))).Value;
+        Assert.Equal(4, menu.NumberOfPeople);
+        Assert.Equal([(1, "owner@example.com"), (2, "Maria"), (3, "anna@example.com"), (4, "Иван")], await GetPeople(menu.Id));
 
-        // Capitals in an email address don't matter.
-        await Link(menu, "Anna@Example.com", "anna@example.com", Boris);
-        Assert.Equal([(1, Owner), (2, Anna), (3, Boris)], await GetPeople(menu));
+        await Remove(menu.Id, 1);
+        await Remove(menu.Id, 2);
+        Assert.Equal([(3, "anna@example.com"), (4, "Иван")], await GetPeople(menu.Id));
 
-        await Unlink(menu, Owner, "ANNA@example.com");
-        Assert.Equal([(3, Boris)], await GetPeople(menu));
-
-        // Place 3 disappears, so Boris moves to a free one.
+        // Places 3 and 4 disappear, so both move to a free one.
         using (var service = Service(CurrentUser))
-        {
-            var current = (await service.GetByIdAsync(menu, None)).Value;
             Assert.True((await service.UpdateAsync(new MenuUpdateDto
             {
-                Id = menu,
-                StartDate = new DateTime(2026, 1, 1),
-                EndDate = new DateTime(2026, 1, 1),
-                NumberOfPeople = 2,
-                MealOfTheDayTypes = current.MealOfTheDayTypes.Select(x => x.Id)
+                Id = menu.Id, StartDate = Date, EndDate = Date, NumberOfPeople = 2, MealOfTheDayTypes = menu.MealOfTheDayTypes.Select(x => x.Id)
             }, None)).IsSuccess);
-        }
-        Assert.Equal([(1, Boris)], await GetPeople(menu));
+        Assert.Equal([(1, "anna@example.com"), (2, "Иван")], await GetPeople(menu.Id));
 
-        await Link(menu, Owner);
-        Assert.Equal([(1, Boris), (2, Owner)], await GetPeople(menu));
+        // Capitals in an email address don't matter.
+        await Remove(menu.Id, 1);
+        await Add(menu.Id, new("Anna@Example.com"));
+        await Remove(menu.Id, 2);
+        await Add(menu.Id, new(Name: "Maria"));
+        Assert.Equal([(1, "anna@example.com"), (2, "Maria")], await GetPeople(menu.Id));
+    }
+
+    [Theory]
+    [InlineData("NULL", "NULL")]
+    [InlineData("OwnerId", "'Maria'")]
+    public async Task Database_Should_Reject_A_Person_Without_Exactly_A_User_Or_A_Name (string userId, string name)
+    {
+        await AddMenu(new MenuPersonCreateDto(Name: "Anna"));
+
+        await using var context = NewContext();
+        var error = await Assert.ThrowsAsync<SqlException>(() => context.Database.ExecuteSqlRawAsync(
+            $"INSERT INTO MenuPerson (MenuId, Place, UserId, Name) SELECT Id, 2, {userId}, {name} FROM Menus"));
+
+        Assert.Contains("CK_MenuPerson_UserOrName", error.Message);
+    }
+
+    [Fact]
+    public async Task Menu_Should_Only_Be_For_Registered_Users ()
+    {
+        Guid first = Guid.NewGuid(), second = Guid.NewGuid();
+
+        var result = await AddMenu(new(CurrentUser.Id), new(first), new(Name: "Maria"), new(second));
+
+        Assert.Equal($"There are no registered users with these ids: {first}, {second}.", result.Error);
+        await using var context = NewContext();
+        Assert.Empty(await context.Menus.ToListAsync());
     }
 
     [Fact]
     public async Task Linked_People_Should_List_The_Menu ()
     {
-        var anna = await AddUser(Anna);
-        var linked = await AddMenu();
-        await AddMenu();
-        await Link(linked, Anna);
+        var anna = await AddUser("anna@example.com");
+        var linked = (await AddMenu(new(CurrentUser.Id), new(anna.Id))).Value;
+        await AddMenu(new MenuPersonCreateDto(CurrentUser.Id));
 
         using (var service = Service(anna))
         {
             var menu = Assert.Single(await service.GetAllAsync(None));
-            Assert.Equal(linked, menu.Id);
-            Assert.Equal([new MenuPersonGetDto(1, Owner), new MenuPersonGetDto(2, Anna)], menu.People);
+            Assert.Equal(linked.Id, menu.Id);
+            Assert.Equal(
+                [new MenuPersonGetDto(1, CurrentUser.Id, "owner@example.com", null), new MenuPersonGetDto(2, anna.Id, "anna@example.com", null)],
+                menu.People);
         }
 
         // Owners get a menu once, also when they have a place in it.
@@ -105,15 +120,14 @@ public class MenuPeopleTests(SqlServerFixture sqlServer) : DatabaseTests(sqlServ
     [Fact]
     public async Task Account_Should_Only_Be_Deleted_After_Emptying_Its_Places ()
     {
-        var anna = await AddUser(Anna);
-        var menu = await AddMenu();
-        await Link(menu, Anna);
+        var anna = await AddUser("anna@example.com");
+        var menu = (await AddMenu(new(CurrentUser.Id), new(anna.Id))).Value;
 
         await using var context = NewContext();
         Task DeleteAccount (TestUser user) => context.Users.Where(x => x.Id == user.Id).ExecuteDeleteAsync();
 
         await Assert.ThrowsAsync<SqlException>(() => DeleteAccount(anna));
-        await Unlink(menu, Anna);
+        await Remove(menu.Id, 2);
         await DeleteAccount(anna);
 
         // The places in someone's own menus go together with those menus.
