@@ -39,7 +39,7 @@ infra/
 
 **`deploy.yml`**, in this order:
 
-1. Run the same checks. Not there yet, and maybe not needed, because `main` only accepts pull requests with a green `Build and test`.
+1. Run the same checks. Not there yet, and maybe not needed, because `main` only accepts pull requests with green checks.
 2. Build both images and push them, tagged with the commit id instead of `latest`. **Done.**
 3. `terraform apply`.
 4. Set the new image on the migrator job, start it, and wait for it to succeed.
