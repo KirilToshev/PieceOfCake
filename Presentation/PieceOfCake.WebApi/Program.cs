@@ -56,8 +56,10 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
-app.MapOpenApi();
-// Tells Azure that the app is up. It doesn't check the database, because that would keep the free one awake.
-app.MapHealthChecks("/health");
+// Open, because Swagger needs it before anyone can sign in there.
+app.MapOpenApi().AllowAnonymous();
+// Tells Azure that the app is up. Azure can't sign in, and would restart the app if this were locked.
+// It doesn't check the database, because that would keep the free one awake.
+app.MapHealthChecks("/health").AllowAnonymous();
 
 app.Run();

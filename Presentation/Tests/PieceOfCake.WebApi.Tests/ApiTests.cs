@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using PieceOfCake.Application.DishFeature.Dtos;
 using PieceOfCake.Application.IngredientFeature.Dtos;
 using PieceOfCake.Application.MenuFeature.Dtos;
+using PieceOfCake.DAL.Identity;
 using System.Net;
 
 namespace PieceOfCake.WebApi.Tests;
@@ -9,7 +10,7 @@ namespace PieceOfCake.WebApi.Tests;
 [Collection(ApiCollection.Name)]
 public class ApiTests(ApiFixture api)
 {
-    private readonly HttpClient _client = api.CreateClient();
+    private readonly HttpClient _client = api.CreateSignedInClient(Roles.Admin);
 
     private static string NewName () => Guid.NewGuid().ToString("N");
 
@@ -160,7 +161,7 @@ public class ApiTests(ApiFixture api)
     [Fact]
     public async Task OpenApi_Document_Should_Describe_All_Features ()
     {
-        var document = await _client.GetStringAsync("/openapi/v1.json");
+        var document = await api.CreateClient().GetStringAsync("/openapi/v1.json");
 
         foreach (var url in new[] { "products", "measure-units", "meal-of-the-day-types", "dishes", "menus", "menus/{id}/calendar", "account", "account/login" })
             Assert.Contains($"\"/api/{url}\"", document);
@@ -169,9 +170,9 @@ public class ApiTests(ApiFixture api)
     [Theory]
     [InlineData("/swagger/index.html", "text/html")]
     [InlineData("/health", "text/plain")]
-    public async Task Page_Should_Be_Served (string url, string contentType)
+    public async Task Page_Should_Be_Served_Without_A_Login (string url, string contentType)
     {
-        var response = await _client.GetAsync(url);
+        var response = await api.CreateClient().GetAsync(url);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(contentType, response.Content.Headers.ContentType?.MediaType);

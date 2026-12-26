@@ -67,9 +67,13 @@ public class UserErrors : IUserErrors
 
     public string EmailIsInvalid => GetString(nameof(EmailIsInvalid));
 
+    public string EmailNotFound => GetString(nameof(EmailNotFound));
+
     public string LoginFailed => GetString(nameof(LoginFailed));
 
     public string LoginLockedOut => GetString(nameof(LoginLockedOut));
+
+    public string OwnAdminRole => GetString(nameof(OwnAdminRole));
 
     public string PasswordIsWrong => GetString(nameof(PasswordIsWrong));
 

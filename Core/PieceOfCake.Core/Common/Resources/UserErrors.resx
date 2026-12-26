@@ -135,6 +135,9 @@
   <data name="EmailIsInvalid" xml:space="preserve">
     <value>'{0}' is not a valid email address.</value>
   </data>
+  <data name="EmailNotFound" xml:space="preserve">
+    <value>There is no account with the email address {0}.</value>
+  </data>
   <data name="EndDateIsMandatory" xml:space="preserve">
     <value>End Date is mandatory.</value>
   </data>
@@ -188,6 +191,9 @@
   </data>
   <data name="NotEnoughDishesOfMenuType" xml:space="preserve">
     <value>There are not enough dishes of menu type {0} to complete your menu.</value>
+  </data>
+  <data name="OwnAdminRole" xml:space="preserve">
+    <value>You can't take away your own admin role. Another administrator has to do that.</value>
   </data>
   <data name="PasswordIsWrong" xml:space="preserve">
     <value>The current password is wrong.</value>
