@@ -25,9 +25,9 @@ resource "github_repository_ruleset" "protect_main" {
     }
 
     required_status_checks {
-      # The names of the jobs in ci.yml. Renaming one there blocks every merge until it is renamed here too.
+      # The names of the jobs in ci.yml and plan.yml. Renaming one there blocks every merge until it is renamed here too.
       dynamic "required_check" {
-        for_each = ["Build and test", "Build images", "Check Terraform"]
+        for_each = ["Build and test", "Build images", "Check Terraform", "Plan Azure changes"]
 
         content {
           context        = required_check.value
