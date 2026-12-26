@@ -1,0 +1,9 @@
+namespace PieceOfCake.WebApi.Accounts;
+
+public record CredentialsDto(string Email, string Password);
+
+public record RefreshTokenDto(string RefreshToken);
+
+public record PasswordUpdateDto(string CurrentPassword, string NewPassword);
+
+public record AccountGetDto(string Email);

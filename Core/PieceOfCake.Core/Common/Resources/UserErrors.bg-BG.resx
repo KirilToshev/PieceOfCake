@@ -129,6 +129,12 @@
   <data name="DishMustHaveMenuOfTheDayType" xml:space="preserve">
     <value>Ястието трябва да има поне един тип хранене от деня. (Закуска, обяд, вечеря ... )</value>
   </data>
+  <data name="EmailAlreadyExists" xml:space="preserve">
+    <value>Вече има профил с имейл адрес {0}.</value>
+  </data>
+  <data name="EmailIsInvalid" xml:space="preserve">
+    <value>'{0}' не е валиден имейл адрес.</value>
+  </data>
   <data name="EndDateIsMandatory" xml:space="preserve">
     <value>Крайна дата е задължителна.</value>
   </data>
@@ -146,6 +152,12 @@
   </data>
   <data name="ItemIsInUse" xml:space="preserve">
     <value>{0} не може да бъде изтрит поради съществуваща употреба.</value>
+  </data>
+  <data name="LoginFailed" xml:space="preserve">
+    <value>Грешен имейл адрес или парола.</value>
+  </data>
+  <data name="LoginLockedOut" xml:space="preserve">
+    <value>Твърде много грешни пароли. Опитайте отново след няколко минути.</value>
   </data>
   <data name="MealOfTheDayTypeAlreadyExists" xml:space="preserve">
     <value>Типовете на хранене от деня трябва да бъдат уникални.</value>
@@ -176,6 +188,12 @@
   </data>
   <data name="NotEnoughDishesOfMenuType" xml:space="preserve">
     <value>Не съществуват достатъчен брой ястия от тип {0} за създаването на вашето меню.</value>
+  </data>
+  <data name="PasswordIsWrong" xml:space="preserve">
+    <value>Текущата парола е грешна.</value>
+  </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>Паролата трябва да има поне {0} символа.</value>
   </data>
   <data name="PeriodStartDateLaterThanEndDate" xml:space="preserve">
     <value>Стартовата дата {0} на времевия период трябва да е по-малка от крайната {1}</value>

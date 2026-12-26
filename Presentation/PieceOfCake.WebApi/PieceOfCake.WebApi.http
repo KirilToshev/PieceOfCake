@@ -3,6 +3,23 @@
 @id = e95f5dc2-7e25-471c-96b1-a1c9dadb8b39
 @mealTypeId = 00000000-0000-0000-0000-000000000000
 
+### Create an account. The password needs at least 10 characters
+POST {{host}}/api/account/register
+Content-Type: application/json
+
+{ "email": "anna@example.com", "password": "correct horse battery" }
+
+### Sign in with a token. Add ?useCookies=true for a cookie instead
+# @name login
+POST {{host}}/api/account/login
+Content-Type: application/json
+
+{ "email": "anna@example.com", "password": "correct horse battery" }
+
+### Who am I?
+GET {{host}}/api/account
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
 ### The other lists: measure-units, meal-of-the-day-types, dishes and menus
 GET {{host}}/api/products
 

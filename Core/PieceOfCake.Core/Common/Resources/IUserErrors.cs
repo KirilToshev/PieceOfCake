@@ -28,5 +28,10 @@ public interface IUserErrors
     public string MenuMustHaveAtleastOnePerson { get; }
     public string MenuExceedsMaxDays { get; }
     public string MenuExceedsMaxPeople { get; }
-
+    public string EmailAlreadyExists { get; }
+    public string EmailIsInvalid { get; }
+    public string LoginFailed { get; }
+    public string LoginLockedOut { get; }
+    public string PasswordIsWrong { get; }
+    public string PasswordTooShort { get; }
 }

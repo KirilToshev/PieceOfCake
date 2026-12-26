@@ -162,7 +162,7 @@ public class ApiTests(ApiFixture api)
     {
         var document = await _client.GetStringAsync("/openapi/v1.json");
 
-        foreach (var url in new[] { "products", "measure-units", "meal-of-the-day-types", "dishes", "menus", "menus/{id}/calendar" })
+        foreach (var url in new[] { "products", "measure-units", "meal-of-the-day-types", "dishes", "menus", "menus/{id}/calendar", "account", "account/login" })
             Assert.Contains($"\"/api/{url}\"", document);
     }
 
