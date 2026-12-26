@@ -40,13 +40,14 @@ What users and roles can do is in [docs/users.md](docs/users.md).
 - [x] Require a signed-in user for every endpoint by default. Keep `/health` open, because Azure calls it without a login and would restart the API
 - [x] Add the roles `admin` and `reviewer`, a policy for each action, an endpoint where administrators give and take away roles, and a SQL script for the first administrator: `infra/main/first-admin.sql`
 - [x] Store the owner of a dish and of a menu (new migration). The seeded dishes have no owner. Only the owner or an administrator may change them
-- [ ] **This is the next step.** Link users to the people in a menu, optionally and at most one for each person
-- [ ] An endpoint for what the signed-in user eats on a given date
+- [x] Link users to the people in a menu, optionally and at most one for each person (new table `MenuPerson`)
+- [ ] **This is the next step.** An endpoint for what the signed-in user eats on a given date
+- [ ] Friends: link users to one another, and only let the owner of a menu link their friends to it. The rules are in [docs/users.md](docs/users.md#friends)
 - [ ] When something can't be deleted because it is in use, say how many dishes or menus use it. The message only says that it is in use now
 - [ ] Test each endpoint without a login, with the wrong role, and with the right one
-- [ ] Let people delete their own account
+- [ ] Let people delete their own account. Empty their places in menus of others first, because the database refuses it otherwise
 - [ ] Emails to confirm an address and to reset a password. Needs an email service. Do this before removing the IP restriction
-- [ ] Limit how often one address can register or try to sign in. Do this before removing the IP restriction
+- [ ] Limit how often one address can register or try to sign in, and how often a user can link people by email. Both tell whether someone has an account. Do this before removing the IP restriction
 - [ ] Remove the IP restriction on Azure, in Terraform. Decide first whether `/swagger` stays open to everyone
 
 ## 3. Dish approval

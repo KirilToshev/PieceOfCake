@@ -7,6 +7,7 @@ public interface IUnitOfWork : IDisposable
     IDishRepository DishRepository { get; }
     IMenuRepository MenuRepository { get; }
     IMealOfTheDayTypeRepository MealOfTheDayTypeRepository { get; }
+    IUserRepository UserRepository { get; }
 
     Task<int> SaveAsync (CancellationToken cancellationToken);
 

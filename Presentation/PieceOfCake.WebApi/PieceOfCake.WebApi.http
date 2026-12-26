@@ -73,6 +73,13 @@ Content-Type: application/json
   "mealOfTheDayTypes": [ "6350d969-e278-46b4-9ac7-39879d09e0d3", "1f4030d9-1168-40b5-8cfe-3f4d5668117b" ]
 }
 
+### Link people to the menu. They need an account first. "unlink" instead of "link" removes them again
+POST {{host}}/api/menus/{{id}}/people/link
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "emails": [ "boris@example.com", "carla@example.com" ] }
+
 ### Fill the calendar of the menu
 POST {{host}}/api/menus/{{id}}/calendar
 Authorization: Bearer {{login.response.body.$.accessToken}}

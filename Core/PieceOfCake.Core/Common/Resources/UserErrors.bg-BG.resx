@@ -171,6 +171,12 @@
   <data name="MenuExceedsMaxPeople" xml:space="preserve">
     <value>Менюто не може да бъде за повече от {0} души.</value>
   </data>
+  <data name="MenuHasMoreLinkedPeople" xml:space="preserve">
+    <value>Към менюто са свързани {0} души. Първо премахнете {1} от тях.</value>
+  </data>
+  <data name="MenuHasNotEnoughPlaces" xml:space="preserve">
+    <value>Няма достатъчно места в менюто. Места: {0}, свободни: {1}.</value>
+  </data>
   <data name="MenuMustHaveAtleastOnePerson" xml:space="preserve">
     <value>Менюто трябва да е съставено за един или повече човека.</value>
   </data>

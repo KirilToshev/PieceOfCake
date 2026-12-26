@@ -11,13 +11,14 @@ namespace PieceOfCake.WebApi.Tests;
 [Collection(ApiCollection.Name)]
 public class OwnersTests(ApiFixture api) : IAsyncLifetime
 {
+    private readonly string _ownerEmail = $"{Guid.NewGuid():N}@example.com";
     private readonly HttpClient _owner = api.CreateClient();
     private readonly HttpClient _someoneElse = api.CreateSignedInClient(ApiFixture.NoRole);
     private readonly HttpClient _admin = api.CreateSignedInClient(Roles.Admin);
 
     public async Task InitializeAsync ()
     {
-        var token = await api.RegisterAndLogin($"{Guid.NewGuid():N}@example.com");
+        var token = await api.RegisterAndLogin(_ownerEmail);
         _owner.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token.AccessToken);
     }
 
@@ -105,5 +106,59 @@ public class OwnersTests(ApiFixture api) : IAsyncLifetime
         Assert.Contains(menu.Id, (await _admin.GetFromJsonAsync<MenuGetDto[]>("/api/menus"))!.Select(x => x.Id));
         await Read<MenuGetDto>(await _admin.GetAsync(url), HttpStatusCode.OK);
         Assert.Equal(HttpStatusCode.NoContent, (await _owner.DeleteAsync(url)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Linked_Person_Should_See_The_Menu_And_Be_Able_To_Leave ()
+    {
+        var mealType = (await _owner.GetFromJsonAsync<MealOfTheDayTypeDto[]>("/api/meal-of-the-day-types"))!.First(x => x.Name == "Lunch").Id;
+        var body = new { startDate = "2026-01-01", endDate = "2026-01-02", numberOfPeople = 2, mealOfTheDayTypes = new[] { mealType } };
+        var menu = await Read<MenuGetDto>(await _owner.PostAsJsonAsync("/api/menus", body), HttpStatusCode.Created);
+        var url = $"/api/menus/{menu.Id}";
+        MenuPersonGetDto owner = new(1, _ownerEmail), linked = new(2, "test-@example.com");
+        Assert.Equal([owner], menu.People);
+
+        var link = await _owner.PostAsJsonAsync($"{url}/people/link", new { emails = new[] { linked.Email } });
+        Assert.Equal([owner, linked], (await Read<MenuGetDto>(link, HttpStatusCode.OK)).People);
+
+        var seen = await Read<MenuGetDto>(await _someoneElse.GetAsync(url), HttpStatusCode.OK);
+        Assert.Equal([owner, linked], seen.People);
+        Assert.False(seen.CanChange);
+
+        foreach (var refused in new[]
+        {
+            await _someoneElse.PutAsJsonAsync(url, WithId(body, menu.Id)), await _someoneElse.DeleteAsync(url),
+            await _someoneElse.PostAsync($"{url}/calendar", null),
+            await _someoneElse.PostAsJsonAsync($"{url}/people/link", new { emails = new[] { linked.Email } }),
+            await _someoneElse.PostAsJsonAsync($"{url}/people/unlink", new { emails = new[] { owner.Email } })
+        })
+            await Read<ProblemDetails>(refused, HttpStatusCode.Forbidden);
+
+        var leave = await _someoneElse.PostAsJsonAsync($"{url}/people/unlink", new { emails = new[] { linked.Email } });
+        Assert.Equal(HttpStatusCode.NoContent, leave.StatusCode);
+        await Read<ProblemDetails>(await _someoneElse.GetAsync(url), HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task People_Who_Can_Not_Be_Linked_Should_Be_Refused ()
+    {
+        var mealType = (await _owner.GetFromJsonAsync<MealOfTheDayTypeDto[]>("/api/meal-of-the-day-types"))!.First(x => x.Name == "Lunch").Id;
+        var body = new { startDate = "2026-01-01", endDate = "2026-01-02", numberOfPeople = 2, mealOfTheDayTypes = new[] { mealType } };
+        var menu = await Read<MenuGetDto>(await _owner.PostAsJsonAsync("/api/menus", body), HttpStatusCode.Created);
+
+        const string linked = "test-@example.com", other = "test-reviewer@example.com";
+        foreach (var (emails, error) in new (string?[]?, string?)[]
+        {
+            ([linked, other], "Places: 2, free: 1"), ([linked, "unknown@example.com"], "address unknown@example.com."),
+            ([null], "no account"), (null, null)
+        })
+        {
+            var refused = await _owner.PostAsJsonAsync($"/api/menus/{menu.Id}/people/link", new { emails });
+            var problem = await Read<ProblemDetails>(refused, HttpStatusCode.BadRequest);
+            if (error is not null)
+                Assert.Contains(error, problem.Detail);
+        }
+
+        Assert.Single((await _owner.GetFromJsonAsync<MenuGetDto>($"/api/menus/{menu.Id}"))!.People);
     }
 }
