@@ -10,8 +10,6 @@ namespace PieceOfCake.Core.Tests.MenuFeature.Entities;
 
 public class MenuTests : TestsBase
 {
-    private static readonly Dictionary<Guid, string> NoEmails = [];
-
     private IDishFakes _dishFakes;
     private IMealOfTheDayTypeFakes _mealOfTheDayTypeFakes;
     private IDishRepository _dishRepoMock;
@@ -103,7 +101,7 @@ public class MenuTests : TestsBase
         var menu = Menu.Create(Guid.NewGuid(), startDate, startDate, 1, mealTypes, Resources).Value;
 
         var created = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources);
-        var updated = menu.Update(startDate, endDate, numberOfPeople, mealTypes, NoEmails, Resources);
+        var updated = menu.Update(startDate, endDate, numberOfPeople, mealTypes, Resources);
 
         Assert.All([created, updated], result => Assert.Equal(expectedError, result.IsFailure ? result.Error : null));
         Assert.Equal(expectedError == null ? numberOfPeople : 1, menu.NumberOfPeople);
@@ -148,7 +146,7 @@ public class MenuTests : TestsBase
         };
 
         var menu = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources);
-        var result = menu.Value.Update(startDate, endDate.AddDays(-2), numberOfPeople, mealTypes, NoEmails, Resources);
+        var result = menu.Value.Update(startDate, endDate.AddDays(-2), numberOfPeople, mealTypes, Resources);
 
         Assert.True(result.IsFailure);
         Assert.Equal($"Start Date {startDate.ToShortDateString()} " +
@@ -167,7 +165,7 @@ public class MenuTests : TestsBase
         };
 
         var menu = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources);
-        var result = menu.Value.Update(startDate, endDate, numberOfPeople, new MealOfTheDayType[] { }, NoEmails, Resources);
+        var result = menu.Value.Update(startDate, endDate, numberOfPeople, new MealOfTheDayType[] { }, Resources);
 
         Assert.True(result.IsFailure);
         Assert.Equal($"It is impossible to have a menu without at " +
@@ -195,7 +193,6 @@ public class MenuTests : TestsBase
                 _mealOfTheDayTypeFakes.Breakfast,
                 _mealOfTheDayTypeFakes.Breakfast
             },
-            NoEmails,
             Resources);
 
 
@@ -215,7 +212,7 @@ public class MenuTests : TestsBase
         };
 
         var menu = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources);
-        var result = menu.Value.Update(startDate, endDate, 0, mealTypes, NoEmails, Resources);
+        var result = menu.Value.Update(startDate, endDate, 0, mealTypes, Resources);
 
 
         Assert.True(result.IsFailure);
@@ -249,7 +246,6 @@ public class MenuTests : TestsBase
             expectedEndDate,
             expectedNumberOfPeople,
             expectedMealTypes,
-            NoEmails,
             Resources);
 
         Assert.True(result.IsSuccess);
@@ -285,7 +281,6 @@ public class MenuTests : TestsBase
             endDate,
             numberOfPeople,
             mealTypes,
-            NoEmails,
             Resources);
 
         Assert.True(result.IsSuccess);

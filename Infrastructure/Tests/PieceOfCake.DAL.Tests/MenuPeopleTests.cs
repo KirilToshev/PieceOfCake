@@ -9,6 +9,7 @@ public class MenuPeopleTests(SqlServerFixture sqlServer) : DatabaseTests(sqlServ
 {
     private const string Owner = "owner@example.com";
     private const string Anna = "anna@example.com";
+    private const string Boris = "boris@example.com";
 
     private static readonly CancellationToken None = CancellationToken.None;
 
@@ -28,17 +29,17 @@ public class MenuPeopleTests(SqlServerFixture sqlServer) : DatabaseTests(sqlServ
         }, None)).Value.Id;
     }
 
-    private async Task Link (Guid menuId, ushort place, string email)
+    private async Task Link (Guid menuId, params string[] emails)
     {
         using var service = Service(CurrentUser);
-        var result = await service.LinkPersonAsync(menuId, place, new(email), None);
+        var result = await service.LinkPeopleAsync(menuId, new(emails), None);
         Assert.True(result.IsSuccess, result.IsFailure ? result.Error : null);
     }
 
-    private async Task Unlink (Guid menuId, ushort place)
+    private async Task Unlink (Guid menuId, params string[] emails)
     {
         using var service = Service(CurrentUser);
-        Assert.True((await service.UnlinkPersonAsync(menuId, place, None)).IsSuccess);
+        Assert.True((await service.UnlinkPeopleAsync(menuId, new(emails), None)).IsSuccess);
     }
 
     private async Task<IEnumerable<(ushort, string)>> GetPeople (Guid menuId)
@@ -51,21 +52,34 @@ public class MenuPeopleTests(SqlServerFixture sqlServer) : DatabaseTests(sqlServ
     public async Task People_Should_Be_Linked_Moved_And_Removed ()
     {
         await AddUser(Anna);
+        await AddUser(Boris);
         var menu = await AddMenu();
         Assert.Equal([(1, Owner)], await GetPeople(menu));
 
         // Capitals in an email address don't matter.
-        await Link(menu, 3, "Anna@Example.com");
-        Assert.Equal([(1, Owner), (3, Anna)], await GetPeople(menu));
+        await Link(menu, "Anna@Example.com", "anna@example.com", Boris);
+        Assert.Equal([(1, Owner), (2, Anna), (3, Boris)], await GetPeople(menu));
 
-        await Link(menu, 2, Anna);
-        Assert.Equal([(1, Owner), (2, Anna)], await GetPeople(menu));
+        await Unlink(menu, Owner, "ANNA@example.com");
+        Assert.Equal([(3, Boris)], await GetPeople(menu));
 
-        // The place that someone leaves can be taken right away.
-        await Unlink(menu, 1);
-        await Link(menu, 1, Anna);
-        await Link(menu, 2, Owner);
-        Assert.Equal([(1, Anna), (2, Owner)], await GetPeople(menu));
+        // Place 3 disappears, so Boris moves to a free one.
+        using (var service = Service(CurrentUser))
+        {
+            var current = (await service.GetByIdAsync(menu, None)).Value;
+            Assert.True((await service.UpdateAsync(new MenuUpdateDto
+            {
+                Id = menu,
+                StartDate = new DateTime(2026, 1, 1),
+                EndDate = new DateTime(2026, 1, 1),
+                NumberOfPeople = 2,
+                MealOfTheDayTypes = current.MealOfTheDayTypes.Select(x => x.Id)
+            }, None)).IsSuccess);
+        }
+        Assert.Equal([(1, Boris)], await GetPeople(menu));
+
+        await Link(menu, Owner);
+        Assert.Equal([(1, Boris), (2, Owner)], await GetPeople(menu));
     }
 
     [Fact]
@@ -74,7 +88,7 @@ public class MenuPeopleTests(SqlServerFixture sqlServer) : DatabaseTests(sqlServ
         var anna = await AddUser(Anna);
         var linked = await AddMenu();
         await AddMenu();
-        await Link(linked, 2, Anna);
+        await Link(linked, Anna);
 
         using (var service = Service(anna))
         {
@@ -93,13 +107,13 @@ public class MenuPeopleTests(SqlServerFixture sqlServer) : DatabaseTests(sqlServ
     {
         var anna = await AddUser(Anna);
         var menu = await AddMenu();
-        await Link(menu, 2, Anna);
+        await Link(menu, Anna);
 
         await using var context = NewContext();
         Task DeleteAccount (TestUser user) => context.Users.Where(x => x.Id == user.Id).ExecuteDeleteAsync();
 
         await Assert.ThrowsAsync<SqlException>(() => DeleteAccount(anna));
-        await Unlink(menu, 2);
+        await Unlink(menu, Anna);
         await DeleteAccount(anna);
 
         // The places in someone's own menus go together with those menus.

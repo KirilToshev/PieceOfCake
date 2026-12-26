@@ -7,6 +7,6 @@ namespace PieceOfCake.Application.MenuFeature.Services;
 public interface IMenuService : ICreateAndUpdateService<MenuGetDto, MenuCreateDto, MenuUpdateDto>
 {    
     Task<Result<MenuGetDto>> GenerateDishesListAsync (Guid id, CancellationToken cancellationToken);
-    Task<Result<MenuGetDto>> LinkPersonAsync (Guid id, ushort place, MenuPersonUpdateDto dto, CancellationToken cancellationToken);
-    Task<Result> UnlinkPersonAsync (Guid id, ushort place, CancellationToken cancellationToken);
+    Task<Result<MenuGetDto>> LinkPeopleAsync (Guid id, MenuPeopleDto dto, CancellationToken cancellationToken);
+    Task<Result> UnlinkPeopleAsync (Guid id, MenuPeopleDto dto, CancellationToken cancellationToken);
 }

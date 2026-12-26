@@ -103,54 +103,60 @@ public class Menu : GuidEntity, IOwned
         return Result.Success(new Menu(ownerId, duration.Value, numberOfPeople, mealOfTheDayTypes));
     }
 
-    /// <param name="emails">The email addresses of <see cref="People"/>, to say who would lose their place.</param>
     public Result<Menu> Update (
         DateTime startDate,
         DateTime endDate,
         ushort numberOfPeople,
         IEnumerable<MealOfTheDayType> mealOfTheDayTypes,
-        IReadOnlyDictionary<Guid, string> emails,
         IResources resources)
     {
         var menuResult = Create(OwnerId, startDate, endDate, numberOfPeople, mealOfTheDayTypes, resources);
         if (menuResult.IsFailure)
             return menuResult;
 
-        var withoutPlace = _people.Where(x => x.Place > numberOfPeople).OrderBy(x => x.Place)
-            .Select(x => $"{emails[x.UserId]} ({x.Place})").ToList();
-        if (withoutPlace.Count > 0)
+        if (_people.Count > numberOfPeople)
             return Result.Failure<Menu>(resources.GenereteSentence(
-                x => x.UserErrors.MenuPeopleWouldLosePlace, x => string.Join(", ", withoutPlace)));
+                x => x.UserErrors.MenuHasMoreLinkedPeople,
+                x => _people.Count.ToString(), x => (_people.Count - numberOfPeople).ToString()));
 
         MealOfTheDayTypes = menuResult.Value.MealOfTheDayTypes;
         Duration = menuResult.Value.Duration;
         NumberOfPeople = numberOfPeople;
         ClearCalendar();
 
+        // Without a calendar the places have no dishes yet, so it's safe to move people whose place is gone.
+        var withoutPlace = _people.Where(x => x.Place > numberOfPeople).ToList();
+        _people.RemoveAll(withoutPlace.Contains);
+        GivePlaces(withoutPlace.Select(x => x.UserId));
+
         return Result.Success(this);
     }
 
     /// <summary>
-    /// Gives a free place to a user. Someone who already has another place in this menu moves.
+    /// Gives each user the first free place. Those who are already linked keep theirs.
     /// </summary>
-    public Result<Menu> LinkPerson (ushort place, Guid userId, IResources resources)
+    public Result<Menu> LinkPeople (IEnumerable<Guid> userIds, IResources resources)
     {
-        if (place < 1 || place > NumberOfPeople)
+        var newUserIds = userIds.Except(_people.Select(x => x.UserId)).ToList();
+        var freePlaces = NumberOfPeople - _people.Count;
+        if (newUserIds.Count > freePlaces)
             return Result.Failure<Menu>(resources.GenereteSentence(
-                x => x.UserErrors.MenuPlaceNotFound, x => place.ToString(), x => NumberOfPeople.ToString()));
+                x => x.UserErrors.MenuHasNotEnoughPlaces, x => NumberOfPeople.ToString(), x => freePlaces.ToString()));
 
-        var current = _people.Find(x => x.Place == place);
-        if (current is not null)
-            return current.UserId == userId
-                ? this
-                : Result.Failure<Menu>(resources.GenereteSentence(x => x.UserErrors.MenuPlaceIsTaken, x => place.ToString()));
-
-        _people.RemoveAll(x => x.UserId == userId);
-        _people.Add(new MenuPerson(place, userId));
+        GivePlaces(newUserIds);
         return this;
     }
 
-    public void UnlinkPerson (ushort place) => _people.RemoveAll(x => x.Place == place);
+    /// <summary>
+    /// Empties the places of these users. The others keep theirs, because the calendar has a dish for each place.
+    /// </summary>
+    public void UnlinkPeople (IEnumerable<Guid> userIds) => _people.RemoveAll(x => userIds.Contains(x.UserId));
+
+    private void GivePlaces (IEnumerable<Guid> userIds)
+    {
+        var freePlaces = Enumerable.Range(1, NumberOfPeople).Select(x => (ushort)x).Except(_people.Select(x => x.Place));
+        _people.AddRange(freePlaces.Zip(userIds, (place, userId) => new MenuPerson(place, userId)).ToList());
+    }
 
     public async Task<Result> GenerateCalendar(IDishRepository dishRepository, IResources resources, CancellationToken cancellationToken)
     {

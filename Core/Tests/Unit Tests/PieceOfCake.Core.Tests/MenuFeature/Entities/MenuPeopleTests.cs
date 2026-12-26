@@ -9,17 +9,18 @@ public class MenuPeopleTests : TestsBase
     private static readonly Guid Owner = Guid.NewGuid();
     private static readonly Guid Anna = Guid.NewGuid();
     private static readonly Guid Boris = Guid.NewGuid();
+    private static readonly Guid Carla = Guid.NewGuid();
 
-    private static readonly Dictionary<Guid, string> Emails = new()
+    private Menu NewMenu (Guid? ownerId, params Guid[] people)
     {
-        [Owner] = "owner@example.com", [Anna] = "anna@example.com", [Boris] = "boris@example.com"
-    };
-
-    private Menu NewMenu (Guid? ownerId) =>
-        Menu.Create(ownerId, DateTime.Now, DateTime.Now, 3, [GetRequiredService<IMealOfTheDayTypeFakes>().Lunch], Resources).Value;
+        var mealType = GetRequiredService<IMealOfTheDayTypeFakes>().Lunch;
+        var menu = Menu.Create(ownerId, DateTime.Now, DateTime.Now, 3, [mealType], Resources).Value;
+        Assert.True(menu.LinkPeople(people, Resources).IsSuccess);
+        return menu;
+    }
 
     private CSharpFunctionalExtensions.Result<Menu> ChangeNumberOfPeople (Menu menu, ushort numberOfPeople) =>
-        menu.Update(DateTime.Now, DateTime.Now, numberOfPeople, menu.MealOfTheDayTypes, Emails, Resources);
+        menu.Update(DateTime.Now, DateTime.Now, numberOfPeople, menu.MealOfTheDayTypes, Resources);
 
     [Fact]
     public void Owner_Should_Get_The_First_Place ()
@@ -28,70 +29,55 @@ public class MenuPeopleTests : TestsBase
         Assert.Empty(NewMenu(null).People);
     }
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(4)]
-    public void Place_Should_Exist (ushort place)
+    [Fact]
+    public void People_Should_Get_The_Free_Places () =>
+        Assert.Equal([new MenuPerson(1, Owner), new MenuPerson(2, Anna), new MenuPerson(3, Boris)], NewMenu(Owner, Anna, Boris).People);
+
+    [Fact]
+    public void People_Should_Be_Linked_Once ()
     {
-        var menu = NewMenu(Owner);
+        var menu = NewMenu(Owner, Anna);
 
-        var result = menu.LinkPerson(place, Anna, Resources);
+        Assert.True(menu.LinkPeople([Anna, Owner, Boris, Boris], Resources).IsSuccess);
 
-        Assert.Equal($"This menu has no place {place}. Its places are 1 to 3.", result.Error);
-        Assert.Equal([new MenuPerson(1, Owner)], menu.People);
+        Assert.Equal([new MenuPerson(1, Owner), new MenuPerson(2, Anna), new MenuPerson(3, Boris)], menu.People);
     }
 
     [Fact]
-    public void Place_Should_Have_One_Person ()
+    public void Nobody_Should_Be_Linked_When_They_Do_Not_All_Fit ()
     {
-        var menu = NewMenu(Owner);
+        var menu = NewMenu(Owner, Anna);
 
-        var result = menu.LinkPerson(1, Anna, Resources);
+        var result = menu.LinkPeople([Boris, Carla], Resources);
 
-        Assert.Equal("Place 1 is already taken. Remove or move that person first.", result.Error);
-        Assert.Equal([new MenuPerson(1, Owner)], menu.People);
-    }
-
-    [Fact]
-    public void Person_Should_Have_One_Place ()
-    {
-        var menu = NewMenu(Owner);
-
-        Assert.True(menu.LinkPerson(3, Anna, Resources).IsSuccess);
-        Assert.True(menu.LinkPerson(3, Anna, Resources).IsSuccess);
-        Assert.Equal([new MenuPerson(1, Owner), new MenuPerson(3, Anna)], menu.People);
-
-        Assert.True(menu.LinkPerson(2, Anna, Resources).IsSuccess);
+        Assert.Equal("There are not enough places in this menu. Places: 3, free: 1.", result.Error);
         Assert.Equal([new MenuPerson(1, Owner), new MenuPerson(2, Anna)], menu.People);
     }
 
     [Fact]
-    public void Owner_Should_Be_Able_To_Leave_The_Menu ()
+    public void Others_Should_Keep_Their_Place_When_Someone_Leaves ()
     {
-        var menu = NewMenu(Owner);
+        var menu = NewMenu(Owner, Anna, Boris);
 
-        menu.UnlinkPerson(1);
-        menu.UnlinkPerson(1);
-
-        Assert.Empty(menu.People);
+        menu.UnlinkPeople([Owner, Anna, Carla]);
+        Assert.Equal([new MenuPerson(3, Boris)], menu.People);
         Assert.Equal(Owner, menu.OwnerId);
+
+        menu.LinkPeople([Carla], Resources);
+        Assert.Equal([new MenuPerson(3, Boris), new MenuPerson(1, Carla)], menu.People);
     }
 
     [Fact]
-    public void Number_Of_People_Should_Not_Drop_Below_A_Taken_Place ()
+    public void Number_Of_People_Should_Not_Be_Lower_Than_The_Linked_People ()
     {
-        var menu = NewMenu(Owner);
-        menu.LinkPerson(3, Anna, Resources);
-        menu.LinkPerson(2, Boris, Resources);
+        var menu = NewMenu(Owner, Anna, Boris);
 
-        Assert.Equal(
-            "These people would lose their place in the menu: boris@example.com (2), anna@example.com (3). Remove or move them first.",
-            ChangeNumberOfPeople(menu, 1).Error);
+        Assert.Equal("3 people are linked to this menu. Remove 2 of them first.", ChangeNumberOfPeople(menu, 1).Error);
         Assert.Equal(3, menu.NumberOfPeople);
 
-        menu.UnlinkPerson(2);
-        menu.LinkPerson(2, Anna, Resources);
+        // Place 3 disappears, so Boris gets the free one.
+        menu.UnlinkPeople([Owner]);
         Assert.True(ChangeNumberOfPeople(menu, 2).IsSuccess);
-        Assert.Equal([new MenuPerson(1, Owner), new MenuPerson(2, Anna)], menu.People);
+        Assert.Equal([new MenuPerson(2, Anna), new MenuPerson(1, Boris)], menu.People);
     }
 }

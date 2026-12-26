@@ -18,14 +18,15 @@ What people can do in PieceOfCake, seen from the business side. Agreed on 2026-1
 - A menu has an **owner**: the user who created it.
 - A menu can also be linked to the **people who eat from it**, one user for each of its number of people. A menu for 3 people can have up to 3 users.
 - These links are optional. Places can stay empty.
-- The owner gets place 1 when they create the menu. They can move to another place or remove themselves, for example when they plan for others. They stay the owner either way.
+- The owner gets place 1 when they create the menu. They can remove themselves, for example when they plan for others. They stay the owner either way.
 - Each linked user has a **fixed place** in the menu: person 1, person 2 and so on. The calendar plans a dish for each person, and two people can get different dishes at the same meal, for example when leftovers run out.
-- The number of people can't be lowered while a place that would disappear has a user. The message says who has to be removed or moved first.
-- The owner links someone by their **exact email address**, so nobody can browse the users. They need an account first. An invite link that can be shared comes later.
+- The app chooses the places: everyone gets the first free one. They keep it when someone else leaves. Only when the number of people is lowered can someone move to another place, and then the calendar is emptied anyway.
+- The number of people can't be lower than the number of linked users. The message says how many have to be removed first.
+- The owner links people by their **exact email addresses**, one or more at a time, so nobody can browse the users. They need an account first. When one of them can't be linked, nobody is. An invite link that can be shared comes later.
 - Menus are private. Only the owner, the linked users and an administrator can see one.
 - Linked users can't change the menu, but they can always remove themselves from it.
 - Everyone who can see a menu also sees who is linked to it, with their email addresses.
-- A place has to be empty before someone else can get it. A user has at most one place in a menu, so linking them again moves them.
+- A user has at most one place in a menu, so linking them again changes nothing.
 - A user can ask **what they eat on a given date**, in all menus they are linked to. They only get their own dishes, not those of the other people.
 
 ### Friends

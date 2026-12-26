@@ -171,20 +171,17 @@
   <data name="MenuExceedsMaxPeople" xml:space="preserve">
     <value>A menu can't be for more than {0} people.</value>
   </data>
+  <data name="MenuHasMoreLinkedPeople" xml:space="preserve">
+    <value>{0} people are linked to this menu. Remove {1} of them first.</value>
+  </data>
+  <data name="MenuHasNotEnoughPlaces" xml:space="preserve">
+    <value>There are not enough places in this menu. Places: {0}, free: {1}.</value>
+  </data>
   <data name="MenuMustHaveAtleastOnePerson" xml:space="preserve">
     <value>Menu should have one or more people.</value>
   </data>
   <data name="MenuMustHaveAtLeastOneServing" xml:space="preserve">
     <value>It is impossible to have a menu without at least one meal type.</value>
-  </data>
-  <data name="MenuPeopleWouldLosePlace" xml:space="preserve">
-    <value>These people would lose their place in the menu: {0}. Remove or move them first.</value>
-  </data>
-  <data name="MenuPlaceIsTaken" xml:space="preserve">
-    <value>Place {0} is already taken. Remove or move that person first.</value>
-  </data>
-  <data name="MenuPlaceNotFound" xml:space="preserve">
-    <value>This menu has no place {0}. Its places are 1 to {1}.</value>
   </data>
   <data name="NameAlreadyExists" xml:space="preserve">
     <value>An entity with name {0} already exist.</value>

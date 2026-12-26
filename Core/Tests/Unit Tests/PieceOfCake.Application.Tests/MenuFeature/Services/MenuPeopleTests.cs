@@ -25,11 +25,11 @@ public class MenuPeopleTests : TestsBase
     {
         _menu = Menu.Create(
             Owner.Id, DateTime.Now, DateTime.Now, 3, [GetRequiredService<IMealOfTheDayTypeFakes>().Lunch], Resources).Value;
-        _menu.LinkPerson(2, Anna.Id, Resources);
+        _menu.LinkPeople([Anna.Id], Resources);
 
         _unitOfWork.MenuRepository.GetByIdAsync(_menu.Id, None).Returns(_menu);
-        _unitOfWork.UserRepository.FindIdByEmailAsync(default!, default).ReturnsForAnyArgs((Guid?)null);
-        _unitOfWork.UserRepository.FindIdByEmailAsync("boris@example.com", None).Returns(Boris.Id);
+        _unitOfWork.UserRepository.FindIdsAsync(default!, default)
+            .ReturnsForAnyArgs(new Dictionary<string, Guid> { ["boris@example.com"] = Boris.Id });
         _unitOfWork.UserRepository.GetEmailsAsync(default!, default).ReturnsForAnyArgs(new Dictionary<Guid, string>
         {
             [Owner.Id] = "owner@example.com", [Anna.Id] = "anna@example.com", [Boris.Id] = "boris@example.com"
@@ -69,9 +69,9 @@ public class MenuPeopleTests : TestsBase
             await service.UpdateAsync(update, None),
             await service.GenerateDishesListAsync(_menu.Id, None),
             await service.DeleteAsync(_menu.Id, None),
-            await service.LinkPersonAsync(_menu.Id, 3, new("boris@example.com"), None),
-            await service.UnlinkPersonAsync(_menu.Id, 1, None),
-            await service.UnlinkPersonAsync(_menu.Id, 3, None)
+            await service.LinkPeopleAsync(_menu.Id, new(["boris@example.com"]), None),
+            await service.UnlinkPeopleAsync(_menu.Id, new(["owner@example.com"]), None),
+            await service.UnlinkPeopleAsync(_menu.Id, new(["owner@example.com", "anna@example.com"]), None)
         ];
 
         Assert.All(results, result => Assert.Equal(OwnerOnly, result.Error));
@@ -81,7 +81,7 @@ public class MenuPeopleTests : TestsBase
     [Fact]
     public async Task Linked_People_Should_Be_Able_To_Leave ()
     {
-        Assert.True((await Service(Anna).UnlinkPersonAsync(_menu.Id, 2, None)).IsSuccess);
+        Assert.True((await Service(Anna).UnlinkPeopleAsync(_menu.Id, new(["Anna@example.com"]), None)).IsSuccess);
 
         Assert.Equal([new MenuPerson(1, Owner.Id)], _menu.People);
         await _unitOfWork.Received(1).SaveAsync(None);
@@ -91,10 +91,16 @@ public class MenuPeopleTests : TestsBase
     [Fact]
     public async Task Owner_Should_Link_People_By_Email ()
     {
-        var unknown = await Service(Owner).LinkPersonAsync(_menu.Id, 3, new("unknown@example.com"), None);
-        Assert.Equal("There is no account with the email address unknown@example.com.", unknown.Error);
+        var service = Service(Owner);
 
-        var linked = await Service(Owner).LinkPersonAsync(_menu.Id, 3, new("boris@example.com"), None);
+        var unknown = await service.LinkPeopleAsync(_menu.Id, new(["boris@example.com", "x@example.com", "y@example.com"]), None);
+        Assert.Equal("There is no account with the email address x@example.com, y@example.com.", unknown.Error);
+
+        var tooMany = await service.LinkPeopleAsync(_menu.Id, new(Enumerable.Repeat("boris@example.com", 21).ToArray()), None);
+        Assert.Equal("A menu can't be for more than 20 people.", tooMany.Error);
+        Assert.Equal(2, _menu.People.Count);
+
+        var linked = await service.LinkPeopleAsync(_menu.Id, new(["boris@example.com"]), None);
         Assert.Contains(new MenuPersonGetDto(3, "boris@example.com"), linked.Value.People);
         await _unitOfWork.Received(1).SaveAsync(None);
     }
@@ -104,8 +110,8 @@ public class MenuPeopleTests : TestsBase
     {
         Result[] results =
         [
-            await Service(Boris).LinkPersonAsync(_menu.Id, 3, new("boris@example.com"), None),
-            await Service(Boris).UnlinkPersonAsync(_menu.Id, 2, None)
+            await Service(Boris).LinkPeopleAsync(_menu.Id, new(["boris@example.com"]), None),
+            await Service(Boris).UnlinkPeopleAsync(_menu.Id, new(["anna@example.com"]), None)
         ];
 
         Assert.All(results, result => Assert.Equal($"Element with Id={_menu.Id} does not exists.", result.Error));

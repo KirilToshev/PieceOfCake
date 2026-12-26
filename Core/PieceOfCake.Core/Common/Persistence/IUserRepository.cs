@@ -5,7 +5,10 @@ namespace PieceOfCake.Core.Common.Persistence;
 /// </summary>
 public interface IUserRepository
 {
-    Task<Guid?> FindIdByEmailAsync (string email, CancellationToken cancellationToken);
+    /// <summary>
+    /// The ids by email address. Addresses without an account are not in the answer.
+    /// </summary>
+    Task<IReadOnlyDictionary<string, Guid>> FindIdsAsync (IEnumerable<string> emails, CancellationToken cancellationToken);
 
     Task<IReadOnlyDictionary<Guid, string>> GetEmailsAsync (IEnumerable<Guid> userIds, CancellationToken cancellationToken);
 }
