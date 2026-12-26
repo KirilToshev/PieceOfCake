@@ -45,6 +45,7 @@ public abstract class CrudController<TGetDto, TCreateDto, TUpdateDto>(
 
     [HttpPut("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public virtual async Task<ActionResult<TGetDto>> Update (Guid id, TUpdateDto updateDto, CancellationToken cancellationToken)
@@ -60,6 +61,7 @@ public abstract class CrudController<TGetDto, TCreateDto, TUpdateDto>(
 
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public virtual async Task<ActionResult> Delete (Guid id, CancellationToken cancellationToken)
@@ -72,11 +74,15 @@ public abstract class CrudController<TGetDto, TCreateDto, TUpdateDto>(
     }
 
     /// <summary>
-    /// Results only carry a message, so this checks whether the item is missing or a business rule failed.
+    /// Results only carry a message, so this checks whether the item is missing, belongs to someone else,
+    /// or a business rule failed.
     /// </summary>
     protected async Task<ActionResult> FailureAsync (Guid id, string error, int ruleStatusCode, CancellationToken cancellationToken)
     {
         var item = await service.GetByIdAsync(id, cancellationToken);
-        return Problem(error, statusCode: item.IsFailure ? StatusCodes.Status404NotFound : ruleStatusCode);
+        var statusCode = item.IsFailure ? StatusCodes.Status404NotFound
+            : item.Value is IOwnedDto { CanChange: false } ? StatusCodes.Status403Forbidden
+            : ruleStatusCode;
+        return Problem(error, statusCode: statusCode);
     }
 }

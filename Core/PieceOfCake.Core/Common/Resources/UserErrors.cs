@@ -39,6 +39,8 @@ public class UserErrors : IUserErrors
 
     public string ItemIsInUse => GetString(nameof(ItemIsInUse));
 
+    public string OnlyOwnerCanChange => GetString(nameof(OnlyOwnerCanChange));
+
     public string PeriodStartDateLaterThanEndDate => GetString(nameof(PeriodStartDateLaterThanEndDate));
 
     public string MenuMustHaveAtLeastOneServing => GetString(nameof(MenuMustHaveAtLeastOneServing));

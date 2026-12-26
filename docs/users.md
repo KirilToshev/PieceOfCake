@@ -6,7 +6,7 @@ What people can do in PieceOfCake, seen from the business side. Agreed on 2026-1
 
 ### Dishes
 
-- A dish has an **owner**: the user who added it.
+- A dish has an **owner**: the user who added it. The starting dishes have no owner, so only an administrator can change them.
 - An approved dish also stores **who approved it and when**.
 - A rejected dish stores **who rejected it, when and why**. The reason is required, and the owner can see it.
 - Approval is for sharing a dish with others. The planner uses approved dishes, plus the menu owner's own dishes in any state.
@@ -64,5 +64,6 @@ People can delete their own account, which the app stores require too. Private t
 - Dishes and menus only store the id of a user. Core knows nothing about passwords or how people sign in, so the login can be replaced later.
 - A link between a menu and a user stores the number of the place. Places without a user are not stored.
 - Which user eats which dish follows from the menu: its calendar and the user's place. Dishes don't store it, because a dish is a shared recipe that many menus use, and the calendar can be generated again.
+- Whether someone may change a dish or a menu depends on its owner, so the services in Application check that. For someone else, a menu looks like it doesn't exist.
 - Each action has its own policy, which says which roles may do it. Controllers only name the policy, so a new role doesn't change them.
 - The roles are part of the cookie and the token. A change counts after signing in again, or within an hour otherwise.

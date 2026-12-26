@@ -25,7 +25,7 @@ public class UserTests(SqlServerFixture sqlServer) : DatabaseTests(sqlServer)
         }
 
         await using var newContext = NewContext();
-        var stored = await newContext.Users.SingleAsync();
+        var stored = await newContext.Users.SingleAsync(x => x.Id == user.Id);
         var link = await newContext.UserRoles.SingleAsync();
 
         Assert.NotEqual(Guid.Empty, stored.Id);

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PieceOfCake.Core.DishFeature.Entities;
 using PieceOfCake.Core.MenuFeature.Calendar;
 using PieceOfCake.Core.MenuFeature.Entities;
+using PieceOfCake.DAL.Identity;
 using System.Text.Json;
 
 namespace PieceOfCake.DAL.Configurations;
@@ -30,6 +31,9 @@ internal class MenuConfiguration : IEntityTypeConfiguration<Menu>
                     (left, right) => Serialize(left!) == Serialize(right!),
                     calendar => Serialize(calendar).GetHashCode(),
                     calendar => Deserialize(Serialize(calendar))));
+
+        // Menus are private, so they go together with the account of their owner.
+        builder.HasOne<User>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Cascade);
 
         builder.HasMany(x => x.MealOfTheDayTypes)
             .WithMany()

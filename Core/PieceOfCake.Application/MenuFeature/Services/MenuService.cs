@@ -7,23 +7,37 @@ using PieceOfCake.Core.Common.Resources;
 using PieceOfCake.Core.Common.Specifications;
 using PieceOfCake.Core.DishFeature.Entities;
 using PieceOfCake.Core.MenuFeature.Entities;
+using PieceOfCake.Core.MenuFeature.Specifications;
 
 namespace PieceOfCake.Application.MenuFeature.Services;
 
 public class MenuService : BaseService<IMenuRepository, Menu>, IMenuService
 {
+    private readonly ICurrentUser _currentUser;
+
     protected override IMenuRepository Repository => UnitOfWork.MenuRepository;
 
     public MenuService (
         IResources resources,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        ICurrentUser currentUser)
         : base(resources, unitOfWork)
     {
+        _currentUser = currentUser;
     }
+
+    /// <summary>
+    /// Menus are private. Others get the same answer as for a menu that doesn't exist.
+    /// </summary>
+    protected override async Task<Result<Menu>> GetEntityAsync (Guid id, CancellationToken cancellationToken) =>
+        await base.GetEntityAsync(id, cancellationToken)
+            .Bind(menu => _currentUser.CanChange(menu) ? menu : NotFound(id));
 
     public async Task<IReadOnlyCollection<MenuGetDto>> GetAllAsync(CancellationToken cancellationToken)
     {
-        var menus = await Repository.GetAsync(cancellationToken);
+        var menus = _currentUser.IsAdmin
+            ? await Repository.GetAsync(cancellationToken)
+            : await Repository.GetAsync(new MenuOwnedBySpecification(_currentUser.Id), cancellationToken);
         var data = await GetMenuAdditionalData(cancellationToken, menus.ToArray());
         return menus.Select(x => x.MapToGetDto(data.mealTypes, data.dishes))
             .ToArray()
@@ -46,6 +60,7 @@ public class MenuService : BaseService<IMenuRepository, Menu>, IMenuService
             return mealTypesResult.ConvertFailure<MenuGetDto>();
         var mealTypes = mealTypesResult.Value;
         return await Menu.Create(
+            ownerId: _currentUser.Id,
             startDate: createDto.StartDate,
             endDate: createDto.EndDate,
             numberOfPeople: createDto.NumberOfPeople, 

@@ -192,6 +192,9 @@
   <data name="NotEnoughDishesOfMenuType" xml:space="preserve">
     <value>There are not enough dishes of menu type {0} to complete your menu.</value>
   </data>
+  <data name="OnlyOwnerCanChange" xml:space="preserve">
+    <value>{0} can only be changed or deleted by its owner or an administrator.</value>
+  </data>
   <data name="OwnAdminRole" xml:space="preserve">
     <value>You can't take away your own admin role. Another administrator has to do that.</value>
   </data>

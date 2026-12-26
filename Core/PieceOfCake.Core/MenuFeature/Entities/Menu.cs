@@ -12,7 +12,7 @@ using PieceOfCake.Core.MenuFeature.ValueObjects;
 
 namespace PieceOfCake.Core.MenuFeature.Entities;
 
-public class Menu : GuidEntity
+public class Menu : GuidEntity, IOwned
 {
     public const int MaxDays = 31;
     public const ushort MaxPeople = 20;
@@ -25,17 +25,24 @@ public class Menu : GuidEntity
     }
 
     private Menu (
+        Guid? ownerId,
         TimePeriod duration,
         ushort numberOfPeople,
         IEnumerable<MealOfTheDayType> mealOfTheDayTypes,
         MenuType type = MenuType.None)
     {
+        OwnerId = ownerId;
         Duration = duration;
         NumberOfPeople = numberOfPeople;
         MealOfTheDayTypes = mealOfTheDayTypes.ToList();
         Type = type;
         Calendar = new List<CalendarItem> ();
     }
+
+    /// <summary>
+    /// The user who created the menu. Menus from before there were accounts have no owner.
+    /// </summary>
+    public Guid? OwnerId { get; private set; }
 
     public ushort NumberOfPeople { get; private set; }
     public TimePeriod Duration { get; private set; }
@@ -58,6 +65,7 @@ public class Menu : GuidEntity
     public virtual IReadOnlyCollection<Dish> Dishes => _dishes.ToList().AsReadOnly();
 
     public static Result<Menu> Create (
+        Guid? ownerId,
         DateTime startDate,
         DateTime endDate,
         ushort numberOfPeople,
@@ -83,7 +91,7 @@ public class Menu : GuidEntity
         if (numberOfPeople > MaxPeople)
             return Result.Failure<Menu>(resources.GenereteSentence(x => x.UserErrors.MenuExceedsMaxPeople, x => MaxPeople.ToString()));
 
-        return Result.Success(new Menu(duration.Value, numberOfPeople, mealOfTheDayTypes));
+        return Result.Success(new Menu(ownerId, duration.Value, numberOfPeople, mealOfTheDayTypes));
     }
 
     public Result<Menu> Update (
@@ -93,7 +101,7 @@ public class Menu : GuidEntity
         IEnumerable<MealOfTheDayType> mealOfTheDayTypes,
         IResources resources)
     {
-        var menuResult = Create(startDate, endDate, numberOfPeople, mealOfTheDayTypes, resources);
+        var menuResult = Create(OwnerId, startDate, endDate, numberOfPeople, mealOfTheDayTypes, resources);
         if (menuResult.IsFailure)
             return menuResult;
 

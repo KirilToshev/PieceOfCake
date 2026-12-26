@@ -37,7 +37,7 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
 
     private async Task<Guid> AddDish (string name, Guid productId, Guid measureUnitId, params Guid[] mealTypeIds)
     {
-        using var service = new DishService(Resources, NewUnitOfWork());
+        using var service = new DishService(Resources, NewUnitOfWork(), CurrentUser);
         return (await service.CreateAsync(new DishCreateDto
         {
             Name = name,
@@ -50,7 +50,7 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
 
     private async Task<Guid> AddMenu (params Guid[] mealTypeIds)
     {
-        using var service = new MenuService(Resources, NewUnitOfWork());
+        using var service = new MenuService(Resources, NewUnitOfWork(), CurrentUser);
         return (await service.CreateAsync(new MenuCreateDto
         {
             StartDate = new DateTime(2026, 1, 1),
@@ -129,7 +129,7 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
         var dinner = await AddMealType("Supper");
         var id = await AddDish("Soup", product, unit, lunch, dinner);
 
-        using var service = new DishService(Resources, NewUnitOfWork());
+        using var service = new DishService(Resources, NewUnitOfWork(), CurrentUser);
         var dish = (await service.GetByIdAsync(id, None)).Value;
 
         Assert.Equal("Soup", dish.Name);
@@ -152,7 +152,7 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
         var dinner = await AddMealType("Supper");
         var id = await AddDish("Soup", carrot, unit, lunch);
 
-        using (var service = new DishService(Resources, NewUnitOfWork()))
+        using (var service = new DishService(Resources, NewUnitOfWork(), CurrentUser))
         {
             var result = await service.UpdateAsync(new DishUpdateDto
             {
@@ -170,7 +170,7 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
             Assert.True(result.IsSuccess);
         }
 
-        using var readService = new DishService(Resources, NewUnitOfWork());
+        using var readService = new DishService(Resources, NewUnitOfWork(), CurrentUser);
         var dish = (await readService.GetByIdAsync(id, None)).Value;
         Assert.Equal("Stew", dish.Name);
         Assert.Equal(["Brunch", "Supper"], dish.MealOfTheDayTypes.Select(x => x.Name).Order());
@@ -231,12 +231,12 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
 
         for (var i = 0; i < 2; i++)
         {
-            using var service = new MenuService(Resources, NewUnitOfWork());
+            using var service = new MenuService(Resources, NewUnitOfWork(), CurrentUser);
             var generated = await service.GenerateDishesListAsync(id, None);
             Assert.True(generated.IsSuccess);
         }
 
-        using var readService = new MenuService(Resources, NewUnitOfWork());
+        using var readService = new MenuService(Resources, NewUnitOfWork(), CurrentUser);
         var menu = (await readService.GetByIdAsync(id, None)).Value;
         Assert.Equal(new DateOnly(2026, 1, 1), menu.StartDate);
         Assert.Equal(new DateOnly(2026, 1, 2), menu.EndDate);
@@ -259,7 +259,7 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
         var dish = await AddDish("Soup", product, unit, lunch);
         var menu = await AddMenu(lunch);
 
-        using (var service = new MenuService(Resources, NewUnitOfWork()))
+        using (var service = new MenuService(Resources, NewUnitOfWork(), CurrentUser))
             Assert.True((await service.GenerateDishesListAsync(menu, None)).IsSuccess);
 
         Assert.True((await DeleteDish(dish)).IsFailure);
@@ -267,7 +267,7 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
         Assert.True((await DeleteProduct(product)).IsFailure);
         Assert.True((await DeleteMeasureUnit(unit)).IsFailure);
 
-        using (var service = new MenuService(Resources, NewUnitOfWork()))
+        using (var service = new MenuService(Resources, NewUnitOfWork(), CurrentUser))
             Assert.True((await service.DeleteAsync(menu, None)).IsSuccess);
 
         Assert.True((await DeleteDish(dish)).IsSuccess);
@@ -283,10 +283,10 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
         var dish = await AddDish("Soup", await AddProduct("Carrot"), await AddMeasureUnit("bunch"), lunch);
         var menu = await AddMenu(lunch);
 
-        using (var service = new MenuService(Resources, NewUnitOfWork()))
+        using (var service = new MenuService(Resources, NewUnitOfWork(), CurrentUser))
             Assert.True((await service.GenerateDishesListAsync(menu, None)).IsSuccess);
 
-        using (var service = new MenuService(Resources, NewUnitOfWork()))
+        using (var service = new MenuService(Resources, NewUnitOfWork(), CurrentUser))
             Assert.True((await service.UpdateAsync(new MenuUpdateDto
             {
                 Id = menu,
@@ -301,7 +301,7 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
 
     private async Task<CSharpFunctionalExtensions.Result> DeleteDish (Guid id)
     {
-        using var service = new DishService(Resources, NewUnitOfWork());
+        using var service = new DishService(Resources, NewUnitOfWork(), CurrentUser);
         return await service.DeleteAsync(id, None);
     }
 
