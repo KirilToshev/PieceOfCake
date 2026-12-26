@@ -3,18 +3,18 @@
 @id = e95f5dc2-7e25-471c-96b1-a1c9dadb8b39
 @mealTypeId = 00000000-0000-0000-0000-000000000000
 
-### Create an account. The password needs at least 10 characters
+### Create an account. The password needs 6 characters, with a small letter, a capital, a digit and a symbol
 POST {{host}}/api/account/register
 Content-Type: application/json
 
-{ "email": "anna@example.com", "password": "correct horse battery" }
+{ "email": "anna@example.com", "password": "Correct-horse-1" }
 
 ### Sign in with a token. Add ?useCookies=true for a cookie instead
 # @name login
 POST {{host}}/api/account/login
 Content-Type: application/json
 
-{ "email": "anna@example.com", "password": "correct horse battery" }
+{ "email": "anna@example.com", "password": "Correct-horse-1" }
 
 ### Who am I?
 GET {{host}}/api/account

@@ -192,6 +192,18 @@
   <data name="PasswordIsWrong" xml:space="preserve">
     <value>Текущата парола е грешна.</value>
   </data>
+  <data name="PasswordRequiresDigit" xml:space="preserve">
+    <value>Паролата трябва да има поне една цифра.</value>
+  </data>
+  <data name="PasswordRequiresLower" xml:space="preserve">
+    <value>Паролата трябва да има поне една малка латинска буква (a-z).</value>
+  </data>
+  <data name="PasswordRequiresSymbol" xml:space="preserve">
+    <value>Паролата трябва да има поне един символ, например ! или #.</value>
+  </data>
+  <data name="PasswordRequiresUpper" xml:space="preserve">
+    <value>Паролата трябва да има поне една главна латинска буква (A-Z).</value>
+  </data>
   <data name="PasswordTooShort" xml:space="preserve">
     <value>Паролата трябва да има поне {0} символа.</value>
   </data>

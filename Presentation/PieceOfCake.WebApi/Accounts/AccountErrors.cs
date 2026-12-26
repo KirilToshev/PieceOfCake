@@ -22,6 +22,18 @@ public class AccountErrors(IResources resources) : IdentityErrorDescriber
     public override IdentityError PasswordTooShort (int length) =>
         Error(nameof(PasswordTooShort), resources.UserErrors.PasswordTooShort, length);
 
+    public override IdentityError PasswordRequiresDigit () =>
+        Error(nameof(PasswordRequiresDigit), resources.UserErrors.PasswordRequiresDigit);
+
+    public override IdentityError PasswordRequiresLower () =>
+        Error(nameof(PasswordRequiresLower), resources.UserErrors.PasswordRequiresLower);
+
+    public override IdentityError PasswordRequiresUpper () =>
+        Error(nameof(PasswordRequiresUpper), resources.UserErrors.PasswordRequiresUpper);
+
+    public override IdentityError PasswordRequiresNonAlphanumeric () =>
+        Error(nameof(PasswordRequiresNonAlphanumeric), resources.UserErrors.PasswordRequiresSymbol);
+
     public override IdentityError PasswordMismatch () =>
         Error(nameof(PasswordMismatch), resources.UserErrors.PasswordIsWrong);
 

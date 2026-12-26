@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text.Json;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -14,7 +15,7 @@ namespace PieceOfCake.WebApi.Tests;
 [Collection(ApiCollection.Name)]
 public class AccountTests(ApiFixture api)
 {
-    private const string Password = "correct horse battery";
+    private const string Password = "Correct-horse-1";
     private const string AccountUrl = "/api/account";
 
     // Keeps cookies, like a browser.
@@ -93,7 +94,7 @@ public class AccountTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.Unauthorized, (await Refresh(token.AccessToken)).StatusCode);
 
         await Login(email, query: "?useCookies=true");
-        await _client.PutAsJsonAsync("/api/account/password", new { currentPassword = Password, newPassword = "another long password" });
+        await _client.PutAsJsonAsync("/api/account/password", new { currentPassword = Password, newPassword = "Another-password-2" });
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await Refresh(token.RefreshToken)).StatusCode);
     }
@@ -123,6 +124,21 @@ public class AccountTests(ApiFixture api)
     }
 
     [Theory]
+    [InlineData("/api/account", "get", true)]
+    [InlineData("/api/account/login", "post", false)]
+    public async Task Swagger_Should_Show_Which_Endpoints_Need_A_Login (string url, string method, bool expected)
+    {
+        var document = await _client.GetFromJsonAsync<JsonElement>("/openapi/v1.json");
+
+        var scheme = Assert.Single(document.GetProperty("components").GetProperty("securitySchemes").EnumerateObject());
+        Assert.Equal("bearer", scheme.Value.GetProperty("scheme").GetString());
+        var endpoint = document.GetProperty("paths").GetProperty(url).GetProperty(method);
+        Assert.Equal(expected, endpoint.TryGetProperty("security", out var security));
+        if (expected)
+            Assert.True(Assert.Single(security.EnumerateArray()).TryGetProperty(scheme.Name, out _));
+    }
+
+    [Theory]
     [InlineData("en-US", "There is already an account with the email address")]
     [InlineData("bg-BG", "Вече има профил с имейл адрес")]
     public async Task Second_Account_With_The_Same_Email_Should_Be_Refused (string language, string expected)
@@ -136,14 +152,18 @@ public class AccountTests(ApiFixture api)
     [Theory]
     [InlineData("not an email", Password, "is not a valid email address")]
     [InlineData("o'neil@example.com", Password, "is not a valid email address")]
-    [InlineData("short@example.com", "123456789", "at least 10 characters")]
+    [InlineData("weak@example.com", "Ab1!x", "at least 6 characters")]
+    [InlineData("weak@example.com", "Password!", "one digit")]
+    [InlineData("weak@example.com", "PASSWORD1!", "one small letter")]
+    [InlineData("weak@example.com", "password1!", "one capital letter")]
+    [InlineData("weak@example.com", "Password1", "one symbol")]
     public async Task Invalid_Account_Should_Be_Refused (string email, string password, string expected) =>
         Assert.Contains(expected, await ReadError(await Register(email, password), HttpStatusCode.BadRequest));
 
     [Fact]
     public async Task Password_Should_Only_Change_With_The_Current_One ()
     {
-        const string newPassword = "another long password";
+        const string newPassword = "Another-password-2";
         var email = await RegisterNewUser();
         await Login(email, query: "?useCookies=true");
 

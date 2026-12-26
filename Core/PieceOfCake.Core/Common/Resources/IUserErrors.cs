@@ -33,5 +33,9 @@ public interface IUserErrors
     public string LoginFailed { get; }
     public string LoginLockedOut { get; }
     public string PasswordIsWrong { get; }
+    public string PasswordRequiresDigit { get; }
+    public string PasswordRequiresLower { get; }
+    public string PasswordRequiresSymbol { get; }
+    public string PasswordRequiresUpper { get; }
     public string PasswordTooShort { get; }
 }

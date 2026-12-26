@@ -73,6 +73,14 @@ public class UserErrors : IUserErrors
 
     public string PasswordIsWrong => GetString(nameof(PasswordIsWrong));
 
+    public string PasswordRequiresDigit => GetString(nameof(PasswordRequiresDigit));
+
+    public string PasswordRequiresLower => GetString(nameof(PasswordRequiresLower));
+
+    public string PasswordRequiresSymbol => GetString(nameof(PasswordRequiresSymbol));
+
+    public string PasswordRequiresUpper => GetString(nameof(PasswordRequiresUpper));
+
     public string PasswordTooShort => GetString(nameof(PasswordTooShort));
 
     private string GetString (string name) => _localizer[name]!;

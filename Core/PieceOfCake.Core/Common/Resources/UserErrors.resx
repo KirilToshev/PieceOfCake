@@ -192,6 +192,18 @@
   <data name="PasswordIsWrong" xml:space="preserve">
     <value>The current password is wrong.</value>
   </data>
+  <data name="PasswordRequiresDigit" xml:space="preserve">
+    <value>The password must have at least one digit.</value>
+  </data>
+  <data name="PasswordRequiresLower" xml:space="preserve">
+    <value>The password must have at least one small letter (a-z).</value>
+  </data>
+  <data name="PasswordRequiresSymbol" xml:space="preserve">
+    <value>The password must have at least one symbol, such as ! or #.</value>
+  </data>
+  <data name="PasswordRequiresUpper" xml:space="preserve">
+    <value>The password must have at least one capital letter (A-Z).</value>
+  </data>
   <data name="PasswordTooShort" xml:space="preserve">
     <value>The password must have at least {0} characters.</value>
   </data>

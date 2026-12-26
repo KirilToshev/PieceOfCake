@@ -29,7 +29,7 @@ builder.Services
     .AddJsonOptions(options => options.JsonSerializerOptions.RespectNullableAnnotations = true);
 builder.Services.AddProblemDetails();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options => options.AddLogin());
 builder.Services.AddHealthChecks();
 
 var app = builder.Build();

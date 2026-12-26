@@ -14,7 +14,7 @@ public static class ServiceCollectionExtensions
         services
             .AddIdentityApiEndpoints<User>(options =>
             {
-                // A long password is safer than a short one with symbols, and easier to remember.
+                // Checked when someone registers or changes their password. Existing passwords keep working.
                 options.Password.RequiredLength = 6;
                 options.Password.RequireDigit = true;
                 options.Password.RequireLowercase = true;
