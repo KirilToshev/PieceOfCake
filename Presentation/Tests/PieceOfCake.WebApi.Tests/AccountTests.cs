@@ -125,6 +125,7 @@ public class AccountTests(ApiFixture api)
 
     [Theory]
     [InlineData("/api/account", "get", true)]
+    [InlineData("/api/products", "get", true)]
     [InlineData("/api/account/login", "post", false)]
     public async Task Swagger_Should_Show_Which_Endpoints_Need_A_Login (string url, string method, bool expected)
     {

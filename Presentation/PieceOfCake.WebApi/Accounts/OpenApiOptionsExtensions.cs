@@ -24,8 +24,7 @@ public static class OpenApiOptionsExtensions
         })
         .AddOperationTransformer((operation, context, _) =>
         {
-            var metadata = context.Description.ActionDescriptor.EndpointMetadata;
-            if (metadata.OfType<IAuthorizeData>().Any() && !metadata.OfType<IAllowAnonymous>().Any())
+            if (!context.Description.ActionDescriptor.EndpointMetadata.OfType<IAllowAnonymous>().Any())
                 operation.Security = [new() { [new OpenApiSecuritySchemeReference(Token, context.Document)] = [] }];
             return Task.CompletedTask;
         });

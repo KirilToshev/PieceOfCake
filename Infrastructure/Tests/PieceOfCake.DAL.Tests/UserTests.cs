@@ -14,10 +14,12 @@ public class UserTests(SqlServerFixture sqlServer) : DatabaseTests(sqlServer)
     public async Task User_Should_Be_Read_Back_With_Role ()
     {
         var user = NewUser("anna@example.com");
-        var role = new IdentityRole<Guid>("reviewer");
+        IdentityRole<Guid> role;
         await using (var context = NewContext())
         {
-            context.AddRange(user, role);
+            // The migrations add the roles.
+            role = await context.Roles.SingleAsync(x => x.Name == Roles.Reviewer);
+            context.Add(user);
             context.UserRoles.Add(new IdentityUserRole<Guid> { UserId = user.Id, RoleId = role.Id });
             await context.SaveChangesAsync();
         }

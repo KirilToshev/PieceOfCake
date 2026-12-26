@@ -1,4 +1,4 @@
-# The Web API. It has no login yet, so it is only open to our own computer.
+# The Web API. Only open to our own computer until the user accounts are finished.
 resource "azurerm_container_app" "webapi" {
   name                         = "ca-pieceofcake-webapi"
   resource_group_name          = data.azurerm_resource_group.app.name
@@ -18,7 +18,8 @@ resource "azurerm_container_app" "webapi" {
     external_enabled = true
     target_port      = 8080
 
-    # Everyone else gets a 403. Don't remove this before the API has a login: without a rule, everyone gets in.
+    # Everyone else gets a 403. Without a rule, everyone gets in, and could register and guess passwords.
+    # Finish the steps before "Remove the IP restriction" in TODO.md first.
     ip_security_restriction {
       name             = "our-computer"
       action           = "Allow"

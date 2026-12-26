@@ -6,4 +6,8 @@ public record RefreshTokenDto(string RefreshToken);
 
 public record PasswordUpdateDto(string CurrentPassword, string NewPassword);
 
-public record AccountGetDto(string Email);
+public record AccountGetDto(string Email, IEnumerable<string> Roles);
+
+public record RoleUserGetDto(Guid Id, string Email);
+
+public record RoleUserCreateDto(string Email);
