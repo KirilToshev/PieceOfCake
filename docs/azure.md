@@ -26,7 +26,8 @@ infra/
   bootstrap/    run once from our own computer
   main/         the resources above, applied by the pipeline
 .github/workflows/
-  ci.yml        every pull request
+  ci.yml        every pull request, and every push to develop
+  plan.yml      every pull request
   deploy.yml    every push to main
 ```
 
@@ -35,11 +36,13 @@ infra/
 
 ## Pipelines
 
-**`ci.yml`**: build, run all tests (they need Docker, which GitHub's Linux runners have), `terraform fmt -check`, `terraform validate`, and `terraform plan` to show what would change.
+**`ci.yml`**: build, run all tests (they need Docker, which GitHub's Linux runners have), build both images, `terraform fmt -check` and `terraform validate`.
+
+**`plan.yml`**: `terraform plan` for `infra/main`, to show what merging would change in Azure.
 
 **`deploy.yml`**, in this order:
 
-1. Run the same checks. Not there yet, and maybe not needed, because `main` only accepts pull requests with a green `Build and test`.
+1. Run the same checks. Not there yet, and maybe not needed, because `main` only accepts pull requests with green checks.
 2. Build both images and push them, tagged with the commit id instead of `latest`. **Done.**
 3. `terraform apply`.
 4. Set the new image on the migrator job, start it, and wait for it to succeed.
@@ -57,13 +60,13 @@ Terraform would update the job and the API together, and doesn't run the job. So
 ## Known difficulties
 
 - **The free database isn't supported by the `azurerm` provider.** `azurerm_mssql_database` has no setting for it, and would create a billed database. Use the `azapi` provider with [`useFreeLimit: true` and `freeLimitExhaustionBehavior: "AutoPause"`](https://learn.microsoft.com/en-us/azure/templates/microsoft.sql/servers/databases). Check the plan for both before the first apply, and check in the portal afterwards that the free offer is active.
-- **The lock file needs Linux checksums too.** `terraform init` on Windows only adds the Windows ones, and the pipeline then refuses to run. After adding or updating a provider in `infra/main`, run `terraform providers lock -platform=windows_amd64 -platform=linux_amd64` there.
+- **The lock file needs Linux checksums too.** `terraform init` on Windows only adds the Windows ones, and the pipeline then refuses to run. After adding or updating a provider in `infra/main` or `infra/bootstrap`, run `terraform providers lock -platform=windows_amd64 -platform=linux_amd64` in that folder.
 - **The database must exist before the migrator runs.** Otherwise the migrator creates one itself, and that one is billed.
 - **Database users need a SQL script.** The migrator needs `db_ddladmin`, `db_datareader` and `db_datawriter`. The Web API only needs `db_datareader` and `db_datawriter`. Tested locally with these roles: the migrator can create everything, and the Web API can't change the schema. The script is `infra/main/database-users.sql`. We run it by hand in SSMS, once per database, because the pipeline would need the firewall opened for GitHub's runners. Only the server's Entra administrator can create these users. That is the group `sql-admins-pieceofcake` from `bootstrap`, with only us in it. Never add the app's identities to it.
 - **The database accepts connections from all of Azure**, also from other customers, because the app has no fixed address there. They still need an account in our database, and there are no passwords to guess. Closing this needs a virtual network, which can cost extra.
 - **What the migrator printed** is in the `log-pieceofcake` workspace in the portal, under Logs, a few minutes later: `ContainerAppConsoleLogs_CL | where ContainerJobName_s == "job-pieceofcake-migrator" | project TimeGenerated, Log_s | order by TimeGenerated asc`.
 - **The pipeline can't call the API.** The IP rule also blocks GitHub's runners. So it asks Azure whether the new version has started, and checks that its own request is refused with a 403.
-- **`terraform plan` on pull requests needs its own Azure sign-in.** Azure only trusts the exact branch, environment or event it was told about. Use a separate identity with read-only access.
+- **`terraform plan` on pull requests needs its own Azure sign-in.** Azure only trusts the exact branch, environment or event it was told about. So `id-pieceofcake-plan` from `bootstrap` is trusted for pull requests, and can only read. The `Reader` role isn't enough: Terraform also reads the secrets of container apps and jobs, so it has a small extra role for that. Ours have no secrets. If one is ever added, code in a pull request could read it.
 - **The first push of a new image name fails with `denied`.** It happened once for each image. Re-run the failed job.
 
 ## Choices to make

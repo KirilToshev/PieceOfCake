@@ -19,3 +19,10 @@ resource "github_actions_environment_variable" "sql_admin_group_id" {
 output "sql_admin_group_id" {
   value = azuread_group.sql_admins.object_id
 }
+
+# The same for the plan job in ci.yml, which doesn't use the production environment.
+resource "github_actions_variable" "sql_admin_group_id" {
+  repository    = "PieceOfCake"
+  variable_name = "SQL_ADMIN_GROUP_ID"
+  value         = azuread_group.sql_admins.object_id
+}

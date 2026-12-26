@@ -60,3 +60,22 @@ resource "github_actions_environment_secret" "our_ip_address" {
   secret_name = "OUR_IP_ADDRESS"
   value       = var.our_ip_address
 }
+
+# The same for the plan job in ci.yml. It doesn't use the production environment, so it can't see the secrets above.
+resource "github_actions_secret" "plan" {
+  for_each = {
+    AZURE_PLAN_CLIENT_ID  = azurerm_user_assigned_identity.plan.client_id
+    AZURE_TENANT_ID       = azurerm_user_assigned_identity.plan.tenant_id
+    AZURE_SUBSCRIPTION_ID = data.azurerm_client_config.current.subscription_id
+  }
+
+  repository  = "PieceOfCake"
+  secret_name = each.key
+  value       = each.value
+}
+
+resource "github_actions_secret" "plan_our_ip_address" {
+  repository  = "PieceOfCake"
+  secret_name = "OUR_IP_ADDRESS"
+  value       = var.our_ip_address
+}

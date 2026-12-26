@@ -1,0 +1,46 @@
+name: Plan
+
+# Not part of ci.yml, because Azure only trusts pull requests, and ci.yml also runs on pushes to develop.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Plan Azure changes
+    # Skipped for pull requests from forks, because GitHub gives them no secrets and no sign-in.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # Lets the job ask GitHub for the signed note that Azure checks.
+      id-token: write
+    env:
+      # An account that can only read, unlike the one in deploy.yml. Set up in infra/bootstrap.
+      ARM_USE_OIDC: true
+      ARM_CLIENT_ID: ${{ secrets.AZURE_PLAN_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_sql_admin_group_id: ${{ vars.SQL_ADMIN_GROUP_ID }}
+      TF_VAR_our_ip_address: ${{ secrets.OUR_IP_ADDRESS }}
+    defaults:
+      run:
+        working-directory: infra/main
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Install Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+
+      - name: Prepare Terraform
+        run: terraform init -input=false -lockfile=readonly
+
+      # Without a lock, because that needs write access. Nothing is changed here, so it is safe.
+      - name: Show what would change in Azure
+        run: terraform plan -input=false -lock=false

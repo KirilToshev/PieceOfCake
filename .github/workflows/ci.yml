@@ -28,3 +28,48 @@ jobs:
       # The DAL and Web API tests start SQL Server in Docker, which the runner has.
       - name: Test
         run: dotnet test PieceOfCake.sln -c Release --no-build
+
+  # Only checks that both images can be built. deploy.yml builds the ones we use.
+  images:
+    name: Build images
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Build the Web API image
+        run: docker build -f Presentation/PieceOfCake.WebApi/Dockerfile .
+
+      - name: Build the migrator image
+        run: docker build -f Infrastructure/PieceOfCake.DbMigrator/Dockerfile .
+
+  # Reads the files only. It doesn't sign in to Azure, so it can't see what would change there.
+  terraform:
+    name: Check Terraform
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Install Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+
+      - name: Check the formatting
+        run: terraform fmt -check -diff -recursive infra
+
+      # Without the backend, because the state is in Azure and these checks don't need it.
+      - name: Validate infra/bootstrap
+        working-directory: infra/bootstrap
+        run: |
+          terraform init -backend=false -input=false -lockfile=readonly
+          terraform validate
+
+      - name: Validate infra/main
+        working-directory: infra/main
+        run: |
+          terraform init -backend=false -input=false -lockfile=readonly
+          terraform validate

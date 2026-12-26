@@ -15,14 +15,15 @@ Everything is infrastructure as code, in this repo: Terraform for Azure and the 
 - [x] Protect `main` on GitHub: changes only through pull requests with a green `Build and test`
 - [x] `deploy.yml`: build both images and push them to GitHub Container Registry
 - [x] Learn the Terraform basics: create one harmless Azure resource from our own computer, then delete it
-- [ ] Move the `main` ruleset into Terraform with the other GitHub settings. It was set by hand
-- [ ] Build both images in `ci.yml` too. A broken Dockerfile is only found after merging to `main` now
+- [x] Move the `main` ruleset into Terraform with the other GitHub settings, and require `Build images` and `Check Terraform` too
+- [x] Build both images in `ci.yml` too, so a broken Dockerfile is found before merging to `main`
 - [x] `infra/bootstrap`: state storage, budget alert, the identity GitHub signs in with, and the `production` environment. Run once by hand
-- [ ] `infra/main`: free database, Container Apps environment, Web API and migrator job. **This is the next step.** Done: the server, the free database, the firewall rules, the identities of the migrator and the Web API, the Container Apps environment, the migrator job and the Web API. Next: try the Web API, then tick this off
-- [ ] Add the Terraform checks and plan to `ci.yml`
+- [x] `infra/main`: free database, Container Apps environment, Web API and migrator job
+- [x] Add the Terraform checks that don't need Azure to `ci.yml`: formatting and `validate`
+- [ ] Run `terraform plan` on pull requests, with its own read-only identity. **This is the next step.** `plan.yml` is written. Once it has worked, make it a required check in `infra/bootstrap/ruleset.tf`
 - [x] Create the database users for the migrator and the Web API: run `infra/main/database-users.sql` in SSMS
 - [x] `deploy.yml`: apply Terraform, run the migrator, then update the Web API
-- [ ] Check that the API is open only to our own IP address, because it has no login yet
+- [x] Check that the API is open only to our own IP address, because it has no login yet. Every deployment checks this
 - [ ] Try a few requests from `PieceOfCake.WebApi.http`: list dishes, create a menu, fill its calendar, delete it
 
 ## 2. Authentication and authorization with claims
