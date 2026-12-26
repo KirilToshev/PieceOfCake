@@ -4,6 +4,7 @@ Backend for a meal planner. Users share a library of dishes, each generating the
 
 Next steps and known issues are in `TODO.md` (repo root). Check it when picking up work, and update it when something is finished or discovered.
 The Azure hosting plan is in `docs/azure.md`. Read it before working on hosting or CI/CD.
+What users and roles can do is in `docs/users.md`. Read it before working on accounts, permissions or dish approval.
 
 ## Domain
 
