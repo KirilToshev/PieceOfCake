@@ -24,9 +24,9 @@ Everything is infrastructure as code, in this repo: Terraform for Azure and the 
 - [x] Create the database users for the migrator and the Web API: run `infra/main/database-users.sql` in SSMS
 - [x] `deploy.yml`: apply Terraform, run the migrator, then update the Web API
 - [x] Check that the API is open only to our own IP address, because it has no login yet. Every deployment checks this
-- [ ] Try a few requests from `PieceOfCake.WebApi.http`: list dishes, create a menu, fill its calendar, delete it. Only deleting is left
+- [x] Try a few requests from `PieceOfCake.WebApi.http`: list dishes, create a menu, fill its calendar, delete it
 - [x] Add a `/health` endpoint, and API documentation at `/swagger`
-- [ ] Let Azure call `/health`: add probes to `infra/main/web-api.tf`. **This is the next step**, but only after `/health` is released. CD applies Terraform before it updates the image, so the old version would be asked for a page it doesn't have
+- [x] Let Azure call `/health`, with probes in `infra/main/web-api.tf`
 
 ## 2. Authentication and authorization with claims
 

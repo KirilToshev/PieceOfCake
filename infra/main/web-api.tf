@@ -53,6 +53,38 @@ resource "azurerm_container_app" "webapi" {
         name  = "ASPNETCORE_FORWARDEDHEADERS_ENABLED"
         value = "true"
       }
+
+      # Azure calls /health to see how the app is doing. The IP rule above doesn't apply to these calls.
+      # Has it started? Asked every second, so waking up stays fast. Gives up after about a minute.
+      startup_probe {
+        transport               = "HTTP"
+        port                    = 8080
+        path                    = "/health"
+        interval_seconds        = 1
+        timeout                 = 3
+        failure_count_threshold = 60
+      }
+
+      # Can it take requests? If not, it gets none. A new version only replaces the old one after a yes.
+      readiness_probe {
+        transport               = "HTTP"
+        port                    = 8080
+        path                    = "/health"
+        interval_seconds        = 5
+        timeout                 = 5
+        success_count_threshold = 1 # The default of 3 would make every wake-up slower.
+        failure_count_threshold = 3
+      }
+
+      # Does it still answer? After three times no, Azure restarts it.
+      liveness_probe {
+        transport               = "HTTP"
+        port                    = 8080
+        path                    = "/health"
+        interval_seconds        = 10
+        timeout                 = 5
+        failure_count_threshold = 3
+      }
     }
   }
 
