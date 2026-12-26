@@ -36,8 +36,8 @@ What users and roles can do is in [docs/users.md](docs/users.md).
 
 **Decided:** accounts live in our own database, with ASP.NET Core Identity. It supports both planned apps: cookies for the web app, tokens for the mobile app. A separate login service, such as Duende IdentityServer or Microsoft Entra External ID, is more than one API with our own apps needs. It can be added later.
 
-- [ ] Accounts: the Identity tables (new migration), and endpoints to register and sign in. Nothing is locked yet. **This is the next step.** Store the keys that protect the logins in the database too, otherwise everyone may be signed out when the API goes to sleep
-- [ ] Require a signed-in user for every endpoint by default. Keep `/health` open, because Azure calls it without a login and would restart the API
+- [x] Accounts: the Identity tables (new migration), and endpoints to register and sign in. Nothing is locked yet. Store the keys that protect the logins in the database too, otherwise everyone may be signed out when the API goes to sleep
+- [ ] Require a signed-in user for every endpoint by default. **This is the next step.** Keep `/health` open, because Azure calls it without a login and would restart the API
 - [ ] Add the roles `admin` and `reviewer`, a policy for each action, an endpoint where administrators give and take away roles, and a SQL script for the first administrator
 - [ ] Store the owner of a dish and of a menu (new migration). The seeded dishes have no owner. Only the owner or an administrator may change them
 - [ ] Link users to the people in a menu, optionally and at most one for each person
@@ -46,6 +46,7 @@ What users and roles can do is in [docs/users.md](docs/users.md).
 - [ ] Test each endpoint without a login, with the wrong role, and with the right one
 - [ ] Let people delete their own account
 - [ ] Emails to confirm an address and to reset a password. Needs an email service. Do this before removing the IP restriction
+- [ ] Limit how often one address can register or try to sign in. Do this before removing the IP restriction
 - [ ] Remove the IP restriction on Azure, in Terraform. Decide first whether `/swagger` stays open to everyone
 
 ## 3. Dish approval
@@ -74,6 +75,7 @@ Two apps in .NET that use the Web API: one for phones, one for the browser.
 - [ ] Menu summary and shopping list
 - [ ] Diet-based menus: high-protein, vegetarian, low-carb
 - [ ] Cache the lookups in `DishService`
+- [ ] Encrypt the keys that protect the logins, for example with Azure Key Vault. Now anyone who can read our database could use them to sign in as someone else
 
 ## Done
 

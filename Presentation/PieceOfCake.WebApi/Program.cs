@@ -3,6 +3,7 @@ using PieceOfCake.Application.IngredientFeature.Services;
 using PieceOfCake.Application.MenuFeature.Services;
 using PieceOfCake.Core.Common.Resources;
 using PieceOfCake.DAL;
+using PieceOfCake.WebApi.Accounts;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,6 +15,7 @@ var sqlConnectionString =
 builder.Services.AddLocalization();
 builder.Services.AddSingleton<IResources, Resources>();
 builder.Services.AddDataAccess(sqlConnectionString);
+builder.Services.AddAccounts();
 
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<IMeasureUnitService, MeasureUnitService>();
@@ -27,7 +29,7 @@ builder.Services
     .AddJsonOptions(options => options.JsonSerializerOptions.RespectNullableAnnotations = true);
 builder.Services.AddProblemDetails();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options => options.AddLogin());
 builder.Services.AddHealthChecks();
 
 var app = builder.Build();
@@ -50,6 +52,7 @@ app.UseRequestLocalization(options => options
 // The page at /swagger, which reads the document from MapOpenApi.
 app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "PieceOfCake"));
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

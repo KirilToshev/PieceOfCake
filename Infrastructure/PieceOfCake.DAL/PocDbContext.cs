@@ -1,3 +1,6 @@
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using PieceOfCake.Core.Common.Resources;
 using PieceOfCake.Core.Common.ValueObjects;
@@ -5,6 +8,7 @@ using PieceOfCake.Core.DishFeature.Entities;
 using PieceOfCake.Core.IngredientFeature.Entities;
 using PieceOfCake.Core.MenuFeature.Entities;
 using PieceOfCake.DAL.Configurations;
+using PieceOfCake.DAL.Identity;
 
 namespace PieceOfCake.DAL;
 
@@ -12,13 +16,19 @@ namespace PieceOfCake.DAL;
 /// EF Core caches the model, including the <see cref="IResources"/> used to rebuild dish states,
 /// so <see cref="IResources"/> must be registered as a singleton.
 /// </remarks>
-public class PocDbContext(DbContextOptions<PocDbContext> options, IResources resources) : DbContext(options)
+public class PocDbContext(DbContextOptions<PocDbContext> options, IResources resources)
+    : IdentityDbContext<User, IdentityRole<Guid>, Guid>(options), IDataProtectionKeyContext
 {
     public DbSet<Product> Products => Set<Product>();
     public DbSet<MeasureUnit> MeasureUnits => Set<MeasureUnit>();
     public DbSet<MealOfTheDayType> MealOfTheDayTypes => Set<MealOfTheDayType>();
     public DbSet<Dish> Dishes => Set<Dish>();
     public DbSet<Menu> Menus => Set<Menu>();
+
+    /// <summary>
+    /// The keys that protect logins. Kept here because the Web API loses its own files whenever it goes to sleep.
+    /// </summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     protected override void ConfigureConventions (ModelConfigurationBuilder configurationBuilder)
     {
@@ -29,6 +39,9 @@ public class PocDbContext(DbContextOptions<PocDbContext> options, IResources res
 
     protected override void OnModelCreating (ModelBuilder modelBuilder)
     {
+        // Adds the tables for users and roles.
+        base.OnModelCreating(modelBuilder);
+
         modelBuilder.ApplyConfiguration(new ProductConfiguration());
         modelBuilder.ApplyConfiguration(new MeasureUnitConfiguration());
         modelBuilder.ApplyConfiguration(new MealOfTheDayTypeConfiguration());
