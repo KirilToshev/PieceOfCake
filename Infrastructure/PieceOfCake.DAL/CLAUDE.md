@@ -4,6 +4,7 @@ EF Core on SQL Server (planned host: Azure SQL). Implements Core's repository in
 
 - `Configurations/`: one `IEntityTypeConfiguration` per entity. Core has no EF Core attributes, so all mapping goes here.
 - `Repositories/`: `GenericRepository` holds the queries; each entity's repository derives from it.
+- `Identity/`: the `User` account of ASP.NET Core Identity. Its tables start with `AspNet`. Entities in Core only store the id of a user.
 - `ServiceCollectionExtensions.AddDataAccess`: registers everything. The Web API and the tests both use it.
 
 ## Rules
@@ -24,6 +25,7 @@ EF Core on SQL Server (planned host: Azure SQL). Implements Core's repository in
 - For a local database, run that project or `dotnet ef database update`. The EF Core tools also start from it. The only local database is the one in Docker (`docker compose up -d pieceofcake.database`). Its connection string is the `ConnectionStrings:SqlDatabase` user secret of the migrator and the Web API, and is not in `appsettings.json`.
 - Docker Compose keeps the database in the `database-data` volume. `docker compose down -v` deletes it for a fresh start.
 - Never edit a migration that has been applied to a shared database. Add a new one.
+- `IdentityOptions.Stores` in `AddDataAccess` decides what the user tables look like. Set it only there, because the migrator and the Web API need the same values. Changing it needs a migration.
 - `DatabaseSeeder` adds starting data through `UseSeeding` / `UseAsyncSeeding`, after every migration run. It only fills a database that has no data yet, because users own that data afterwards.
 - Seeded names also exist in the test databases, so tests must use other names.
 
