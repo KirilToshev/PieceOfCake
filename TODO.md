@@ -15,11 +15,12 @@ Everything is infrastructure as code, in this repo: Terraform for Azure and the 
 - [x] Protect `main` on GitHub: changes only through pull requests with a green `Build and test`
 - [x] `deploy.yml`: build both images and push them to GitHub Container Registry
 - [x] Learn the Terraform basics: create one harmless Azure resource from our own computer, then delete it
-- [ ] Move the `main` ruleset into Terraform with the other GitHub settings. It was set by hand
-- [ ] Build both images in `ci.yml` too. A broken Dockerfile is only found after merging to `main` now. **This is the next step**, together with the Terraform checks that don't need Azure
+- [ ] Move the `main` ruleset into Terraform with the other GitHub settings, and require `Build images` and `Check Terraform` too. It was set by hand. **This is the next step**
+- [x] Build both images in `ci.yml` too, so a broken Dockerfile is found before merging to `main`
 - [x] `infra/bootstrap`: state storage, budget alert, the identity GitHub signs in with, and the `production` environment. Run once by hand
 - [x] `infra/main`: free database, Container Apps environment, Web API and migrator job
-- [ ] Add the Terraform checks and plan to `ci.yml`
+- [x] Add the Terraform checks that don't need Azure to `ci.yml`: formatting and `validate`
+- [ ] Add `terraform plan` to `ci.yml`, with its own read-only identity
 - [x] Create the database users for the migrator and the Web API: run `infra/main/database-users.sql` in SSMS
 - [x] `deploy.yml`: apply Terraform, run the migrator, then update the Web API
 - [x] Check that the API is open only to our own IP address, because it has no login yet. Every deployment checks this
