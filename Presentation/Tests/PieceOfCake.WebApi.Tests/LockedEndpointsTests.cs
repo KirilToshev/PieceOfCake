@@ -22,7 +22,11 @@ public class LockedEndpointsTests(ApiFixture api)
     [Fact]
     public void Only_These_Endpoints_Should_Be_Open () =>
         Assert.Equal(
-            ["/api/account/login", "/api/account/refresh", "/api/account/register", "/health", "/openapi/{documentName}.json"],
+            [
+                "/api/account/confirm-email", "/api/account/forgot-password", "/api/account/login", "/api/account/refresh",
+                "/api/account/register", "/api/account/resend-confirmation", "/api/account/reset-password",
+                "/health", "/openapi/{documentName}.json"
+            ],
             _endpointsByOpen[true].Select(x => $"/{x.RoutePattern.RawText!.TrimStart('/')}").Order(StringComparer.Ordinal));
 
     [Fact]

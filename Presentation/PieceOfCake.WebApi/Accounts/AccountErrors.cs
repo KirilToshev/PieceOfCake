@@ -4,7 +4,7 @@ using PieceOfCake.Core.Common.Resources;
 namespace PieceOfCake.WebApi.Accounts;
 
 /// <summary>
-/// Translates the messages people can get when they register or change their password.
+/// Translates the messages people can get when they register, use a code from an email or change their password.
 /// The email address is also the user name, so both have the same messages.
 /// </summary>
 public class AccountErrors(IResources resources) : IdentityErrorDescriber
@@ -36,6 +36,9 @@ public class AccountErrors(IResources resources) : IdentityErrorDescriber
 
     public override IdentityError PasswordMismatch () =>
         Error(nameof(PasswordMismatch), resources.UserErrors.PasswordIsWrong);
+
+    public override IdentityError InvalidToken () =>
+        Error(nameof(InvalidToken), resources.UserErrors.CodeIsWrong);
 
     private static IdentityError Error (string code, string message, params object?[] values) =>
         new() { Code = code, Description = string.Format(message, values) };

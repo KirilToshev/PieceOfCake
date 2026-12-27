@@ -117,6 +117,9 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="CodeIsWrong" xml:space="preserve">
+    <value>Кодът е грешен или вече не е валиден. Поискайте нов.</value>
+  </data>
   <data name="DescriptionExceedsMaxLength" xml:space="preserve">
     <value>Описанието на {0} не трябва да надвишава {1} символа.</value>
   </data>
@@ -134,6 +137,9 @@
   </data>
   <data name="EmailIsInvalid" xml:space="preserve">
     <value>'{0}' не е валиден имейл адрес.</value>
+  </data>
+  <data name="EmailNotConfirmed" xml:space="preserve">
+    <value>Първо потвърдете имейл адреса си с кода, който ви изпратихме.</value>
   </data>
   <data name="EmailNotFound" xml:space="preserve">
     <value>Няма профил с имейл адрес {0}.</value>

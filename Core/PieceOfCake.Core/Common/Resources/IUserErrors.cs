@@ -33,8 +33,10 @@ public interface IUserErrors
     public string MenuHasNoFreePlace { get; }
     public string MenuPeopleMustBeUnique { get; }
     public string MenuPersonNeedsUserOrName { get; }
+    public string CodeIsWrong { get; }
     public string EmailAlreadyExists { get; }
     public string EmailIsInvalid { get; }
+    public string EmailNotConfirmed { get; }
     public string EmailNotFound { get; }
     public string LoginFailed { get; }
     public string LoginLockedOut { get; }

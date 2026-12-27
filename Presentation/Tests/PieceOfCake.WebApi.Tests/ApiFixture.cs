@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
@@ -8,18 +9,20 @@ using Microsoft.Extensions.DependencyInjection;
 using PieceOfCake.DAL;
 using PieceOfCake.DAL.Identity;
 using PieceOfCake.WebApi.Accounts;
+using Testcontainers.Mailpit;
 using Testcontainers.MsSql;
 
 namespace PieceOfCake.WebApi.Tests;
 
 /// <summary>
-/// Runs the Web API against SQL Server in Docker, with the starting data and a user for each role.
+/// Runs the Web API against SQL Server and a test mail server in Docker, with the starting data and a user for each role.
 /// All tests share the database, so each one creates its own items with unique names.
 /// </summary>
 public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    // Keep the same image as docker-compose.yml.
+    // Keep the same images as docker-compose.yml.
     private readonly MsSqlContainer _container = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2025-latest").Build();
+    private readonly MailpitContainer _mail = new MailpitBuilder("axllent/mailpit:v1.35.1").Build();
     private readonly Dictionary<string, string> _tokens = [];
 
     public const string NoRole = "";
@@ -42,23 +45,48 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         var client = CreateClient();
         var credentials = new { email, password = "Correct-horse-1" };
         (await client.PostAsJsonAsync("/api/account/register", credentials)).EnsureSuccessStatusCode();
-        if (role != NoRole)
+        await using (var scope = Services.CreateAsyncScope())
         {
-            await using var scope = Services.CreateAsyncScope();
+            // Without the code from the email. AccountTests uses the real way.
             var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
-            await userManager.AddToRoleAsync((await userManager.FindByEmailAsync(email))!, role);
+            var user = (await userManager.FindByEmailAsync(email))!;
+            user.EmailConfirmed = true;
+            await userManager.UpdateAsync(user);
+            if (role != NoRole)
+                await userManager.AddToRoleAsync(user, role);
         }
 
         var login = (await client.PostAsJsonAsync("/api/account/login", credentials)).EnsureSuccessStatusCode();
         return (await login.Content.ReadFromJsonAsync<AccessTokenResponse>())!;
     }
 
-    protected override void ConfigureWebHost (IWebHostBuilder builder) =>
-        builder.UseSetting("ConnectionStrings:SqlDatabase", _container.GetConnectionString().Replace("Database=master", "Database=PieceOfCake"));
+    /// <summary>
+    /// All emails that arrived for this address, the newest first.
+    /// </summary>
+    public async Task<IReadOnlyList<Email>> GetEmails (string to)
+    {
+        using var client = new HttpClient { BaseAddress = new Uri(_mail.GetWebAddress()) };
+        var found = await client.GetFromJsonAsync<EmailList>($"api/v1/search?query={Uri.EscapeDataString($"to:\"{to}\"")}");
+        return await Task.WhenAll(found!.Messages.Select(async x => (await client.GetFromJsonAsync<Email>($"api/v1/message/{x.Id}"))!));
+    }
+
+    public record Email (string Subject, string Text)
+    {
+        public string Code => Regex.Match(Text, @"\b\d{6}\b").Value;
+    }
+
+    private record EmailList (EmailListItem[] Messages);
+
+    private record EmailListItem (string Id);
+
+    protected override void ConfigureWebHost (IWebHostBuilder builder) => builder
+        .UseSetting("ConnectionStrings:SqlDatabase", _container.GetConnectionString().Replace("Database=master", "Database=PieceOfCake"))
+        .UseSetting("Email:Host", _mail.Hostname)
+        .UseSetting("Email:Port", _mail.SmtpPort.ToString());
 
     public async Task InitializeAsync ()
     {
-        await _container.StartAsync();
+        await Task.WhenAll(_container.StartAsync(), _mail.StartAsync());
         await using var scope = Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<PocDbContext>().Database.MigrateAsync();
 
@@ -70,6 +98,7 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     {
         await base.DisposeAsync();
         await _container.DisposeAsync();
+        await _mail.DisposeAsync();
     }
 }
 

@@ -23,13 +23,18 @@ public class AccountController(
     UserManager<User> userManager,
     IOptionsMonitor<BearerTokenOptions> tokenOptions,
     IAccountService accountService,
-    IResources resources) : ControllerBase
+    AccountEmails accountEmails,
+    IResources resources,
+    ILogger<AccountController> logger) : ControllerBase
 {
+    /// <summary>
+    /// Creates an account and emails a code to confirm the address. Without that, the account can't sign in.
+    /// </summary>
     [AllowAnonymous]
     [HttpPost("register")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult> Register (CredentialsDto credentials)
+    public async Task<ActionResult> Register (CredentialsDto credentials, CancellationToken cancellationToken)
     {
         // Identity only checks which characters the address has.
         if (!new EmailAddressAttribute().IsValid(credentials.Email))
@@ -37,7 +42,52 @@ public class AccountController(
 
         var user = new User { UserName = credentials.Email, Email = credentials.Email };
         var result = await userManager.CreateAsync(user, credentials.Password);
+        if (!result.Succeeded)
+            return Refused(result);
+
+        try
+        {
+            await accountEmails.SendConfirmationAsync(user, cancellationToken);
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            // The account exists already, so an error would be wrong. People can ask for another email.
+            logger.LogError(exception, "The email to confirm a new account could not be sent.");
+        }
+
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Confirms an email address with the code from the email.
+    /// </summary>
+    [AllowAnonymous]
+    [HttpPost("confirm-email")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult> ConfirmEmail (EmailConfirmDto dto)
+    {
+        if (await FindUserAsync(dto.Email) is not { } user)
+            return WrongCode();
+
+        var result = await userManager.ConfirmEmailAsync(user, dto.Code ?? "");
         return result.Succeeded ? NoContent() : Refused(result);
+    }
+
+    /// <summary>
+    /// Emails a new code to confirm the address. The previous code stops working.
+    /// </summary>
+    /// <remarks>
+    /// The answer is the same when there is no such account, or when it is confirmed already.
+    /// </remarks>
+    [AllowAnonymous]
+    [HttpPost("resend-confirmation")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<ActionResult> ResendConfirmation (EmailDto dto, CancellationToken cancellationToken)
+    {
+        if (await FindUserAsync(dto.Email) is { EmailConfirmed: false } user)
+            await accountEmails.SendConfirmationAsync(user, cancellationToken);
+        return NoContent();
     }
 
     /// <summary>
@@ -47,19 +97,26 @@ public class AccountController(
     [HttpPost("login")]
     [ProducesResponseType<AccessTokenResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult> Login (CredentialsDto credentials, bool useCookies = false)
     {
-        signInManager.AuthenticationScheme = useCookies ? IdentityConstants.ApplicationScheme : IdentityConstants.BearerScheme;
+        if (await FindUserAsync(credentials.Email) is not { } user)
+            return Problem(resources.UserErrors.LoginFailed, statusCode: StatusCodes.Status401Unauthorized);
 
-        var result = await signInManager.PasswordSignInAsync(
-            credentials.Email, credentials.Password, isPersistent: true, lockoutOnFailure: true);
+        var result = await signInManager.CheckPasswordSignInAsync(user, credentials.Password ?? "", lockoutOnFailure: true);
         if (!result.Succeeded)
         {
             var error = result.IsLockedOut ? resources.UserErrors.LoginLockedOut : resources.UserErrors.LoginFailed;
             return Problem(error, statusCode: StatusCodes.Status401Unauthorized);
         }
 
-        // Signing in has already put the cookie or the token in the response.
+        // Identity can check this too, but does it before the password. That would tell strangers about the account.
+        if (!user.EmailConfirmed)
+            return Problem(resources.UserErrors.EmailNotConfirmed, statusCode: StatusCodes.Status403Forbidden);
+
+        // Puts the cookie or the token in the response.
+        signInManager.AuthenticationScheme = useCookies ? IdentityConstants.ApplicationScheme : IdentityConstants.BearerScheme;
+        await signInManager.SignInAsync(user, isPersistent: true);
         return new EmptyResult();
     }
 
@@ -121,6 +178,45 @@ public class AccountController(
     }
 
     /// <summary>
+    /// Emails a code to choose a new password.
+    /// </summary>
+    /// <remarks>
+    /// The answer is the same when there is no such account.
+    /// </remarks>
+    [AllowAnonymous]
+    [HttpPost("forgot-password")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<ActionResult> ForgotPassword (EmailDto dto, CancellationToken cancellationToken)
+    {
+        if (await FindUserAsync(dto.Email) is { } user)
+            await accountEmails.SendPasswordResetAsync(user, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Sets a new password with the code from the email, for people who can't sign in anymore.
+    /// </summary>
+    [AllowAnonymous]
+    [HttpPost("reset-password")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult> ResetPassword (PasswordResetDto dto)
+    {
+        if (await FindUserAsync(dto.Email) is not { } user)
+            return WrongCode();
+
+        var result = await userManager.ResetPasswordAsync(user, dto.Code ?? "", dto.NewPassword ?? "");
+        if (!result.Succeeded)
+            return Refused(result);
+
+        // They read the email, so the address is theirs. Earlier wrong passwords don't count anymore.
+        user.EmailConfirmed = true;
+        user.LockoutEnd = null;
+        result = await userManager.UpdateAsync(user);
+        return result.Succeeded ? NoContent() : Refused(result);
+    }
+
+    /// <summary>
     /// Deletes the account for good, with the menus of the user and the dishes that nobody else uses.
     /// Administrators can't do this, so there is always one left.
     /// </summary>
@@ -144,6 +240,11 @@ public class AccountController(
         await signInManager.SignOutAsync();
         return NoContent();
     }
+
+    private async Task<User?> FindUserAsync (string? email) =>
+        string.IsNullOrEmpty(email) ? null : await userManager.FindByEmailAsync(email);
+
+    private ObjectResult WrongCode () => Refused(IdentityResult.Failed(userManager.ErrorDescriber.InvalidToken()));
 
     private ObjectResult Refused (IdentityResult result) =>
         Problem(result.ErrorText(), statusCode: StatusCodes.Status400BadRequest);

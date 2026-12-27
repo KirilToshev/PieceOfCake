@@ -117,6 +117,9 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="CodeIsWrong" xml:space="preserve">
+    <value>The code is wrong or no longer works. Ask for a new one.</value>
+  </data>
   <data name="DescriptionExceedsMaxLength" xml:space="preserve">
     <value>{0} description should not exceed {1} symbols.</value>
   </data>
@@ -134,6 +137,9 @@
   </data>
   <data name="EmailIsInvalid" xml:space="preserve">
     <value>'{0}' is not a valid email address.</value>
+  </data>
+  <data name="EmailNotConfirmed" xml:space="preserve">
+    <value>Confirm your email address first, with the code we sent you.</value>
   </data>
   <data name="EmailNotFound" xml:space="preserve">
     <value>There is no account with the email address {0}.</value>
