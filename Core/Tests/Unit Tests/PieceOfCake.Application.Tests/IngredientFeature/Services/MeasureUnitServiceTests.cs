@@ -172,9 +172,8 @@ public class MeasureUnitServiceTests : TestsBase
         var id = Fixture.Create<Guid>();
         _measureUnitRepoMock.GetByIdAsync(id, CancellationToken.None)
             .Returns(Task.FromResult(_measureUnitMock));
-        var dishMock = Substitute.For<Dish>();
-        _dishRepoMock.AnyAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
-            .Returns(true);
+        _dishRepoMock.CountAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
+            .Returns(1);
 
         var sut = new MeasureUnitService(Resources, _uowMock);
 
@@ -183,7 +182,7 @@ public class MeasureUnitServiceTests : TestsBase
         _measureUnitRepoMock.DidNotReceiveWithAnyArgs().Delete(default);
         await _uowMock.DidNotReceiveWithAnyArgs().SaveAsync(default);
         Assert.True(result.IsFailure);
-        Assert.Equal($"{Resources.CommonTerms.MeasureUnit} can't be deleted, because it is still being used.", result.Error);
+        Assert.Equal("Measure Unit can't be deleted, because it is used in 1 dish.", result.Error);
     }
 
     [Fact]
@@ -192,8 +191,6 @@ public class MeasureUnitServiceTests : TestsBase
         var id = Fixture.Create<Guid>();
         _measureUnitRepoMock.GetByIdAsync(id, CancellationToken.None)
             .Returns(Task.FromResult(_measureUnitMock));
-        _dishRepoMock.AnyAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
-            .Returns(false);
 
         var sut = new MeasureUnitService(Resources, _uowMock);
 

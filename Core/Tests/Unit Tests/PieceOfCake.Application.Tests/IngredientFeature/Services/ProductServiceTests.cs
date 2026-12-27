@@ -171,9 +171,8 @@ public class ProductServiceTests : TestsBase
         var id = Fixture.Create<Guid>();
         _productRepoMock.GetByIdAsync(id, CancellationToken.None)
             .Returns(Task.FromResult(_productMock));
-        var dishMock = Substitute.For<Dish>();
-        _dishRepoMock.AnyAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
-            .Returns(true);
+        _dishRepoMock.CountAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
+            .Returns(5);
 
         var sut = new ProductService(Resources, _uowMock);
 
@@ -181,7 +180,7 @@ public class ProductServiceTests : TestsBase
 
         _productRepoMock.DidNotReceiveWithAnyArgs().Delete(default);
         Assert.True(result.IsFailure);
-        Assert.Equal($"{Resources.CommonTerms.Product} can't be deleted, because it is still being used.", result.Error);
+        Assert.Equal("Product can't be deleted, because it is used in 5 dishes.", result.Error);
     }
 
     [Fact]
@@ -190,8 +189,6 @@ public class ProductServiceTests : TestsBase
         var id = Fixture.Create<Guid>();
         _productRepoMock.GetByIdAsync(id, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(_productMock));
-        _dishRepoMock.AnyAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
-            .Returns(false);
 
         var sut = new ProductService(Resources, _uowMock);
 

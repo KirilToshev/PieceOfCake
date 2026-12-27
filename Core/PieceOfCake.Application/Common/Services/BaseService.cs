@@ -1,4 +1,5 @@
 ﻿using CSharpFunctionalExtensions;
+using System.Linq.Expressions;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Resources;
 
@@ -29,6 +30,24 @@ public abstract class BaseService<IRepository, TEntity> : IDisposable
 
     protected Result<TEntity> NotFound (Guid id) =>
         Result.Failure<TEntity>(I18N.GenereteSentence(x => x.UserErrors.IdNotFound, x => id.ToString()));
+
+    /// <summary>
+    /// Something can't be deleted while dishes or menus use it. The message says how many do.
+    /// </summary>
+    protected Result CheckNotInUse (Expression<Func<IResources, string>> itemName, int dishes = 0, int menus = 0)
+    {
+        if (dishes == 0 && menus == 0)
+            return Result.Success();
+
+        var users = new List<string>();
+        if (dishes > 0)
+            users.Add(I18N.CommonTerms.Dishes(dishes));
+        if (menus > 0)
+            users.Add(I18N.CommonTerms.Menus(menus));
+
+        return Result.Failure(I18N.GenereteSentence(
+            x => x.UserErrors.ItemIsInUse, itemName, x => string.Join($" {x.CommonTerms.And} ", users)));
+    }
 
     public Task<int> SaveAsync(CancellationToken cancellationToken)
     {

@@ -257,20 +257,24 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
         var unit = await AddMeasureUnit("bunch");
         var lunch = await AddMealType("Brunch");
         var dish = await AddDish("Soup", product, unit, lunch);
+        var otherDish = await AddDish("Salad", product, unit, lunch);
+        // Two people and two servings, so each of the two days gets its own dish.
         var menu = await AddMenu(lunch);
 
         using (var service = new MenuService(Resources, NewUnitOfWork(), CurrentUser))
             Assert.True((await service.GenerateDishesListAsync(menu, None)).IsSuccess);
 
-        Assert.True((await DeleteDish(dish)).IsFailure);
-        Assert.True((await DeleteMealType(lunch)).IsFailure);
-        Assert.True((await DeleteProduct(product)).IsFailure);
-        Assert.True((await DeleteMeasureUnit(unit)).IsFailure);
+        Assert.Equal("Dish can't be deleted, because it is used in 1 menu.", (await DeleteDish(dish)).Error);
+        Assert.Equal("Dish can't be deleted, because it is used in 1 menu.", (await DeleteDish(otherDish)).Error);
+        Assert.Equal("Meal type can't be deleted, because it is used in 2 dishes and 1 menu.", (await DeleteMealType(lunch)).Error);
+        Assert.Equal("Product can't be deleted, because it is used in 2 dishes.", (await DeleteProduct(product)).Error);
+        Assert.Equal("Measure Unit can't be deleted, because it is used in 2 dishes.", (await DeleteMeasureUnit(unit)).Error);
 
         using (var service = new MenuService(Resources, NewUnitOfWork(), CurrentUser))
             Assert.True((await service.DeleteAsync(menu, None)).IsSuccess);
 
         Assert.True((await DeleteDish(dish)).IsSuccess);
+        Assert.True((await DeleteDish(otherDish)).IsSuccess);
         Assert.True((await DeleteMealType(lunch)).IsSuccess);
         Assert.True((await DeleteProduct(product)).IsSuccess);
         Assert.True((await DeleteMeasureUnit(unit)).IsSuccess);

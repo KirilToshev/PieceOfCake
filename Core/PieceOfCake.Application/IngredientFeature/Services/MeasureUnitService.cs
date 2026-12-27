@@ -60,10 +60,11 @@ public class MeasureUnitService : BaseService<IMeasureUnitRepository, MeasureUni
         return GetEntityAsync(id, cancellationToken)
             .Bind(async mu =>
             {
-                var isInUse = await UnitOfWork.DishRepository
-                    .AnyAsync(new DishWithMeasureUnitSpecification(mu.Id), cancellationToken);
-                if (isInUse)
-                    return Result.Failure(I18N.GenereteSentence(x => x.UserErrors.ItemIsInUse, x => x.CommonTerms.MeasureUnit));
+                var dishes = await UnitOfWork.DishRepository
+                    .CountAsync(new DishWithMeasureUnitSpecification(mu.Id), cancellationToken);
+                var notInUse = CheckNotInUse(x => x.CommonTerms.MeasureUnit, dishes: dishes);
+                if (notInUse.IsFailure)
+                    return notInUse;
 
                 Repository.Delete(mu);
                 await SaveAsync(cancellationToken);

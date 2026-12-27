@@ -59,12 +59,11 @@ public class ProductService : BaseService<IProductRepository, Product>, IProduct
         return await GetEntityAsync(id, cancellationToken)
             .Bind(async product =>
             {
-                var isProductInUse = await UnitOfWork.DishRepository
-                    .AnyAsync(new DishWithProductSpecification(product.Id), cancellationToken);
-
-                if (isProductInUse)
-                    return Result.Failure(I18N
-                        .GenereteSentence(x => x.UserErrors.ItemIsInUse, x => x.CommonTerms.Product));
+                var dishes = await UnitOfWork.DishRepository
+                    .CountAsync(new DishWithProductSpecification(product.Id), cancellationToken);
+                var notInUse = CheckNotInUse(x => x.CommonTerms.Product, dishes: dishes);
+                if (notInUse.IsFailure)
+                    return notInUse;
 
                 Repository.Delete(product);
                 await SaveAsync(cancellationToken);
