@@ -74,7 +74,9 @@ Records for Azure must be **DNS only** in Cloudflare (`proxied = false`), becaus
 
 ## Passwords
 
-The few passwords we can't avoid are in Azure Key Vault, in `kv-pieceofcake`. `infra/bootstrap/key-vault.tf` creates it, but the passwords themselves are entered by hand and never reach Terraform.
+The few passwords we can't avoid are in Azure Key Vault, in `kv-pieceofcake`. `infra/bootstrap/key-vault.tf` creates it, but the passwords themselves are entered by hand and never reach Terraform. There are two, for Mailjet: `Email--UserName` is its API key, and `Email--Password` its secret key. Both are of the primary account, because our domain is validated there.
+
+The Web API reads them for every email. So after a change in the Key Vault, the next email uses the new password, without a restart. It doesn't read them when it starts, so a problem with the Key Vault only stops the emails.
 
 | Who | May |
 |---|---|
@@ -116,6 +118,8 @@ They aren't secrets of the container app, because the plan job can read those, a
 |---|---|---|
 | `ConnectionStrings__SqlDatabase` | With the client id of `id-pieceofcake-webapi` | With the client id of `id-pieceofcake-migrator` |
 | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `true`, so links use the public https address | |
+| `Email__Host` and `Email__From` | Mailjet's server, and `noreply@piece-of-cake.app` | |
+| `Email__KeyVault` and `Email__KeyVaultClientId` | Where the login for Mailjet is, and the client id of `id-pieceofcake-webapi`, which may read it | |
 | Ingress | External, target port 8080, with the IP rule | None |
 
 The connection string has no password: `Server=sql-pieceofcake.database.windows.net;Database=PieceOfCake;Authentication=Active Directory Managed Identity;User Id=<client id>;Encrypt=True;Connect Timeout=60`. Terraform builds it in `infra/main/container-apps.tf`. Use the identity's client id, not its object id. Leave `TrustServerCertificate` out, because Azure has a real certificate.

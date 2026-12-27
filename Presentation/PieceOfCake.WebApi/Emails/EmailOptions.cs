@@ -14,12 +14,19 @@ public class EmailOptions
     /// </summary>
     public bool UseTls { get; set; } = true;
 
-    public string? UserName { get; set; }
-
-    public string? Password { get; set; }
-
     /// <summary>
     /// Such as "PieceOfCake &lt;noreply@example.com&gt;".
     /// </summary>
     public string? From { get; set; }
+
+    /// <summary>
+    /// The address of the Azure Key Vault with the user name and password for the mail server.
+    /// The test mail server needs none.
+    /// </summary>
+    public Uri? KeyVault { get; set; }
+
+    /// <summary>
+    /// The client id of the Azure account that may read the Key Vault. The Web API runs as this account.
+    /// </summary>
+    public string? KeyVaultClientId { get; set; }
 }
