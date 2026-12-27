@@ -35,6 +35,7 @@ resource "azurerm_container_app" "webapi" {
   template {
     # Stops when nobody uses it, so it costs nothing then. The next request starts it again.
     min_replicas = 0
+    # The app counts its rate limits in memory, so a second copy would double them.
     max_replicas = 1
 
     container {
@@ -49,7 +50,8 @@ resource "azurerm_container_app" "webapi" {
         value = "${local.connection_string};User Id=${azurerm_user_assigned_identity.webapi.client_id}"
       }
 
-      # Makes links in the responses use the public https address.
+      # Makes links in the responses use the public https address, and tells the app the address of the visitor.
+      # Without it, all visitors would share one rate limit.
       env {
         name  = "ASPNETCORE_FORWARDEDHEADERS_ENABLED"
         value = "true"

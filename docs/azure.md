@@ -117,7 +117,7 @@ They aren't secrets of the container app, because the plan job can read those, a
 | Setting | Web API | Migrator |
 |---|---|---|
 | `ConnectionStrings__SqlDatabase` | With the client id of `id-pieceofcake-webapi` | With the client id of `id-pieceofcake-migrator` |
-| `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `true`, so links use the public https address | |
+| `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `true`, so links use the public https address, and the [limits](users.md) count per visitor. Without it, all visitors would share one count | |
 | `Email__Host` and `Email__From` | Mailjet's server, and `noreply@piece-of-cake.app` | |
 | `Email__KeyVault` and `Email__KeyVaultClientId` | Where the login for Mailjet is, and the client id of `id-pieceofcake-webapi`, which may read it | |
 | Ingress | External, target port 8080, with the IP rule | None |

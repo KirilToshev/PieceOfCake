@@ -6,6 +6,7 @@ using PieceOfCake.Core.Common.Resources;
 using PieceOfCake.DAL;
 using PieceOfCake.WebApi.Accounts;
 using PieceOfCake.WebApi.Emails;
+using PieceOfCake.WebApi.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,6 +20,7 @@ builder.Services.AddSingleton<IResources, Resources>();
 builder.Services.AddDataAccess(sqlConnectionString);
 builder.Services.AddAccounts();
 builder.Services.AddEmails(builder.Configuration);
+builder.Services.AddRateLimits();
 
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<IMeasureUnitService, MeasureUnitService>();
@@ -58,6 +60,8 @@ app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "PieceOf
 
 app.UseAuthentication();
 app.UseAuthorization();
+// After signing in, because some limits are per user.
+app.UseRateLimiter();
 
 app.MapControllers();
 // Open, because Swagger needs it before anyone can sign in there.

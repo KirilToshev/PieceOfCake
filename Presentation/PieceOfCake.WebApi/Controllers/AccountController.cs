@@ -4,11 +4,13 @@ using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using PieceOfCake.Application.AccountFeature.Services;
 using PieceOfCake.Core.Common.Resources;
 using PieceOfCake.DAL.Identity;
 using PieceOfCake.WebApi.Accounts;
+using PieceOfCake.WebApi.RateLimiting;
 
 namespace PieceOfCake.WebApi.Controllers;
 
@@ -24,6 +26,7 @@ public class AccountController(
     IOptionsMonitor<BearerTokenOptions> tokenOptions,
     IAccountService accountService,
     AccountEmails accountEmails,
+    CodeLimiter codeLimiter,
     IResources resources,
     ILogger<AccountController> logger) : ControllerBase
 {
@@ -32,8 +35,10 @@ public class AccountController(
     /// </summary>
     [AllowAnonymous]
     [HttpPost("register")]
+    [EnableRateLimiting(RateLimits.Emails)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult> Register (CredentialsDto credentials, CancellationToken cancellationToken)
     {
         // Identity only checks which characters the address has.
@@ -63,8 +68,10 @@ public class AccountController(
     /// </summary>
     [AllowAnonymous]
     [HttpPost("confirm-email")]
+    [EnableRateLimiting(RateLimits.Guessing)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult> ConfirmEmail (EmailConfirmDto dto)
     {
         if (await FindUserAsync(dto.Email) is not { } user)
@@ -82,22 +89,24 @@ public class AccountController(
     /// </remarks>
     [AllowAnonymous]
     [HttpPost("resend-confirmation")]
+    [EnableRateLimiting(RateLimits.Emails)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public async Task<ActionResult> ResendConfirmation (EmailDto dto, CancellationToken cancellationToken)
-    {
-        if (await FindUserAsync(dto.Email) is { EmailConfirmed: false } user)
-            await accountEmails.SendConfirmationAsync(user, cancellationToken);
-        return NoContent();
-    }
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    public Task<ActionResult> ResendConfirmation (EmailDto dto, CancellationToken cancellationToken) =>
+        SendCodeAsync(dto.Email, user => user.EmailConfirmed
+            ? Task.CompletedTask
+            : accountEmails.SendConfirmationAsync(user, cancellationToken));
 
     /// <summary>
     /// Signs in with a cookie for the web app, or a token for the mobile app.
     /// </summary>
     [AllowAnonymous]
     [HttpPost("login")]
+    [EnableRateLimiting(RateLimits.Guessing)]
     [ProducesResponseType<AccessTokenResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult> Login (CredentialsDto credentials, bool useCookies = false)
     {
         if (await FindUserAsync(credentials.Email) is not { } user)
@@ -165,9 +174,11 @@ public class AccountController(
             User.FindAll(ClaimTypes.Role).Select(x => x.Value));
 
     [HttpPut("password")]
+    [EnableRateLimiting(RateLimits.Guessing)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult> ChangePassword (PasswordUpdateDto dto)
     {
         if (await userManager.GetUserAsync(User) is not { } user)
@@ -185,21 +196,21 @@ public class AccountController(
     /// </remarks>
     [AllowAnonymous]
     [HttpPost("forgot-password")]
+    [EnableRateLimiting(RateLimits.Emails)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public async Task<ActionResult> ForgotPassword (EmailDto dto, CancellationToken cancellationToken)
-    {
-        if (await FindUserAsync(dto.Email) is { } user)
-            await accountEmails.SendPasswordResetAsync(user, cancellationToken);
-        return NoContent();
-    }
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    public Task<ActionResult> ForgotPassword (EmailDto dto, CancellationToken cancellationToken) =>
+        SendCodeAsync(dto.Email, user => accountEmails.SendPasswordResetAsync(user, cancellationToken));
 
     /// <summary>
     /// Sets a new password with the code from the email, for people who can't sign in anymore.
     /// </summary>
     [AllowAnonymous]
     [HttpPost("reset-password")]
+    [EnableRateLimiting(RateLimits.Guessing)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult> ResetPassword (PasswordResetDto dto)
     {
         if (await FindUserAsync(dto.Email) is not { } user)
@@ -224,9 +235,11 @@ public class AccountController(
     /// Needs the password, because this can't be undone. It is a POST, because not everything passes on the body of a DELETE.
     /// </remarks>
     [HttpPost("delete")]
+    [EnableRateLimiting(RateLimits.Guessing)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult> Delete (AccountDeleteDto dto, CancellationToken cancellationToken)
     {
         if (await userManager.GetUserAsync(User) is not { } user)
@@ -243,6 +256,26 @@ public class AccountController(
 
     private async Task<User?> FindUserAsync (string? email) =>
         string.IsNullOrEmpty(email) ? null : await userManager.FindByEmailAsync(email);
+
+    /// <summary>
+    /// Answers the same when nobody has this address, so it doesn't tell who has an account.
+    /// </summary>
+    private async Task<ActionResult> SendCodeAsync (string? email, Func<User, Task> send)
+    {
+        var user = await FindUserAsync(email);
+
+        // By id, because the database finds the same user for different spellings of the address.
+        using var lease = codeLimiter.Ask(user?.Id.ToString() ?? userManager.NormalizeEmail(email) ?? "");
+        if (!lease.IsAcquired)
+        {
+            Response.SetRetryAfter(lease);
+            return Problem(resources.UserErrors.TooManyTries, statusCode: StatusCodes.Status429TooManyRequests);
+        }
+
+        if (user is not null)
+            await send(user);
+        return NoContent();
+    }
 
     private ObjectResult WrongCode () => Refused(IdentityResult.Failed(userManager.ErrorDescriber.InvalidToken()));
 

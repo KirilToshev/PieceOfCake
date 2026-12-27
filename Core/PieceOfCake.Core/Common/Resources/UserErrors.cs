@@ -103,6 +103,8 @@ public class UserErrors : IUserErrors
 
     public string PasswordTooShort => GetString(nameof(PasswordTooShort));
 
+    public string TooManyTries => GetString(nameof(TooManyTries));
+
     public string UsersNotFound => GetString(nameof(UsersNotFound));
 
     private string GetString (string name) => _localizer[name]!;

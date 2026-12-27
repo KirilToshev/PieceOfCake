@@ -1,9 +1,13 @@
+using System.Net;
 using System.Net.Http.Headers;
+using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authentication.BearerToken;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PieceOfCake.DAL;
@@ -84,7 +88,24 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     protected override void ConfigureWebHost (IWebHostBuilder builder) => builder
         .UseSetting("ConnectionStrings:SqlDatabase", _container.GetConnectionString().Replace("Database=master", "Database=PieceOfCake"))
         .UseSetting("Email:Host", _mail.Hostname)
-        .UseSetting("Email:Port", _mail.SmtpPort.ToString());
+        .UseSetting("Email:Port", _mail.SmtpPort.ToString())
+        .ConfigureTestServices(services => services.AddSingleton<IStartupFilter, NewAddressForEveryRequest>());
+
+    /// <summary>
+    /// Requests in a test have no internet address. This gives each one its own, so the tests don't use up the limits of each other.
+    /// </summary>
+    private class NewAddressForEveryRequest : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure (Action<IApplicationBuilder> next) => app =>
+        {
+            app.Use((context, nextStep) =>
+            {
+                context.Connection.RemoteIpAddress ??= new IPAddress(RandomNumberGenerator.GetBytes(4));
+                return nextStep();
+            });
+            next(app);
+        };
+    }
 
     public async Task InitializeAsync ()
     {
