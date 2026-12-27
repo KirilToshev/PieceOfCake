@@ -4,7 +4,7 @@ The plan, and what we learned building it. `infra/bootstrap` and `infra/main` ex
 
 ## Goal
 
-Run the Web API and its database on Azure at little or no cost, and try a few requests. **The API must only be reachable from our own IP address** until the user accounts are finished, see section 2 of [TODO.md](../TODO.md).
+Run the Web API and its database on Azure at little or no cost. Everyone can reach the API, but without an account only registering, signing in, `/swagger` and `/health` work.
 
 **Everything is defined as code in this repo.** Terraform describes the Azure resources and the GitHub settings. GitHub Actions workflows describe the CI/CD pipelines and run Terraform. Nothing is created or changed by hand in the Azure portal, except the first setup below.
 
@@ -15,7 +15,7 @@ Run the Web API and its database on Azure at little or no cost, and try a few re
 | Database | Azure SQL Database, [free offer](https://learn.microsoft.com/en-us/azure/azure-sql/database/free-tier) | 100,000 vCore-seconds and 32 GB a month per database |
 | Web API | [Azure Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/billing), consumption plan | Monthly free grant, scales to zero, runs the existing Dockerfile |
 | `PieceOfCake.DbMigrator` | [Container Apps job](https://learn.microsoft.com/en-us/azure/container-apps/jobs), manual trigger | Runs once and exits, like in Docker Compose |
-| Access | [IP restriction](https://learn.microsoft.com/en-us/azure/container-apps/ip-restrictions) on the ingress | Without rules, everyone gets in |
+| Access | Open to everyone | Endpoints need a login, and [limits](users.md) stop guessing. To close it again, add an [IP restriction](https://learn.microsoft.com/en-us/azure/container-apps/ip-restrictions) to the ingress in `infra/main/web-api.tf` |
 | Images | GitHub Container Registry | No monthly price, unlike Azure's. Container Apps accepts any registry, but Microsoft's pages don't name this one, so try it first |
 | Terraform state | [Azure Storage](https://developer.hashicorp.com/terraform/language/backend/azurerm) | Shared by the pipeline and our computers, with locking |
 
@@ -46,7 +46,7 @@ infra/
 2. Build both images and push them, tagged with the commit id instead of `latest`. **Done.**
 3. `terraform apply`.
 4. Set the new image on the migrator job, start it, and wait for it to succeed.
-5. Only then set the new image on the Web API, and check that it responds.
+5. Only then set the new image on the Web API, wait until Azure says it is ready, and check that a request without a login gets a 401.
 
 Terraform would update the job and the API together, and doesn't run the job. So it creates both, but ignores later image changes (`ignore_changes`), and the pipeline does steps 4 and 5.
 
@@ -55,7 +55,7 @@ Terraform would update the job and the API together, and doesn't run the job. So
 - **No stored Azure password in GitHub.** The workflows sign in with [OpenID Connect](https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect).
 - **No secrets in Terraform.** Terraform [saves secret values in its state](https://developer.hashicorp.com/terraform/language/manage-sensitive-data), even when marked `sensitive`. This is the main reason to log in to the database without passwords.
 - **Never commit** state files, `.terraform/` or `*.tfvars`. Do commit `.terraform.lock.hcl`. Add these to `.gitignore` before the first `terraform init`.
-- **Our IP address** is a GitHub secret passed to Terraform, not a value in the repo. When it changes, update `terraform.tfvars` in both `infra` folders, apply `bootstrap`, and re-run the last CD run.
+- **Our IP address** lets us connect to the database. It is a GitHub secret passed to Terraform, not a value in the repo. When it changes, update `terraform.tfvars` in both `infra` folders, apply `bootstrap`, and re-run the last CD run.
 
 ## Domain and DNS
 
@@ -70,7 +70,7 @@ Terraform signs in to Cloudflare with a token. There are two, both only for this
 
 They are the only GitHub secrets we enter by hand. `bootstrap` creates the others, but its state would then contain the tokens. To replace a token, choose **Roll** in Cloudflare and save the new value in GitHub.
 
-Records for Azure must be **DNS only** in Cloudflare (`proxied = false`), because Azure can't create or renew its free certificate through the proxy. The certificate also needs the IP restriction to be gone.
+Records for Azure must be **DNS only** in Cloudflare (`proxied = false`), because Azure can't create or renew its free certificate through the proxy. The certificate also needs the API to be open to everyone.
 
 ## Passwords
 
@@ -96,7 +96,6 @@ They aren't secrets of the container app, because the plan job can read those, a
 - **Database users need a SQL script.** The migrator needs `db_ddladmin`, `db_datareader` and `db_datawriter`. The Web API only needs `db_datareader` and `db_datawriter`. Tested locally with these roles: the migrator can create everything, and the Web API can't change the schema. The script is `infra/main/database-users.sql`. We run it by hand in SSMS, once per database, because the pipeline would need the firewall opened for GitHub's runners. Only the server's Entra administrator can create these users. That is the group `sql-admins-pieceofcake` from `bootstrap`, with only us in it. Never add the app's identities to it.
 - **The database accepts connections from all of Azure**, also from other customers, because the app has no fixed address there. They still need an account in our database, and there are no passwords to guess. Closing this needs a virtual network, which can cost extra.
 - **What the migrator printed** is in the `log-pieceofcake` workspace in the portal, under Logs, a few minutes later: `ContainerAppConsoleLogs_CL | where ContainerJobName_s == "job-pieceofcake-migrator" | project TimeGenerated, Log_s | order by TimeGenerated asc`.
-- **The pipeline can't call the API.** The IP rule also blocks GitHub's runners. So it asks Azure whether the new version is ready, which means that `/health` answered, and checks that its own request is refused with a 403.
 - **A probe can only call a page that is already released.** Terraform is applied before the image is updated, so a probe for a new page would first ask the old version, which doesn't have it. Release the page first, and the probe after that.
 - **`terraform plan` on pull requests needs its own Azure sign-in.** Azure only trusts the exact branch, environment or event it was told about. So `id-pieceofcake-plan` from `bootstrap` is trusted for pull requests, and can only read. The `Reader` role isn't enough: Terraform also reads the secrets of container apps and jobs, so it has a small extra role for that. Ours have no secrets. If one is ever added, code in a pull request could read it.
 - **The first push of a new image name fails with `denied`.** It happened once for each image. Re-run the failed job.
@@ -120,13 +119,14 @@ They aren't secrets of the container app, because the plan job can read those, a
 | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `true`, so links use the public https address, and the [limits](users.md) count per visitor. Without it, all visitors would share one count | |
 | `Email__Host` and `Email__From` | Mailjet's server, and `noreply@piece-of-cake.app` | |
 | `Email__KeyVault` and `Email__KeyVaultClientId` | Where the login for Mailjet is, and the client id of `id-pieceofcake-webapi`, which may read it | |
-| Ingress | External, target port 8080, with the IP rule | None |
+| Ingress | External, target port 8080 | None |
 
 The connection string has no password: `Server=sql-pieceofcake.database.windows.net;Database=PieceOfCake;Authentication=Active Directory Managed Identity;User Id=<client id>;Encrypt=True;Connect Timeout=60`. Terraform builds it in `infra/main/container-apps.tf`. Use the identity's client id, not its object id. Leave `TrustServerCertificate` out, because Azure has a real certificate.
 
 ## Expect
 
-- **Slow first request.** The API scales to zero, and the free database pauses after 15 minutes without use. The connection already retries (`EnableRetryOnFailure`), but check that this is long enough.
-- **API documentation.** Open `/swagger` on the Azure address to read about the endpoints and try them, or use `PieceOfCake.WebApi.http`. Like the rest of the API, it only opens from our own IP address.
-- **Paused at the limit.** Open connections keep the database awake and use up the monthly amount.
+- **Slow first request.** The API scales to zero, and the free database pauses after 60 minutes without use. The free offer [doesn't let us change that](https://learn.microsoft.com/en-us/azure/azure-sql/database/free-offer). The connection already retries (`EnableRetryOnFailure`), but check that this is long enough.
+- **API documentation.** Open `/swagger` on the Azure address to read about the endpoints and try them, or use `PieceOfCake.WebApi.http`. Everyone can see it, because it only shows which endpoints exist, and the code is public anyway.
+- **Paused at the limit.** The free amount is enough for about 55 hours awake a month. Every use keeps the database awake for at least an hour, also when a stranger tries to sign in. When the amount is used up, nothing that needs the database works until the first day of the next month. No data is lost. The metric `free_amount_remaining` of the database shows what is left.
+- **Costs at worst.** If bots keep the API awake for a whole month, it costs about $15 (checked on 2026-12-27), because only one copy runs. The budget alert warns us by email.
 - **HTTPS.** Azure handles HTTPS and calls the container over HTTP. Tested locally with a simulated proxy: no redirect loop, and links use the public https address.

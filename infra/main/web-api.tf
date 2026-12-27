@@ -1,4 +1,4 @@
-# The Web API. Only open to our own computer until the user accounts are finished.
+# The Web API. Everyone can reach it, but nearly everything needs a login.
 resource "azurerm_container_app" "webapi" {
   name                         = "ca-pieceofcake-webapi"
   resource_group_name          = data.azurerm_resource_group.app.name
@@ -17,14 +17,6 @@ resource "azurerm_container_app" "webapi" {
   ingress {
     external_enabled = true
     target_port      = 8080
-
-    # Everyone else gets a 403. Without a rule, everyone gets in, and could register and guess passwords.
-    # Finish the steps before "Remove the IP restriction" in TODO.md first.
-    ip_security_restriction {
-      name             = "our-computer"
-      action           = "Allow"
-      ip_address_range = "${var.our_ip_address}/32"
-    }
 
     traffic_weight {
       latest_revision = true
@@ -80,7 +72,7 @@ resource "azurerm_container_app" "webapi" {
         value = azurerm_user_assigned_identity.webapi.client_id
       }
 
-      # Azure calls /health to see how the app is doing. The IP rule above doesn't apply to these calls.
+      # Azure calls /health to see how the app is doing.
       # Has it started? Asked every second, so waking up stays fast. Gives up after about a minute.
       startup_probe {
         transport               = "HTTP"
