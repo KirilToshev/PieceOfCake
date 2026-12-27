@@ -1,7 +1,7 @@
 namespace PieceOfCake.Core.Common.Persistence;
 
 /// <summary>
-/// Translates between users and their email addresses. Entities only store the id of a user.
+/// The little that the business rules need to know about accounts. Entities only store the id of a user.
 /// </summary>
 public interface IUserRepository
 {
@@ -11,4 +11,9 @@ public interface IUserRepository
     /// The email addresses by user id. Ids without an account are not in the answer.
     /// </summary>
     Task<IReadOnlyDictionary<Guid, string>> GetEmailsAsync (IEnumerable<Guid> userIds, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Deletes the account. Their dishes stay, without an owner. The database refuses it while they have a place in a menu.
+    /// </summary>
+    Task DeleteAsync (Guid userId, CancellationToken cancellationToken);
 }

@@ -207,6 +207,9 @@
   <data name="OnlyOwnerCanChange" xml:space="preserve">
     <value>{0}: само собственикът или администратор може да го променя или изтрива.</value>
   </data>
+  <data name="OwnAdminAccount" xml:space="preserve">
+    <value>Администраторите не могат да изтрият профила си. Първо друг администратор трябва да отнеме администраторската ви роля.</value>
+  </data>
   <data name="OwnAdminRole" xml:space="preserve">
     <value>Не можете да отнемете собствената си администраторска роля. Това трябва да направи друг администратор.</value>
   </data>
