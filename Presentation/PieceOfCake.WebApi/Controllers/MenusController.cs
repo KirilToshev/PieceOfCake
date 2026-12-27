@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using PieceOfCake.Application.MenuFeature.Dtos;
 using PieceOfCake.Application.MenuFeature.Services;
 using PieceOfCake.Core.Common.Resources;
+using PieceOfCake.WebApi.RateLimiting;
 
 namespace PieceOfCake.WebApi.Controllers;
 
@@ -30,10 +32,12 @@ public class MenusController(IMenuService service, IResources resources)
     /// They get the first free place. To make room, raise the number of people of the menu.
     /// </summary>
     [HttpPost("{id:guid}/people")]
+    [EnableRateLimiting(RateLimits.FindingPeople)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<MenuGetDto>> AddPerson (Guid id, MenuPersonAddDto dto, CancellationToken cancellationToken)
     {
         var result = await service.AddPersonAsync(id, dto, cancellationToken);

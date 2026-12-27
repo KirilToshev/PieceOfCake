@@ -255,6 +255,9 @@
   <data name="StartDateIsMandatory" xml:space="preserve">
     <value>Стартова дата е задължителна.</value>
   </data>
+  <data name="TooManyTries" xml:space="preserve">
+    <value>Твърде много опити. Опитайте отново по-късно.</value>
+  </data>
   <data name="UsersNotFound" xml:space="preserve">
     <value>Няма регистрирани потребители с тези id: {0}.</value>
   </data>

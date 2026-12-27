@@ -48,5 +48,6 @@ public interface IUserErrors
     public string PasswordRequiresSymbol { get; }
     public string PasswordRequiresUpper { get; }
     public string PasswordTooShort { get; }
+    public string TooManyTries { get; }
     public string UsersNotFound { get; }
 }

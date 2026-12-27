@@ -12,6 +12,17 @@ What people can do in PieceOfCake, seen from the business side. Agreed on 2026-1
 - We send codes and not links, because they work the same in both apps, and don't need a web page.
 - When someone registers with the address of someone else, they can't use the account. The real owner can take it over with "forgot password".
 - Emails are in English or Bulgarian, like the app of the person who asked for it.
+
+Nobody can do these things too often. Whoever does gets an error 429, which also says how long to wait:
+
+| What | Limit | Counted per |
+|---|---|---|
+| Trying a password or a code | 20 in 5 minutes | Internet address |
+| Registering, or asking for a code | 10 in an hour | Internet address |
+| Asking for a code | 5 in an hour | Person who gets the code |
+| Adding someone to a menu | 30 in an hour | User who adds them |
+
+A family or an office often shares one internet address, so these limits are higher than one person needs.
 - Accounts from before 2026-12-27 count as confirmed, because only we could register then.
 
 ### Dishes
@@ -98,5 +109,6 @@ A phone that is still signed in can use the app for up to an hour, because its t
 - Whether someone may change a dish or a menu depends on its owner, so the services in Application check that. For someone else, a menu looks like it doesn't exist.
 - Each action has its own policy, which says which roles may do it. Controllers only name the policy, so a new role doesn't change them.
 - ASP.NET Core Identity checks the codes, but `EmailCodeProvider` makes them. The codes that come with Identity can be guessed without a limit. Only a hash of a code is stored, in the table `AspNetUserTokens`.
+- The limits are in the folder `RateLimiting` of the Web API. An endpoint that everyone can use needs one, and a test fails when it is missing. The counts are in memory, which only works while one copy of the app is running (`max_replicas = 1`).
 - Emails go out over SMTP, with the settings in the `Email` section. On our own computer, a test mail server in Docker catches them.
 - The roles are part of the cookie and the token. A change counts after signing in again, or within an hour otherwise.
