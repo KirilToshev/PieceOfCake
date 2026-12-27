@@ -154,7 +154,7 @@
     <value>Преминаване от състояние {0} към състояние {1} е невалидно.</value>
   </data>
   <data name="ItemIsInUse" xml:space="preserve">
-    <value>{0} не може да бъде изтрит поради съществуваща употреба.</value>
+    <value>{0} не може да се изтрие, защото се използва в {1}.</value>
   </data>
   <data name="LoginFailed" xml:space="preserve">
     <value>Грешен имейл адрес или парола.</value>
@@ -206,6 +206,9 @@
   </data>
   <data name="OnlyOwnerCanChange" xml:space="preserve">
     <value>{0}: само собственикът или администратор може да го променя или изтрива.</value>
+  </data>
+  <data name="OwnAdminAccount" xml:space="preserve">
+    <value>Администраторите не могат да изтрият профила си. Първо друг администратор трябва да отнеме администраторската ви роля.</value>
   </data>
   <data name="OwnAdminRole" xml:space="preserve">
     <value>Не можете да отнемете собствената си администраторска роля. Това трябва да направи друг администратор.</value>

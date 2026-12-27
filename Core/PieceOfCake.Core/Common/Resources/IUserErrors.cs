@@ -38,6 +38,7 @@ public interface IUserErrors
     public string EmailNotFound { get; }
     public string LoginFailed { get; }
     public string LoginLockedOut { get; }
+    public string OwnAdminAccount { get; }
     public string OwnAdminRole { get; }
     public string PasswordIsWrong { get; }
     public string PasswordRequiresDigit { get; }

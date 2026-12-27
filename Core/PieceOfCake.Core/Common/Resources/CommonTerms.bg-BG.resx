@@ -120,11 +120,17 @@
   <data name="Active" xml:space="preserve">
     <value>Активен</value>
   </data>
+  <data name="And" xml:space="preserve">
+    <value>и</value>
+  </data>
   <data name="AwaitingApproval" xml:space="preserve">
     <value>Очаква потвърждение</value>
   </data>
   <data name="Dish" xml:space="preserve">
     <value>Ястие</value>
+  </data>
+  <data name="Dishes" xml:space="preserve">
+    <value>{0} ястия</value>
   </data>
   <data name="Draft" xml:space="preserve">
     <value>Чернова</value>
@@ -133,16 +139,25 @@
     <value>Петък</value>
   </data>
   <data name="MealOfTheDayType" xml:space="preserve">
-    <value>Тип на ястие според момента от време през деня.</value>
+    <value>Тип хранене</value>
   </data>
   <data name="MeasureUnit" xml:space="preserve">
-    <value>Еденица за измерване</value>
+    <value>Единица за измерване</value>
   </data>
   <data name="Menu" xml:space="preserve">
     <value>Меню</value>
   </data>
+  <data name="Menus" xml:space="preserve">
+    <value>{0} менюта</value>
+  </data>
   <data name="Monday" xml:space="preserve">
     <value>Понеделник</value>
+  </data>
+  <data name="OneDish" xml:space="preserve">
+    <value>1 ястие</value>
+  </data>
+  <data name="OneMenu" xml:space="preserve">
+    <value>1 меню</value>
   </data>
   <data name="Person" xml:space="preserve">
     <value>Човек</value>

@@ -170,26 +170,19 @@ public class MealOfTheDayTypeServiceTests : TestsBase
         Assert.Equal(string.Format("Element with Id={0} does not exists.", notExistingId), result.Error);
     }
 
-    public static IEnumerable<object[]> TestGetPersonItemsData =>
-        new List<object[]>
-        {
-            new object[] { new Dish[] { Substitute.For<Dish>() }, new Menu[0] },
-            new object[] { new Dish[0], new Menu[] { Substitute.For<Menu>() } },
-        };
-
     [Theory]
-    [MemberData(nameof(TestGetPersonItemsData))]
-    public async Task Delete_Should_Fail_If_MealOfTheDayType_Is_In_Use(
-        IEnumerable<Dish> dishes,
-        IEnumerable<Menu> menus)
+    [InlineData(1, 0, "1 dish")]
+    [InlineData(0, 2, "2 menus")]
+    [InlineData(3, 1, "3 dishes and 1 menu")]
+    public async Task Delete_Should_Fail_If_MealOfTheDayType_Is_In_Use(int dishes, int menus, string expected)
     {
         var id = Fixture.Create<Guid>();
         _mealOfTheDayTypeRepoMock.GetByIdAsync(id, CancellationToken.None)
             .Returns(Task.FromResult(_mealOfTheDayTypeMock));
-        _dishRepoMock.AnyAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
-            .Returns(dishes.Any());
-        _menuRepoMock.AnyAsync(Arg.Any<Specification<Menu>>(), Arg.Any<CancellationToken>())
-            .Returns(menus.Any());
+        _dishRepoMock.CountAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
+            .Returns(dishes);
+        _menuRepoMock.CountAsync(Arg.Any<Specification<Menu>>(), Arg.Any<CancellationToken>())
+            .Returns(menus);
         var sut = new MealOfTheDayTypeService(Resources, _uowMock);
 
         var result = await sut.DeleteAsync(id, CancellationToken.None);
@@ -197,7 +190,7 @@ public class MealOfTheDayTypeServiceTests : TestsBase
         _mealOfTheDayTypeRepoMock.DidNotReceiveWithAnyArgs().Delete(default);
         await _uowMock.DidNotReceiveWithAnyArgs().SaveAsync(default);
         Assert.True(result.IsFailure);
-        Assert.Equal($"{Resources.CommonTerms.MealOfTheDayType} can't be deleted, because it is still being used.", result.Error);
+        Assert.Equal($"Meal type can't be deleted, because it is used in {expected}.", result.Error);
     }
 
     [Fact]
@@ -206,12 +199,6 @@ public class MealOfTheDayTypeServiceTests : TestsBase
         var id = Fixture.Create<Guid>();
         _mealOfTheDayTypeRepoMock.GetByIdAsync(id, CancellationToken.None)
             .Returns(Task.FromResult(_mealOfTheDayTypeMock));
-
-        _dishRepoMock.AnyAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
-            .Returns(false);
-
-        _menuRepoMock.AnyAsync(Arg.Any<Specification<Menu>>(), Arg.Any<CancellationToken>())
-            .Returns(false);
 
         var sut = new MealOfTheDayTypeService(Resources, _uowMock);
 

@@ -26,6 +26,9 @@ internal abstract class GenericRepository<TEntity>(PocDbContext context) : IGene
     public Task<bool> AnyAsync (Specification<TEntity> specification, CancellationToken cancellationToken) =>
         _entities.AnyAsync(specification.ToExpression(), cancellationToken);
 
+    public Task<int> CountAsync (Specification<TEntity> specification, CancellationToken cancellationToken) =>
+        _entities.CountAsync(specification.ToExpression(), cancellationToken);
+
     public void Insert (TEntity entity) => _entities.Add(entity);
 
     public void Update (TEntity entity)

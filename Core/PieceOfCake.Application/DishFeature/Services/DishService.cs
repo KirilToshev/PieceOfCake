@@ -76,11 +76,12 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
             .Bind(CheckOwner)
             .Bind(async dish =>
             {
-                var isUsedInMenu = await UnitOfWork.MenuRepository
-                    .AnyAsync(new MenuWithDishSpecification(dish.Id), cancellationToken);
-                if(isUsedInMenu)
-                    return Result.Failure(I18N.GenereteSentence(x => x.UserErrors.ItemIsInUse, x => x.CommonTerms.Dish));
-                
+                var menus = await UnitOfWork.MenuRepository
+                    .CountAsync(new MenuWithDishSpecification(dish.Id), cancellationToken);
+                var notInUse = CheckNotInUse(x => x.CommonTerms.Dish, menus: menus);
+                if (notInUse.IsFailure)
+                    return notInUse;
+
                 Repository.Delete(dish);
                 await UnitOfWork.SaveAsync(cancellationToken);
                 return Result.Success();

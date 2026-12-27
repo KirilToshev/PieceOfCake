@@ -154,7 +154,7 @@
     <value>Transition between state {0} and state {1} is invalid.</value>
   </data>
   <data name="ItemIsInUse" xml:space="preserve">
-    <value>{0} can't be deleted, because it is still being used.</value>
+    <value>{0} can't be deleted, because it is used in {1}.</value>
   </data>
   <data name="LoginFailed" xml:space="preserve">
     <value>The email address or password is wrong.</value>
@@ -206,6 +206,9 @@
   </data>
   <data name="OnlyOwnerCanChange" xml:space="preserve">
     <value>{0} can only be changed or deleted by its owner or an administrator.</value>
+  </data>
+  <data name="OwnAdminAccount" xml:space="preserve">
+    <value>Administrators can't delete their account. Another administrator has to take away your admin role first.</value>
   </data>
   <data name="OwnAdminRole" xml:space="preserve">
     <value>You can't take away your own admin role. Another administrator has to do that.</value>

@@ -20,4 +20,10 @@ internal class UserRepository(PocDbContext context) : IUserRepository
         await context.Users.Where(user => userIds.Contains(user.Id))
             .Select(user => new { user.Id, user.Email })
             .ToDictionaryAsync(user => user.Id, user => user.Email!, cancellationToken);
+
+    public async Task DeleteAsync (Guid userId, CancellationToken cancellationToken)
+    {
+        if (await context.Users.FindAsync([userId], cancellationToken) is { } user)
+            context.Users.Remove(user);
+    }
 }

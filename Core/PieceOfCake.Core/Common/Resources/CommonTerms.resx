@@ -120,11 +120,17 @@
   <data name="Active" xml:space="preserve">
     <value>Active</value>
   </data>
+  <data name="And" xml:space="preserve">
+    <value>and</value>
+  </data>
   <data name="AwaitingApproval" xml:space="preserve">
     <value>Awaiting Approval</value>
   </data>
   <data name="Dish" xml:space="preserve">
     <value>Dish</value>
+  </data>
+  <data name="Dishes" xml:space="preserve">
+    <value>{0} dishes</value>
   </data>
   <data name="Draft" xml:space="preserve">
     <value>Draft</value>
@@ -133,7 +139,7 @@
     <value>Friday</value>
   </data>
   <data name="MealOfTheDayType" xml:space="preserve">
-    <value>Types of meal, served throughout the day.</value>
+    <value>Meal type</value>
   </data>
   <data name="MeasureUnit" xml:space="preserve">
     <value>Measure Unit</value>
@@ -141,8 +147,17 @@
   <data name="Menu" xml:space="preserve">
     <value>Menu</value>
   </data>
+  <data name="Menus" xml:space="preserve">
+    <value>{0} menus</value>
+  </data>
   <data name="Monday" xml:space="preserve">
     <value>Monday</value>
+  </data>
+  <data name="OneDish" xml:space="preserve">
+    <value>1 dish</value>
+  </data>
+  <data name="OneMenu" xml:space="preserve">
+    <value>1 menu</value>
   </data>
   <data name="Person" xml:space="preserve">
     <value>Person</value>

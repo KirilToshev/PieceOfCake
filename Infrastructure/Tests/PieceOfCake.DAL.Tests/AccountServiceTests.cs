@@ -1,0 +1,96 @@
+using Microsoft.EntityFrameworkCore;
+using PieceOfCake.Application.AccountFeature.Services;
+using PieceOfCake.Application.DishFeature.Dtos;
+using PieceOfCake.Application.DishFeature.Services;
+using PieceOfCake.Application.IngredientFeature.Dtos;
+using PieceOfCake.Application.MenuFeature.Dtos;
+using PieceOfCake.Application.MenuFeature.Services;
+
+namespace PieceOfCake.DAL.Tests;
+
+public class AccountServiceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlServer)
+{
+    private static readonly CancellationToken None = CancellationToken.None;
+
+    /// <summary>
+    /// Adds a dish with a meal type of the same name, so a menu for that meal type only gets this dish.
+    /// </summary>
+    private async Task AddDish (TestUser owner, string name)
+    {
+        using var unitOfWork = NewUnitOfWork();
+        using var mealTypes = new MealOfTheDayTypeService(Resources, NewUnitOfWork());
+        using var dishes = new DishService(Resources, NewUnitOfWork(), owner);
+        Assert.True((await dishes.CreateAsync(new DishCreateDto
+        {
+            Name = name, Description = "Description", ServingSize = 2,
+            MealOfTheDayTypeIds = [(await mealTypes.CreateAsync(new MealOfTheDayTypeCreateDto { Name = name }, None)).Value.Id],
+            IngredientsDtos =
+            [
+                new IngredientCreateDto
+                {
+                    Quantity = 1,
+                    ProductId = (await unitOfWork.ProductRepository.GetAsync(None)).First().Id,
+                    MeasureUnitId = (await unitOfWork.MeasureUnitRepository.GetAsync(None)).First().Id
+                }
+            ]
+        }, None)).IsSuccess);
+    }
+
+    private async Task<Guid> AddMenu (TestUser owner, string dishName, params TestUser[] people)
+    {
+        using var unitOfWork = NewUnitOfWork();
+        var mealTypes = await unitOfWork.MealOfTheDayTypeRepository.GetAsync(None);
+        using var service = new MenuService(Resources, NewUnitOfWork(), owner);
+        var menu = (await service.CreateAsync(new MenuCreateDto
+        {
+            StartDate = new DateTime(2026, 1, 1), EndDate = new DateTime(2026, 1, 1),
+            People = people.Select(x => new MenuPersonCreateDto(x.Id)).ToList(),
+            MealOfTheDayTypes = [mealTypes.Single(x => x.Name == dishName).Id]
+        }, None)).Value;
+        Assert.True((await service.GenerateDishesListAsync(menu.Id, None)).IsSuccess);
+        return menu.Id;
+    }
+
+    [Fact]
+    public async Task Deleting_An_Account_Should_Only_Keep_What_Others_Use ()
+    {
+        var anna = await AddUser("anna@example.com");
+        foreach (var name in new[] { "Unused", "In own menu", "In menu of others", "In menu without owner", "Approved" })
+            await AddDish(anna, name);
+        await AddDish(CurrentUser, "Of someone else");
+        await using (var context = NewContext())
+        {
+            var approved = await context.Dishes.SingleAsync(x => x.Name == "Approved");
+            Assert.True(approved.SubmitForApproval().IsSuccess && approved.Appove().IsSuccess);
+            await context.SaveChangesAsync();
+        }
+
+        await AddMenu(anna, "In own menu", anna, CurrentUser);
+        await AddMenu(anna, "Approved", CurrentUser);
+        var menuOfOthers = await AddMenu(CurrentUser, "In menu of others", CurrentUser, anna);
+        var menuWithoutOwner = await AddMenu(CurrentUser, "In menu without owner", anna);
+        await using (var context = NewContext())
+            await context.Menus.Where(x => x.Id == menuWithoutOwner)
+                .ExecuteUpdateAsync(x => x.SetProperty(menu => menu.OwnerId, (Guid?)null));
+
+        using (var unitOfWork = NewUnitOfWork())
+            await new AccountService(unitOfWork, anna).DeleteMyAccountAsync(None);
+
+        await using var newContext = NewContext();
+        Assert.Equal([CurrentUser.Id], await newContext.Users.Select(x => x.Id).ToListAsync());
+
+        var dishes = await newContext.Dishes.Where(x => x.Description == "Description").ToListAsync();
+        Assert.Equal(
+            [("Approved", null), ("In menu of others", null), ("In menu without owner", null), ("Of someone else", CurrentUser.Id)],
+            dishes.Select(x => (x.Name.Value, x.OwnerId)).OrderBy(x => x.Value));
+
+        // The others keep their place, and the calendar stays.
+        var menus = await newContext.Menus.ToDictionaryAsync(x => x.Id);
+        Assert.Equal(new[] { menuOfOthers, menuWithoutOwner }.Order(), menus.Keys.Order());
+        var person = Assert.Single(menus[menuOfOthers].People);
+        Assert.Equal(1, person.Place);
+        Assert.Equal(CurrentUser.Id, person.UserId);
+        Assert.Empty(menus[menuWithoutOwner].People);
+        Assert.Equal(2, Assert.Single(Assert.Single(menus[menuOfOthers].Calendar).MealOfTheDayTypes).Dishes.Count());
+    }
+}

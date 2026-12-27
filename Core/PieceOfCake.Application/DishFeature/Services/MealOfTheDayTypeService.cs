@@ -62,15 +62,13 @@ public class MealOfTheDayTypeService :
         return GetEntityAsync(id, cancellationToken)
             .Bind(async mu =>
             {
-                var isInUse =
-                    await UnitOfWork.DishRepository
-                        .AnyAsync(new DishForMealOfTheDayTypesSpecification([id]), cancellationToken)
-                    || await UnitOfWork.MenuRepository
-                        .AnyAsync(new MenuWithMealOfTheDayTypeSpecification(id), cancellationToken);
-
-                if (isInUse)
-                    return Result.Failure(I18N
-                        .GenereteSentence(x => x.UserErrors.ItemIsInUse, x => x.CommonTerms.MealOfTheDayType));
+                var dishes = await UnitOfWork.DishRepository
+                    .CountAsync(new DishForMealOfTheDayTypesSpecification([id]), cancellationToken);
+                var menus = await UnitOfWork.MenuRepository
+                    .CountAsync(new MenuWithMealOfTheDayTypeSpecification(id), cancellationToken);
+                var notInUse = CheckNotInUse(x => x.CommonTerms.MealOfTheDayType, dishes, menus);
+                if (notInUse.IsFailure)
+                    return notInUse;
 
                 Repository.Delete(mu);
                 await UnitOfWork.SaveAsync(cancellationToken);
