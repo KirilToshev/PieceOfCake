@@ -144,8 +144,17 @@ public class ApiTests(ApiFixture api)
         Assert.Equal(2, saved!.CalendarItems.Count());
         Assert.All(saved.CalendarItems, day => Assert.Equal(["Soup", "Soup"], Assert.Single(day.MealOfTheDayTypeDtos).Dishes.Select(x => x.Name)));
 
-        await ReadError(await _client.DeleteAsync($"/api/dishes/{dish.Id}"), HttpStatusCode.Conflict);
-        await ReadError(await _client.DeleteAsync($"/api/products/{product.Id}"), HttpStatusCode.Conflict);
+        foreach (var (language, url, expected) in new[]
+        {
+            ("en-US", $"dishes/{dish.Id}", "Dish can't be deleted, because it is used in 1 menu."),
+            ("en-US", $"products/{product.Id}", "Product can't be deleted, because it is used in 1 dish."),
+            ("bg-BG", $"meal-of-the-day-types/{mealType.Id}", "Тип хранене не може да се изтрие, защото се използва в 1 ястие и 1 меню.")
+        })
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Delete, $"/api/{url}");
+            request.Headers.Add("Accept-Language", language);
+            Assert.Equal(expected, await ReadError(await _client.SendAsync(request), HttpStatusCode.Conflict));
+        }
 
         Assert.Equal(HttpStatusCode.NoContent, (await _client.DeleteAsync($"/api/menus/{menu.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await _client.DeleteAsync($"/api/dishes/{dish.Id}")).StatusCode);

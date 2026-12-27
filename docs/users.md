@@ -64,7 +64,7 @@ Administrators can't take away their own `admin` role. So there is always at lea
 
 Measure units and meal types are short lists that rarely change, and duplicates would spoil the shopping list later. That is why only an administrator adds them.
 
-Nobody can delete something that is still in use, not even an administrator, because that would break the dishes and menus of others. The message says how many use it, for example "This product is used in 5 dishes".
+Nobody can delete something that is still in use, not even an administrator, because that would break the dishes and menus of others. The message says how many use it, for example "Product can't be deleted, because it is used in 5 dishes". It also counts the private menus of others, but doesn't say whose they are.
 
 ### Deleting an account
 

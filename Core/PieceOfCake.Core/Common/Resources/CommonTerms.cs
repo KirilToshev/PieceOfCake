@@ -24,6 +24,12 @@ public class CommonTerms : ICommonTerms
 
     public string MealOfTheDayType => GetString(nameof(MealOfTheDayType));
 
+    public string And => GetString(nameof(And));
+
+    public string Dishes (int count) => count == 1 ? GetString("OneDish") : string.Format(GetString(nameof(Dishes)), count);
+
+    public string Menus (int count) => count == 1 ? GetString("OneMenu") : string.Format(GetString(nameof(Menus)), count);
+
     public string DishState (DishState state)
     {
         return GetString(state.ToString());

@@ -21,6 +21,11 @@ public interface IGenericRepository<TEntity> where TEntity : class
     /// </summary>
     Task<bool> AnyAsync (Specification<TEntity> specification, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Counts the matches without loading any entities.
+    /// </summary>
+    Task<int> CountAsync (Specification<TEntity> specification, CancellationToken cancellationToken);
+
     void Insert (TEntity entity);
 
     void Update (TEntity entity);

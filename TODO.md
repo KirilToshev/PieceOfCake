@@ -43,9 +43,9 @@ What users and roles can do is in [docs/users.md](docs/users.md).
 - [x] Say who eats from a menu: registered users, and names for people without an account (new table `MenuPerson`)
 - [x] An endpoint for what the signed-in user eats on a given date: `GET /api/meals?date=2026-01-31`
 - [x] Give menus an optional name (new migration), and group what someone eats by menu, with the owner, period and name of each
-- [ ] **This is the next step.** When something can't be deleted because it is in use, say how many dishes or menus use it. The message only says that it is in use now
-- [ ] Test each endpoint without a login, with the wrong role, and with the right one
-- [ ] Let people delete their own account. Empty their places in menus of others first, because the database refuses it otherwise
+- [x] When something can't be deleted because it is in use, say how many dishes or menus use it
+- [x] Test each endpoint without a login, with the wrong role, and with the right one: `LockedEndpointsTests` finds them in the app itself, so new ones are tested too
+- [ ] **This is the next step.** Let people delete their own account. Empty their places in menus of others first, because the database refuses it otherwise
 - [ ] Emails to confirm an address and to reset a password. Needs an email service. Do this before removing the IP restriction
 - [ ] Limit how often one address can register or try to sign in, and how often a user can link people by email. Both tell whether someone has an account. Do this before removing the IP restriction
 - [ ] Remove the IP restriction on Azure, in Terraform. Decide first whether `/swagger` stays open to everyone

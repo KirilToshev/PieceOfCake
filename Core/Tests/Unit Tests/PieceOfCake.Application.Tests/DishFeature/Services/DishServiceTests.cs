@@ -48,9 +48,6 @@ public class DishServiceTests : TestsBase
 
         _dishRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(null as Dish));
-
-        _menuRepoMock.AnyAsync(Arg.Any<Specification<Menu>>(), Arg.Any<CancellationToken>())
-            .Returns(false);
     }
 
     [Fact]
@@ -605,8 +602,8 @@ public class DishServiceTests : TestsBase
         var id = Fixture.Create<Guid>();
         _dishRepoMock.GetByIdAsync(Arg.Is(id), CancellationToken.None)
             .Returns(Task.FromResult(_dishFakes.Breakfast()));
-        _menuRepoMock.AnyAsync(Arg.Any<Specification<Menu>>(), Arg.Any<CancellationToken>())
-            .Returns(true);
+        _menuRepoMock.CountAsync(Arg.Any<Specification<Menu>>(), Arg.Any<CancellationToken>())
+            .Returns(2);
 
         var sut = new DishService(Resources, _uowMock, CurrentUser);
         var result = await sut.DeleteAsync(id, CancellationToken.None);
@@ -614,7 +611,7 @@ public class DishServiceTests : TestsBase
         _dishRepoMock.DidNotReceiveWithAnyArgs().Delete(default);
         await _uowMock.DidNotReceiveWithAnyArgs().SaveAsync(default);
         Assert.True(result.IsFailure);
-        Assert.Equal($"{Resources.CommonTerms.Dish} can't be deleted, because it is still being used.", result.Error);
+        Assert.Equal("Dish can't be deleted, because it is used in 2 menus.", result.Error);
     }
 
     [Fact]
