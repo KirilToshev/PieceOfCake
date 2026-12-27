@@ -42,5 +42,8 @@ jobs:
         run: terraform init -input=false -lockfile=readonly
 
       # Without a lock, because that needs write access. Nothing is changed here, so it is safe.
-      - name: Show what would change in Azure
+      - name: Show what would change in Azure and in our DNS
+        env:
+          # Can only read, unlike the one in deploy.yml, because code in a pull request could get hold of it.
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PLAN_API_TOKEN }}
         run: terraform plan -input=false -lock=false

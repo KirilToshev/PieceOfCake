@@ -73,9 +73,13 @@ public class UserErrors : IUserErrors
 
     public string ServingSizeMustBeLessThanByteLimit => GetString(nameof(ServingSizeMustBeLessThanByteLimit));
 
+    public string CodeIsWrong => GetString(nameof(CodeIsWrong));
+
     public string EmailAlreadyExists => GetString(nameof(EmailAlreadyExists));
 
     public string EmailIsInvalid => GetString(nameof(EmailIsInvalid));
+
+    public string EmailNotConfirmed => GetString(nameof(EmailNotConfirmed));
 
     public string EmailNotFound => GetString(nameof(EmailNotFound));
 

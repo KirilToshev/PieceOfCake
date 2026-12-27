@@ -4,6 +4,16 @@ What people can do in PieceOfCake, seen from the business side. Agreed on 2026-1
 
 ## Requirements
 
+### Accounts
+
+- People register with an email address and a password. They can only sign in after **confirming the address**: we email a code of 6 digits, and they type it in the app.
+- Whoever forgot their password gets a code in the same way, and chooses a new password with it. Their other devices then have to sign in again, within an hour.
+- A code works for 15 minutes and for 5 tries. After that, or when the email never came, people ask for a new one. Only the newest code works.
+- We send codes and not links, because they work the same in both apps, and don't need a web page.
+- When someone registers with the address of someone else, they can't use the account. The real owner can take it over with "forgot password".
+- Emails are in English or Bulgarian, like the app of the person who asked for it.
+- Accounts from before 2026-12-27 count as confirmed, because only we could register then.
+
 ### Dishes
 
 - A dish has an **owner**: the user who added it. The starting dishes have no owner, so only an administrator can change them.
@@ -87,4 +97,6 @@ A phone that is still signed in can use the app for up to an hour, because its t
 - Which user eats which dish follows from the menu: its calendar and the user's place. Dishes don't store it, because a dish is a shared recipe that many menus use, and the calendar can be generated again.
 - Whether someone may change a dish or a menu depends on its owner, so the services in Application check that. For someone else, a menu looks like it doesn't exist.
 - Each action has its own policy, which says which roles may do it. Controllers only name the policy, so a new role doesn't change them.
+- ASP.NET Core Identity checks the codes, but `EmailCodeProvider` makes them. The codes that come with Identity can be guessed without a limit. Only a hash of a code is stored, in the table `AspNetUserTokens`.
+- Emails go out over SMTP, with the settings in the `Email` section. On our own computer, a test mail server in Docker catches them.
 - The roles are part of the cookie and the token. A change counts after signing in again, or within an hour otherwise.

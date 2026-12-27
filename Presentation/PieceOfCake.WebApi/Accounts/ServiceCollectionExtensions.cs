@@ -23,13 +23,18 @@ public static class ServiceCollectionExtensions
                 options.Password.RequireLowercase = true;
                 options.Password.RequireUppercase = true;
                 options.Password.RequireNonAlphanumeric = true;
+
+                options.Tokens.EmailConfirmationTokenProvider = EmailCodeProvider.Name;
+                options.Tokens.PasswordResetTokenProvider = EmailCodeProvider.Name;
             })
             .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<PocDbContext>()
-            .AddErrorDescriber<AccountErrors>();
+            .AddErrorDescriber<AccountErrors>()
+            .AddTokenProvider<EmailCodeProvider>(EmailCodeProvider.Name);
 
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, CurrentUser>();
+        services.AddScoped<AccountEmails>();
 
         // Without the name, the keys only work for an app that runs from the same folder.
         services.AddDataProtection()

@@ -34,8 +34,25 @@ public class AccountTests(ApiFixture api)
     {
         var email = NewEmail();
         Assert.Equal(HttpStatusCode.NoContent, (await Register(email)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Confirm(email, await ReadCode(email))).StatusCode);
         return email;
     }
+
+    private async Task<string> ReadCode (string email) => (await api.GetEmails(email))[0].Code;
+
+    private static string OtherThan (string code) => code == "000000" ? "111111" : "000000";
+
+    private Task<HttpResponseMessage> Confirm (string email, string code) =>
+        _client.PostAsJsonAsync("/api/account/confirm-email", new { email, code });
+
+    private Task<HttpResponseMessage> ResendConfirmation (string email) =>
+        _client.PostAsJsonAsync("/api/account/resend-confirmation", new { email });
+
+    private Task<HttpResponseMessage> ForgotPassword (string email) =>
+        _client.PostAsJsonAsync("/api/account/forgot-password", new { email });
+
+    private Task<HttpResponseMessage> ResetPassword (string email, string code, string newPassword = "Another-password-2") =>
+        _client.PostAsJsonAsync("/api/account/reset-password", new { email, code, newPassword });
 
     private static async Task<AccessTokenResponse> ReadToken (HttpResponseMessage response)
     {
@@ -58,6 +75,178 @@ public class AccountTests(ApiFixture api)
         Assert.Equal(expected, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<ProblemDetails>())!.Detail!;
     }
+
+    [Fact]
+    public async Task Account_Should_Only_Sign_In_After_Confirming_The_Address ()
+    {
+        var email = NewEmail();
+        await Register(email);
+
+        // Only someone who knows the password hears that the account exists.
+        Assert.Contains("password is wrong", await ReadError(await Login(email, "wrong password"), HttpStatusCode.Unauthorized));
+        Assert.Contains("Confirm your email address first", await ReadError(await Login(email), HttpStatusCode.Forbidden));
+
+        var code = await ReadCode(email);
+        Assert.Contains("code is wrong", await ReadError(await Confirm(email, OtherThan(code)), HttpStatusCode.BadRequest));
+        Assert.Contains("code is wrong", await ReadError(await Confirm(NewEmail(), code), HttpStatusCode.BadRequest));
+        Assert.Equal(HttpStatusCode.Forbidden, (await Login(email)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await Confirm(email, code)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Login(email)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Address_Should_Be_Confirmed_With_The_Newest_Code ()
+    {
+        var email = NewEmail();
+        await Register(email);
+        var first = await ReadCode(email);
+        Assert.Equal(HttpStatusCode.NoContent, (await ResendConfirmation(email)).StatusCode);
+        var second = await ReadCode(email);
+
+        // Once in a million times, both codes are the same.
+        if (first != second)
+            Assert.Equal(HttpStatusCode.BadRequest, (await Confirm(email, first)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Confirm(email, second)).StatusCode);
+
+        // Nobody else gets an email, but the answer doesn't tell.
+        var unknown = NewEmail();
+        foreach (var address in new[] { email, unknown })
+            Assert.Equal(HttpStatusCode.NoContent, (await ResendConfirmation(address)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await ForgotPassword(unknown)).StatusCode);
+        Assert.Equal(2, (await api.GetEmails(email)).Count);
+        Assert.Empty(await api.GetEmails(unknown));
+    }
+
+    [Theory]
+    [InlineData("en-US", "Confirm your email address", "Welcome to PieceOfCake!", "Choose a new password")]
+    [InlineData("bg-BG", "Потвърдете имейл адреса си", "Добре дошли в PieceOfCake!", "Изберете нова парола")]
+    public async Task Emails_Should_Be_In_The_Language_Of_The_Request (string language, string subject, string text, string resetSubject)
+    {
+        var email = NewEmail();
+        _client.DefaultRequestHeaders.Add("Accept-Language", language);
+
+        await Register(email);
+        var confirmation = Assert.Single(await api.GetEmails(email));
+        Assert.Equal(subject, confirmation.Subject);
+        Assert.Contains(text, confirmation.Text);
+        Assert.Contains("15 ", confirmation.Text);
+
+        await ForgotPassword(email);
+        Assert.Equal(resetSubject, (await api.GetEmails(email))[0].Subject);
+    }
+
+    [Fact]
+    public async Task Forgotten_Password_Should_Be_Replaced_With_A_Code ()
+    {
+        const string newPassword = "Another-password-2";
+        var email = await RegisterNewUser();
+        var token = await ReadToken(await Login(email));
+        for (var i = 0; i < 5; i++)
+            await Login(email, "wrong password");
+        Assert.Contains("Too many wrong passwords", await ReadError(await Login(email), HttpStatusCode.Unauthorized));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await ForgotPassword(email)).StatusCode);
+        var code = await ReadCode(email);
+        Assert.Contains("code is wrong", await ReadError(await ResetPassword(email, OtherThan(code)), HttpStatusCode.BadRequest));
+        Assert.Contains("code is wrong", await ReadError(await ResetPassword(NewEmail(), code), HttpStatusCode.BadRequest));
+        // A weak password doesn't use up the code.
+        Assert.Contains("at least 6 characters", await ReadError(await ResetPassword(email, code, "Ab1!x"), HttpStatusCode.BadRequest));
+        Assert.Equal(HttpStatusCode.NoContent, (await ResetPassword(email, code, newPassword)).StatusCode);
+
+        // The new password works at once, also after too many wrong ones. Other devices have to sign in again.
+        Assert.Equal(HttpStatusCode.OK, (await Login(email, newPassword)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Login(email)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Refresh(token.RefreshToken)).StatusCode);
+        Assert.Contains("code is wrong", await ReadError(await ResetPassword(email, code), HttpStatusCode.BadRequest));
+    }
+
+    [Fact]
+    public async Task Real_Owner_Should_Take_Over_An_Account_That_Someone_Else_Registered ()
+    {
+        var email = NewEmail();
+        await Register(email, "Of-a-stranger-1");
+        var confirmationCode = await ReadCode(email);
+
+        await ForgotPassword(email);
+        Assert.Equal(HttpStatusCode.BadRequest, (await ResetPassword(email, confirmationCode)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await ResetPassword(email, await ReadCode(email), Password)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.OK, (await Login(email)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Login(email, "Of-a-stranger-1")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Code_Should_Stop_Working_After_Five_Tries ()
+    {
+        var email = NewEmail();
+        await Register(email);
+        var code = await ReadCode(email);
+        for (var i = 0; i < 5; i++)
+            Assert.Equal(HttpStatusCode.BadRequest, (await Confirm(email, OtherThan(code))).StatusCode);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await Confirm(email, code)).StatusCode);
+
+        await ResendConfirmation(email);
+        Assert.Equal(HttpStatusCode.NoContent, (await Confirm(email, await ReadCode(email))).StatusCode);
+    }
+
+    /// <summary>
+    /// Otherwise someone could send thousands of codes at once, before the first one is counted.
+    /// </summary>
+    [Fact]
+    public async Task Tries_At_The_Same_Moment_Should_Not_Give_Extra_Ones ()
+    {
+        var email = NewEmail();
+        await Register(email);
+        var code = await ReadCode(email);
+        await using var scope1 = api.Services.CreateAsyncScope();
+        await using var scope2 = api.Services.CreateAsyncScope();
+        var users1 = scope1.ServiceProvider.GetRequiredService<UserManager<User>>();
+        var users2 = scope2.ServiceProvider.GetRequiredService<UserManager<User>>();
+        var user1 = (await users1.FindByEmailAsync(email))!;
+        var user2 = (await users2.FindByEmailAsync(email))!;
+
+        Assert.False((await users1.ConfirmEmailAsync(user1, OtherThan(code))).Succeeded);
+        // The right code, but this request started before the first one was counted.
+        Assert.False((await users2.ConfirmEmailAsync(user2, code)).Succeeded);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await Confirm(email, code)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Expired_Code_Should_Be_Refused ()
+    {
+        await using var app = api.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.Configure<EmailCodeOptions>(options => options.Lifespan = TimeSpan.Zero)));
+        var email = NewEmail();
+        await app.CreateClient().PostAsJsonAsync("/api/account/register", new { email, password = Password });
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await Confirm(email, await ReadCode(email))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Account_Should_Be_Created_When_The_Mail_Server_Is_Down ()
+    {
+        await using var app = api.WithWebHostBuilder(builder => builder.UseSetting("Email:Port", "1"));
+        var email = NewEmail();
+
+        var response = await app.CreateClient().PostAsJsonAsync("/api/account/register", new { email, password = Password });
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Empty(await api.GetEmails(email));
+        await ResendConfirmation(email);
+        Assert.Equal(HttpStatusCode.NoContent, (await Confirm(email, await ReadCode(email))).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("confirm-email", HttpStatusCode.BadRequest)]
+    [InlineData("reset-password", HttpStatusCode.BadRequest)]
+    [InlineData("resend-confirmation", HttpStatusCode.NoContent)]
+    [InlineData("forgot-password", HttpStatusCode.NoContent)]
+    [InlineData("login", HttpStatusCode.Unauthorized)]
+    public async Task Empty_Request_Should_Not_Be_An_Error_500 (string action, HttpStatusCode expected) =>
+        Assert.Equal(expected, (await _client.PostAsJsonAsync($"/api/account/{action}", new { })).StatusCode);
 
     [Fact]
     public async Task Cookie_Should_Work_Until_Logout ()

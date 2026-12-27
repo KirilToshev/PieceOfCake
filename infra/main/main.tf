@@ -1,4 +1,4 @@
-# The app's resources in Azure. Applied by the pipeline, not by hand.
+# The app's resources in Azure, and the DNS records of our domain. Applied by the pipeline, not by hand.
 
 terraform {
   required_version = "~> 1.17"
@@ -12,6 +12,11 @@ terraform {
     azurerm = {
       source  = "hashicorp/azurerm"
       version = "~> 5.16"
+    }
+
+    cloudflare = {
+      source  = "cloudflare/cloudflare"
+      version = "~> 5.30"
     }
   }
 

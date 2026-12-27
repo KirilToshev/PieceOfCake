@@ -9,6 +9,30 @@ Content-Type: application/json
 
 { "email": "anna@example.com", "password": "Correct-horse-1" }
 
+### Confirm the address with the code from the email. On your own computer, the emails are at http://localhost:8025
+POST {{host}}/api/account/confirm-email
+Content-Type: application/json
+
+{ "email": "anna@example.com", "code": "000000" }
+
+### Get another code
+POST {{host}}/api/account/resend-confirmation
+Content-Type: application/json
+
+{ "email": "anna@example.com" }
+
+### Forgot your password? This emails a code
+POST {{host}}/api/account/forgot-password
+Content-Type: application/json
+
+{ "email": "anna@example.com" }
+
+### Choose a new password with that code
+POST {{host}}/api/account/reset-password
+Content-Type: application/json
+
+{ "email": "anna@example.com", "code": "000000", "newPassword": "Another-password-2" }
+
 ### Sign in with a token. Run this first: the requests below use it for an hour
 # @name login
 POST {{host}}/api/account/login
