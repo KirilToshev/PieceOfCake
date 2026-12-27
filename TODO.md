@@ -41,8 +41,8 @@ What users and roles can do is in [docs/users.md](docs/users.md).
 - [x] Add the roles `admin` and `reviewer`, a policy for each action, an endpoint where administrators give and take away roles, and a SQL script for the first administrator: `infra/main/first-admin.sql`
 - [x] Store the owner of a dish and of a menu (new migration). The seeded dishes have no owner. Only the owner or an administrator may change them
 - [x] Say who eats from a menu: registered users, and names for people without an account (new table `MenuPerson`)
-- [ ] **This is the next step.** An endpoint for what the signed-in user eats on a given date
-- [ ] Friends: link users to one another, and only let the owner of a menu link their friends to it. The list of friends shows their user ids, which a new menu needs. The rules are in [docs/users.md](docs/users.md#friends)
+- [x] An endpoint for what the signed-in user eats on a given date: `GET /api/meals?date=2026-01-31`
+- [ ] **This is the next step.** Friends: link users to one another, and only let the owner of a menu link their friends to it. The list of friends shows their user ids, which a new menu needs. The rules are in [docs/users.md](docs/users.md#friends)
 - [ ] Save family members without an account next to your friends, to pick them for a menu instead of typing their names again
 - [ ] Turn a name in a menu into a user, for when they get an account. They keep their place and dishes
 - [ ] When something can't be deleted because it is in use, say how many dishes or menus use it. The message only says that it is in use now
@@ -66,6 +66,7 @@ Two apps in .NET that use the Web API: one for phones, one for the browser.
 
 - [ ] Agree on how they share code. Suggested: [.NET MAUI Blazor Hybrid with a Blazor Web App](https://learn.microsoft.com/en-us/aspnet/core/blazor/hybrid/tutorials/maui-blazor-web-app). The pages are written once, in a shared library that both apps use. Microsoft also has [a version with ASP.NET Core Identity](https://learn.microsoft.com/en-us/aspnet/core/blazor/hybrid/security/maui-blazor-web-identity)
 - [ ] Give accounts a display name. In a menu, users show up with their email address now, and people without an account with a name
+- [ ] Give meal types an order, so the apps can show breakfast before lunch. They only have a name now, and the API returns them in any order
 - [ ] Put the code that calls the API in a shared library too. The DTOs are in `PieceOfCake.Application` now. Move them to their own project, so the apps don't have to include the business logic
 - [ ] Decide where the web app runs. On the same address as the API, the login cookies are simplest
 - [ ] Mobile app. Decide on Android, iPhone or both: an iPhone app needs a Mac to build it and a paid Apple developer account

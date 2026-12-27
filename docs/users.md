@@ -28,7 +28,8 @@ What people can do in PieceOfCake, seen from the business side. Agreed on 2026-1
 - Someone with only a name can't sign in, so they don't see the menu. The others see their dishes in the calendar.
 - Menus are private. Only the owner, the users in it and an administrator can see one. They all see who is in it: users with their email address, others with their name.
 - Users can't change a menu of someone else, but they can always remove themselves from it.
-- A user can ask **what they eat on a given date**, in all menus they are in. They only get their own dishes, not those of the other people.
+- A user can ask **what they eat on a given date**, in all menus they are in: `GET /api/meals?date=2026-01-31`. They only get their own dishes, not those of the other people. This also counts for administrators. Menus without a calendar have no meals yet.
+- The app has to send the date, also for today. The server doesn't know the time zone of the user, and for them it can already be tomorrow.
 
 ### Friends
 

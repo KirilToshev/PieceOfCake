@@ -1,5 +1,7 @@
 ﻿using CSharpFunctionalExtensions;
 using PieceOfCake.Application.Common.Services;
+using PieceOfCake.Application.DishFeature.Dtos;
+using PieceOfCake.Application.DishFeature.Dtos.Mapping;
 using PieceOfCake.Application.MenuFeature.Dtos;
 using PieceOfCake.Application.MenuFeature.Dtos.Mapping;
 using PieceOfCake.Core.Common.Persistence;
@@ -191,6 +193,26 @@ public class MenuService : BaseService<IMenuRepository, Menu>, IMenuService
                 Repository.Update(menu);
                 await UnitOfWork.SaveAsync(cancellationToken);
             });
+    }
+
+    /// <summary>
+    /// What the user eats on a date, in all menus they are in. Administrators also only get their own meals.
+    /// </summary>
+    public async Task<IReadOnlyCollection<MealGetDto>> GetMyMealsAsync (DateOnly date, CancellationToken cancellationToken)
+    {
+        var menus = await Repository.GetAsync(
+            new MenuWithPersonSpecification(_currentUser.Id).And(new MenuOnDateSpecification(date)),
+            cancellationToken);
+
+        return menus
+            .SelectMany(menu => menu.GetMeals(_currentUser.Id, date), (menu, meal) => new MealGetDto
+            {
+                MenuId = menu.Id,
+                MealOfTheDayType = meal.MealOfTheDayType.MapToGetDto(),
+                Dish = new DishInCalenderDto { Id = meal.Dish.Id, Name = meal.Dish.Name }
+            })
+            .ToArray()
+            .AsReadOnly();
     }
 
     private async Task<MenuGetDto> LoadGetDto (Menu menu, CancellationToken cancellationToken)

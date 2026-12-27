@@ -3,6 +3,7 @@ using NSubstitute;
 using PieceOfCake.Application.MenuFeature.Dtos;
 using PieceOfCake.Application.MenuFeature.Services;
 using PieceOfCake.Core.Common.Persistence;
+using PieceOfCake.Core.Common.Specifications;
 using PieceOfCake.Core.MenuFeature.Entities;
 using PieceOfCake.Core.MenuFeature.ValueObjects;
 using PieceOfCake.Tests.Common.Fakes.Interfaces;
@@ -107,6 +108,31 @@ public class MenuPeopleTests : TestsBase
             [new MenuPersonGetDto(3, Boris.Id, "boris@example.com", null), new MenuPersonGetDto(4, null, null, "Maria")],
             added.Value.People.Skip(2));
         await _unitOfWork.Received(2).SaveAsync(None);
+    }
+
+    [Fact]
+    public async Task Everyone_Should_Only_Get_Their_Own_Meals ()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        var lunch = _menu.MealOfTheDayTypes.Single();
+        var dishFakes = GetRequiredService<IDishFakes>();
+        _unitOfWork.DishRepository.GetAsync(default!, default).ReturnsForAnyArgs(
+            [dishFakes.Create("Soup", servingSize: 1, mealOfTheDayTypes: [lunch]), dishFakes.Create("Pie", servingSize: 1, mealOfTheDayTypes: [lunch])]);
+        // The owner doesn't eat from this one.
+        var forAnna = Menu.Create(Owner.Id, DateTime.Now, DateTime.Now, [MenuPerson.ForUser(Anna.Id)], [lunch], Resources).Value;
+        Menu[] menus = [_menu, forAnna];
+        foreach (var menu in menus)
+            Assert.True((await menu.GenerateCalendar(_unitOfWork.DishRepository, Resources, None)).IsSuccess);
+        _unitOfWork.MenuRepository.GetAsync(default!, default).ReturnsForAnyArgs(
+            call => menus.Where(call.Arg<Specification<Menu>>().IsSatisfiedBy).ToArray());
+
+        async Task<IEnumerable<(Guid, string, string)>> Meals (TestUser user, DateOnly date) =>
+            (await Service(user).GetMyMealsAsync(date, None)).Select(x => (x.MenuId, x.MealOfTheDayType.Name, x.Dish.Name));
+
+        Assert.Equal([(_menu.Id, lunch.Name.Value, "Soup")], await Meals(Owner, today));
+        Assert.Equal([(_menu.Id, lunch.Name.Value, "Pie"), (forAnna.Id, lunch.Name.Value, "Soup")], await Meals(Anna, today));
+        Assert.Empty(await Meals(Anna, today.AddDays(1)));
+        Assert.Empty(await Meals(Boris with { IsAdmin = true }, today));
     }
 
     [Fact]
