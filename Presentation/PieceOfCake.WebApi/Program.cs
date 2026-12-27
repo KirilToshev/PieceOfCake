@@ -18,8 +18,7 @@ builder.Services.AddLocalization();
 builder.Services.AddSingleton<IResources, Resources>();
 builder.Services.AddDataAccess(sqlConnectionString);
 builder.Services.AddAccounts();
-builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection("Email"));
-builder.Services.AddSingleton<EmailSender>();
+builder.Services.AddEmails(builder.Configuration);
 
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<IMeasureUnitService, MeasureUnitService>();
