@@ -33,7 +33,7 @@ What people can do in PieceOfCake, seen from the business side. Agreed on 2026-1
 
 ### Friends
 
-Not built yet. Until then, the owner of a menu can add everyone who has an account.
+Not in the first version. It comes after the web and mobile apps, see section 5 of [TODO.md](../TODO.md). Until then, the owner of a menu can add anyone by name, and everyone who has an account.
 
 - Users can link to one another, as **friends**. The other person has to accept first.
 - You find a friend by their **exact email address**, so nobody can browse the users.

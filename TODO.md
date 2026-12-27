@@ -42,10 +42,7 @@ What users and roles can do is in [docs/users.md](docs/users.md).
 - [x] Store the owner of a dish and of a menu (new migration). The seeded dishes have no owner. Only the owner or an administrator may change them
 - [x] Say who eats from a menu: registered users, and names for people without an account (new table `MenuPerson`)
 - [x] An endpoint for what the signed-in user eats on a given date: `GET /api/meals?date=2026-01-31`
-- [ ] **This is the next step.** Friends: link users to one another, and only let the owner of a menu link their friends to it. The list of friends shows their user ids, which a new menu needs. The rules are in [docs/users.md](docs/users.md#friends)
-- [ ] Save family members without an account next to your friends, to pick them for a menu instead of typing their names again
-- [ ] Turn a name in a menu into a user, for when they get an account. They keep their place and dishes
-- [ ] When something can't be deleted because it is in use, say how many dishes or menus use it. The message only says that it is in use now
+- [ ] **This is the next step.** When something can't be deleted because it is in use, say how many dishes or menus use it. The message only says that it is in use now
 - [ ] Test each endpoint without a login, with the wrong role, and with the right one
 - [ ] Let people delete their own account. Empty their places in menus of others first, because the database refuses it otherwise
 - [ ] Emails to confirm an address and to reset a password. Needs an email service. Do this before removing the IP restriction
@@ -72,6 +69,20 @@ Two apps in .NET that use the Web API: one for phones, one for the browser.
 - [ ] Mobile app. Decide on Android, iPhone or both: an iPhone app needs a Mac to build it and a paid Apple developer account
 - [ ] Web app
 - [ ] Invite someone to a menu with a link, also when they have no account yet
+- [ ] Turn a name in a menu into a user, for when they get an account. They keep their place and dishes. The invite link may do this already: whoever opens it takes the place. Never match names automatically, because a stranger with the same name would see the menu. Until then, the owner can remove the name and add the user by email address
+
+## 5. Friends
+
+Users link to one another, and the owner of a menu can then only add their friends to it. The rules are in [docs/users.md](docs/users.md#friends).
+
+**Decided:** this is a large feature, so it comes after the first version of the apps. Until then the owner of a menu adds people as they can now: by name, or by email address when they have an account.
+
+- [ ] Friend requests: ask someone by their exact email address (new table)
+- [ ] Accept or refuse a request, and stop being friends. Agree first on which states a request can have, and whether someone can ask again after a refusal
+- [ ] A list of your friends with their user ids, which a new menu needs, and of the requests that wait for an answer
+- [ ] Only let the owner of a menu add friends to it, or people by name. Also when they create it. Everyone who is already in a menu keeps their place
+- [ ] Save family members without an account next to your friends, to pick them for a menu instead of typing their names again
+- [ ] Pages for all of this in both apps
 
 ## Later
 
