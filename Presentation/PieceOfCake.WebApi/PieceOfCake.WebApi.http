@@ -68,6 +68,7 @@ Authorization: Bearer {{login.response.body.$.accessToken}}
 Content-Type: application/json
 
 {
+  "name": "First week of January",
   "startDate": "2026-01-01",
   "endDate": "2026-01-07",
   "people": [ { "userId": "{{account.response.body.$.id}}" }, { "name": "Maria" } ],

@@ -1,4 +1,5 @@
-﻿using NSubstitute;
+﻿using CSharpFunctionalExtensions;
+using NSubstitute;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Specifications;
 using PieceOfCake.Core.DishFeature.Entities;
@@ -262,33 +263,51 @@ public class MenuTests : TestsBase
     }
 
     [Fact]
-    public async Task Update_Should_Clear_Calendar_Data ()
+    public async Task Update_Should_Only_Clear_The_Calendar_When_It_No_Longer_Fits ()
     {
-        var startDate = DateTime.Now;
-        var endDate = DateTime.Now.AddDays(1);
-        ushort numberOfPeople = 2;
-        var mealTypes = new MealOfTheDayType[]
-        {
-            _mealOfTheDayTypeFakes.Breakfast
-        };
-        var menuResult = Menu.Create(Guid.NewGuid(), startDate, endDate, NewUsers(numberOfPeople), mealTypes, Resources);
-        var menu = menuResult.Value;
+        DateTime startDate = new(2026, 1, 1), endDate = new(2026, 1, 2);
+        MealOfTheDayType breakfast = _mealOfTheDayTypeFakes.Breakfast, lunch = _mealOfTheDayTypeFakes.Lunch;
         _dishRepoMock.GetAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
-            .Returns(new Dish[] { _dishFakes.Breakfast() }.AsReadOnly());
+            .Returns(new Dish[] { _dishFakes.Breakfast(), _dishFakes.Lunch() }.AsReadOnly());
 
-        await menu.GenerateCalendar(_dishRepoMock, Resources, CancellationToken.None);
-        Assert.NotNull(menu.Calendar);
-        Assert.NotEmpty(menu.Calendar!);
+        async Task<Menu> Update (DateTime newStartDate, DateTime newEndDate, ushort numberOfPeople, params MealOfTheDayType[] mealTypes)
+        {
+            var menu = Menu.Create(Guid.NewGuid(), startDate, endDate, NewUsers(2), [breakfast, lunch], Resources).Value;
+            Assert.True((await menu.GenerateCalendar(_dishRepoMock, Resources, CancellationToken.None)).IsSuccess);
+            Assert.True(menu.Update(newStartDate, newEndDate, numberOfPeople, mealTypes, Resources, "Holiday").IsSuccess);
+            Assert.Equal("Holiday", menu.Name!.Value);
+            return menu;
+        }
 
-        var result = menu.Update(
-            startDate,
-            endDate,
-            numberOfPeople,
-            mealTypes,
-            Resources);
+        var renamed = await Update(startDate, endDate, 2, lunch, breakfast);
+        Assert.Equal(2, renamed.Calendar.Count());
+        Assert.Equal(2, renamed.Dishes.Count);
 
-        Assert.True(result.IsSuccess);
-        Assert.Empty(menu.Calendar);
+        foreach (var changed in new[]
+        {
+            await Update(startDate.AddDays(-1), endDate, 2, breakfast, lunch), await Update(startDate, endDate.AddDays(1), 2, breakfast, lunch),
+            await Update(startDate, endDate, 3, breakfast, lunch), await Update(startDate, endDate, 2, breakfast)
+        })
+        {
+            Assert.Empty(changed.Calendar);
+            Assert.Empty(changed.Dishes);
+        }
+    }
+
+    [Fact]
+    public void Name_Should_Be_Optional ()
+    {
+        Result<Menu> Create (string? name) =>
+            Menu.Create(Guid.NewGuid(), DateTime.Now, DateTime.Now, NewUsers(1), [_mealOfTheDayTypeFakes.Lunch], Resources, name);
+        Result<Menu> Rename (string? name) =>
+            Create("Old name").Bind(menu => menu.Update(DateTime.Now, DateTime.Now, 1, menu.MealOfTheDayTypes, Resources, name));
+
+        foreach (var withName in new[] { Create, Rename })
+        {
+            foreach (var (name, expected) in new (string?, string?)[] { (null, null), (" ", null), (" Holiday ", "Holiday") })
+                Assert.Equal(expected, withName(name).Value.Name?.Value);
+            Assert.Equal("Menu name should not exceed 50 symbols.", withName(new string('a', 51)).Error);
+        }
     }
 
     [Fact]

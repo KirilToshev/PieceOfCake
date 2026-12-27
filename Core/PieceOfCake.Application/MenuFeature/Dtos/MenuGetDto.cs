@@ -5,6 +5,7 @@ namespace PieceOfCake.Application.MenuFeature.Dtos;
 
 public record MenuGetDto : IdDto<Guid>, IOwnedDto
 {
+    public required string? Name { get; init; }
     public required DateOnly StartDate { get; init; }
     public required DateOnly EndDate { get; init; }
     public required int DaysDifference { get; init; }

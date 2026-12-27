@@ -132,8 +132,11 @@ public class MenuPeopleTests(SqlServerFixture sqlServer) : DatabaseTests(sqlServ
         using var annasService = Service(anna);
         var date = DateOnly.FromDateTime(Date);
         // The other menu has no calendar yet.
-        var meal = Assert.Single(await annasService.GetMyMealsAsync(date, None));
-        Assert.Equal((menu.Id, planned.Name, planned.Dishes.ElementAt(1)), (meal.MenuId, meal.MealOfTheDayType.Name, meal.Dish));
+        var found = Assert.Single(await annasService.GetMyMealsAsync(date, None));
+        Assert.Equal(
+            new MenuTitleDto { Id = menu.Id, OwnerEmail = "owner@example.com", StartDate = date, EndDate = date, Name = null }, found.Menu);
+        var meal = Assert.Single(found.Meals);
+        Assert.Equal((planned.Name, planned.Dishes.ElementAt(1)), (meal.MealOfTheDayType.Name, meal.Dish));
         Assert.Empty(await annasService.GetMyMealsAsync(date.AddDays(-1), None));
         Assert.Empty(await annasService.GetMyMealsAsync(date.AddDays(1), None));
     }

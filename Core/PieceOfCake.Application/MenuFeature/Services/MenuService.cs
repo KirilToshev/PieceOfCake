@@ -85,7 +85,8 @@ public class MenuService : BaseService<IMenuRepository, Menu>, IMenuService
             endDate: createDto.EndDate,
             people: peopleResult.Value.ToList(),
             mealOfTheDayTypes: mealTypes,
-            I18N);
+            I18N,
+            name: createDto.Name);
         if (menuResult.IsFailure)
             return menuResult.ConvertFailure<MenuGetDto>();
         var menu = menuResult.Value;
@@ -115,8 +116,9 @@ public class MenuService : BaseService<IMenuRepository, Menu>, IMenuService
             startDate: updateDto.StartDate, 
             endDate: updateDto.EndDate, 
             numberOfPeople: updateDto.NumberOfPeople, 
-            mealOfTheDayTypes: mealTypes, 
-            I18N)
+            mealOfTheDayTypes: mealTypes,
+            I18N,
+            name: updateDto.Name)
             .Map(async updatedMenu =>
             {
                 Repository.Update(updatedMenu);
@@ -124,7 +126,7 @@ public class MenuService : BaseService<IMenuRepository, Menu>, IMenuService
                 return MapToGetDto(
                     updatedMenu,
                     mealTypes,
-                    Enumerable.Empty<Dish>(),
+                    updatedMenu.Dishes,
                     await GetEmails(cancellationToken, updatedMenu));
             });
     }
@@ -196,21 +198,27 @@ public class MenuService : BaseService<IMenuRepository, Menu>, IMenuService
     }
 
     /// <summary>
-    /// What the user eats on a date, in all menus they are in. Administrators also only get their own meals.
+    /// What the user eats on a date, for each menu they are in. Administrators also only get their own meals.
     /// </summary>
-    public async Task<IReadOnlyCollection<MealGetDto>> GetMyMealsAsync (DateOnly date, CancellationToken cancellationToken)
+    public async Task<IReadOnlyCollection<MenuMealsGetDto>> GetMyMealsAsync (DateOnly date, CancellationToken cancellationToken)
     {
         var menus = await Repository.GetAsync(
             new MenuWithPersonSpecification(_currentUser.Id).And(new MenuOnDateSpecification(date)),
             cancellationToken);
+        var ownerEmails = await UnitOfWork.UserRepository.GetEmailsAsync(
+            menus.Select(menu => menu.OwnerId).OfType<Guid>().Distinct(), cancellationToken);
 
         return menus
-            .SelectMany(menu => menu.GetMeals(_currentUser.Id, date), (menu, meal) => new MealGetDto
+            .Select(menu => new MenuMealsGetDto
             {
-                MenuId = menu.Id,
-                MealOfTheDayType = meal.MealOfTheDayType.MapToGetDto(),
-                Dish = new DishInCalenderDto { Id = meal.Dish.Id, Name = meal.Dish.Name }
+                Menu = menu.MapToTitleDto(menu.OwnerId is { } ownerId ? ownerEmails[ownerId] : null),
+                Meals = menu.GetMeals(_currentUser.Id, date).Select(meal => new MealGetDto
+                {
+                    MealOfTheDayType = meal.MealOfTheDayType.MapToGetDto(),
+                    Dish = new DishInCalenderDto { Id = meal.Dish.Id, Name = meal.Dish.Name }
+                }).ToArray()
             })
+            .Where(x => x.Meals.Any())
             .ToArray()
             .AsReadOnly();
     }

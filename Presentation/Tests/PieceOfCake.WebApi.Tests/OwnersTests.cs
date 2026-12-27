@@ -163,24 +163,30 @@ public class OwnersTests(ApiFixture api) : IAsyncLifetime
     {
         var body = await NewMenu(new { name = "Maria" }, User(await ApiFixture.GetUserId(_someoneElse)), User(_ownerId));
         var menu = await Read<MenuGetDto>(await _owner.PostAsJsonAsync("/api/menus", body), HttpStatusCode.Created);
-        Assert.Empty((await _owner.GetFromJsonAsync<MealGetDto[]>("/api/meals?date=2026-01-01"))!);
+        Assert.Null(menu.Name);
+        Assert.Empty((await _owner.GetFromJsonAsync<MenuMealsGetDto[]>("/api/meals?date=2026-01-01"))!);
 
-        menu = await Read<MenuGetDto>(await _owner.PostAsync($"/api/menus/{menu.Id}/calendar", null), HttpStatusCode.OK);
+        await Read<MenuGetDto>(await _owner.PostAsync($"/api/menus/{menu.Id}/calendar", null), HttpStatusCode.OK);
+        var update = (System.Text.Json.Nodes.JsonNode)WithId(body, menu.Id);
+        update["name"] = "Holiday";
+        menu = await Read<MenuGetDto>(await _owner.PutAsJsonAsync($"/api/menus/{menu.Id}", update), HttpStatusCode.OK);
 
+        Assert.Equal("Holiday", menu.Name);
         Assert.Equal(2, menu.CalendarItems.Count());
+        var title = new MenuTitleDto { Id = menu.Id, OwnerEmail = _ownerEmail, StartDate = menu.StartDate, EndDate = menu.EndDate, Name = "Holiday" };
         foreach (var day in menu.CalendarItems)
             foreach (var (client, place) in new[] { (_someoneElse, 2), (_owner, 3) })
             {
-                var meals = await client.GetFromJsonAsync<MealGetDto[]>($"/api/meals?date={day.Date:yyyy-MM-dd}");
+                var menus = await client.GetFromJsonAsync<MenuMealsGetDto[]>($"/api/meals?date={day.Date:yyyy-MM-dd}");
                 // Other tests can add this user to their menus too.
-                var meal = Assert.Single(meals!, x => x.MenuId == menu.Id);
+                var meal = Assert.Single(Assert.Single(menus!, x => x.Menu == title).Meals);
                 var planned = Assert.Single(day.MealOfTheDayTypeDtos);
                 Assert.Equal(("Lunch", planned.Dishes.ElementAt(place - 1)), (meal.MealOfTheDayType.Name, meal.Dish));
             }
 
         // An administrator can see the menu, but doesn't eat from it.
         foreach (var (client, date) in new[] { (_admin, "2026-01-01"), (_owner, "2025-12-31"), (_owner, "2026-01-03") })
-            Assert.DoesNotContain((await client.GetFromJsonAsync<MealGetDto[]>($"/api/meals?date={date}"))!, x => x.MenuId == menu.Id);
+            Assert.DoesNotContain((await client.GetFromJsonAsync<MenuMealsGetDto[]>($"/api/meals?date={date}"))!, x => x.Menu.Id == menu.Id);
 
         foreach (var query in new[] { "", "?date=", "?date=today" })
             await Read<ProblemDetails>(await _owner.GetAsync($"/api/meals{query}"), HttpStatusCode.BadRequest);
