@@ -48,10 +48,10 @@ What users and roles can do is in [docs/users.md](docs/users.md).
 - [x] When something can't be deleted because it is in use, say how many dishes or menus use it
 - [x] Test each endpoint without a login, with the wrong role, and with the right one: `LockedEndpointsTests` finds them in the app itself, so new ones are tested too
 - [x] Let people delete their own account, with their password: `POST /api/account/delete`
-- [ ] **This is the next step.** Emails to confirm an address and to reset a password. Build it with a small test mail server in Docker that catches all emails, so it needs no domain, Mailjet account or key yet. Do this before removing the IP restriction
-- [ ] Get a domain to send from, unless we already own one, and set it up in Mailjet. The web app can use it later too. Check whether free emails carry Mailjet's logo
-- [ ] Give the Web API the Mailjet key. Suggested: Azure Key Vault, which only the Web API can read, with the key entered by hand so it never reaches Terraform. Not as a secret of the container app, because the plan job can read those, and so could code in a pull request
-- [ ] Limit how often one address can register or try to sign in, and how often a user can link people by email. Both tell whether someone has an account, and a bot could use up the emails of the day. Do this before removing the IP restriction
+- [x] Emails with a code to confirm an address and to choose a new password. A small test mail server in Docker catches all emails, so it needs no domain, Mailjet account or key yet
+- [ ] **This is the next step.** Get a domain to send from, unless we already own one, and set it up in Mailjet. The web app can use it later too. Check whether free emails carry Mailjet's logo
+- [ ] Give the Web API the Mailjet key. Suggested: Azure Key Vault, which only the Web API can read, with the key entered by hand so it never reaches Terraform. Not as a secret of the container app, because the plan job can read those, and so could code in a pull request. Fill in the other `Email__` settings in Terraform at the same time. Until then, production can't send emails: new accounts there can't sign in, and the log says why. Existing accounts keep working
+- [ ] Limit how often one address can register, try to sign in or ask for an email with a code, and how often a user can link people by email. Registering and linking tell whether someone has an account, a bot could use up the emails of the day, and every new code gives 5 more tries to guess it. Do this before removing the IP restriction
 - [ ] Remove the IP restriction on Azure, in Terraform. Decide first whether `/swagger` stays open to everyone
 
 ## 3. Dish approval

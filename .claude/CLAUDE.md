@@ -19,7 +19,7 @@ The app is a shared library with user accounts, which is why dishes need approva
 
 Needs Docker, and the `ConnectionStrings:SqlDatabase` user secret in the Web API and the migrator.
 
-- `docker compose up -d --wait pieceofcake.database`
+- `docker compose up -d --wait pieceofcake.database pieceofcake.mail`. The second one catches all emails: read them at http://localhost:8025
 - `dotnet run --project Infrastructure/PieceOfCake.DbMigrator`
 - `dotnet run --project Presentation/PieceOfCake.WebApi --launch-profile http`, then open `/swagger` or use `PieceOfCake.WebApi.http`
 - Everything in containers: `docker compose up --build`
@@ -33,7 +33,7 @@ Dependencies point inwards, towards Core.
 - `Core/PieceOfCake.Application`: use-case services, DTOs, mapping. Depends only on Core.
 - `Infrastructure/PieceOfCake.DAL`: data access. Read `Infrastructure/PieceOfCake.DAL/CLAUDE.md` before changing it or its tests.
 - `Infrastructure/PieceOfCake.DbMigrator`: console app that applies the migrations and starting data. Runs before the Web API.
-- `Presentation/PieceOfCake.WebApi`: thin controllers and dependency injection setup. No business logic.
+- `Presentation/PieceOfCake.WebApi`: thin controllers, accounts, emails and dependency injection setup. No business logic.
 - `Infrastructure/Tests/PieceOfCake.DAL.Tests`: integration tests for the DAL. They need Docker.
 - `Presentation/Tests/PieceOfCake.WebApi.Tests`: sends HTTP requests to the whole app. They need Docker.
 - `Core/Tests/Unit Tests`: `PieceOfCake.Core.Tests`, `PieceOfCake.Application.Tests` and the shared `PieceOfCake.Tests.Common`.

@@ -1,5 +1,5 @@
 -- Makes someone an administrator. Only needed for the first one: after that, administrators do it in the app.
--- 1. Register in the app with your email address.
+-- 1. Register in the app with your email address, and confirm it with the code from the email.
 -- 2. Fill in that address below and run this by hand in SSMS. Don't save it here: this file is public.
 -- 3. Sign in to the app again.
 -- Running it again changes nothing.
