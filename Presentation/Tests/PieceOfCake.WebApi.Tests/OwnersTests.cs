@@ -159,6 +159,34 @@ public class OwnersTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Users_Should_See_What_They_Eat_On_A_Date ()
+    {
+        var body = await NewMenu(new { name = "Maria" }, User(await ApiFixture.GetUserId(_someoneElse)), User(_ownerId));
+        var menu = await Read<MenuGetDto>(await _owner.PostAsJsonAsync("/api/menus", body), HttpStatusCode.Created);
+        Assert.Empty((await _owner.GetFromJsonAsync<MealGetDto[]>("/api/meals?date=2026-01-01"))!);
+
+        menu = await Read<MenuGetDto>(await _owner.PostAsync($"/api/menus/{menu.Id}/calendar", null), HttpStatusCode.OK);
+
+        Assert.Equal(2, menu.CalendarItems.Count());
+        foreach (var day in menu.CalendarItems)
+            foreach (var (client, place) in new[] { (_someoneElse, 2), (_owner, 3) })
+            {
+                var meals = await client.GetFromJsonAsync<MealGetDto[]>($"/api/meals?date={day.Date:yyyy-MM-dd}");
+                // Other tests can add this user to their menus too.
+                var meal = Assert.Single(meals!, x => x.MenuId == menu.Id);
+                var planned = Assert.Single(day.MealOfTheDayTypeDtos);
+                Assert.Equal(("Lunch", planned.Dishes.ElementAt(place - 1)), (meal.MealOfTheDayType.Name, meal.Dish));
+            }
+
+        // An administrator can see the menu, but doesn't eat from it.
+        foreach (var (client, date) in new[] { (_admin, "2026-01-01"), (_owner, "2025-12-31"), (_owner, "2026-01-03") })
+            Assert.DoesNotContain((await client.GetFromJsonAsync<MealGetDto[]>($"/api/meals?date={date}"))!, x => x.MenuId == menu.Id);
+
+        foreach (var query in new[] { "", "?date=", "?date=today" })
+            await Read<ProblemDetails>(await _owner.GetAsync($"/api/meals{query}"), HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task Menu_Should_Only_Be_For_Registered_Users_And_Names ()
     {
         var unknownId = Guid.NewGuid();

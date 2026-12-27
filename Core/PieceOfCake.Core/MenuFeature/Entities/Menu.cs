@@ -178,6 +178,24 @@ public class Menu : GuidEntity, IOwned
         _people.AddRange(freePlaces.Zip(people, (place, person) => person with { Place = place }).ToList());
     }
 
+    /// <summary>
+    /// What a user eats on a date: the dish of their place in each meal.
+    /// Empty when they are not in the menu, or when it has no calendar for that date.
+    /// </summary>
+    public IReadOnlyCollection<(MealOfTheDayType MealOfTheDayType, Dish Dish)> GetMeals (Guid userId, DateOnly date)
+    {
+        if (_people.FirstOrDefault(x => x.UserId == userId) is not { } person)
+            return [];
+
+        return Calendar
+            .Where(day => day.Date == date)
+            .SelectMany(day => day.MealOfTheDayTypes)
+            .Select(meal => (
+                MealOfTheDayTypes.First(x => x.Id == meal.Id),
+                _dishes.First(x => x.Id == meal.Dishes.ElementAt(person.Place - 1).Id)))
+            .ToList();
+    }
+
     public async Task<Result> GenerateCalendar(IDishRepository dishRepository, IResources resources, CancellationToken cancellationToken)
     {
         var dishes = await dishRepository.GetAsync(

@@ -1,4 +1,6 @@
 using CSharpFunctionalExtensions;
+using NSubstitute;
+using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.MenuFeature.Entities;
 using PieceOfCake.Core.MenuFeature.ValueObjects;
 using PieceOfCake.Tests.Common.Fakes.Interfaces;
@@ -117,5 +119,44 @@ public class MenuPeopleTests : TestsBase
         menu.RemovePerson(1);
         Assert.True(ChangeNumberOfPeople(menu, 2).IsSuccess);
         AssertPeople(menu, (1, Named("Maria")), (2, Anna));
+    }
+
+    [Fact]
+    public async Task User_Should_Eat_The_Dishes_Of_Their_Place ()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        var lunch = GetRequiredService<IMealOfTheDayTypeFakes>().Lunch;
+        var dishFakes = GetRequiredService<IDishFakes>();
+        var dishes = Substitute.For<IDishRepository>();
+        // Each dish is enough for one person, so the three places get Soup, Pie, Soup today and Pie, Soup, Pie tomorrow.
+        dishes.GetAsync(default!, default).ReturnsForAnyArgs(
+            [dishFakes.Create("Soup", servingSize: 1, mealOfTheDayTypes: [lunch]), dishFakes.Create("Pie", servingSize: 1, mealOfTheDayTypes: [lunch])]);
+        var menu = Menu.Create(
+            Owner.UserId, DateTime.Now, DateTime.Now.AddDays(1), [Named("Maria"), Anna, Boris], [lunch], Resources).Value;
+
+        IEnumerable<string> Meals (MenuPerson person, int daysFromNow)
+        {
+            var meals = menu.GetMeals(person.UserId!.Value, today.AddDays(daysFromNow));
+            Assert.All(meals, meal => Assert.Equal(lunch, meal.MealOfTheDayType));
+            return meals.Select(meal => meal.Dish.Name.Value);
+        }
+
+        Assert.Empty(Meals(Anna, 0));
+
+        Assert.True((await menu.GenerateCalendar(dishes, Resources, CancellationToken.None)).IsSuccess);
+        Assert.Equal(["Pie"], Meals(Anna, 0));
+        Assert.Equal(["Soup"], Meals(Anna, 1));
+        Assert.Equal(["Soup"], Meals(Boris, 0));
+        Assert.Equal(["Pie"], Meals(Boris, 1));
+        Assert.Empty(Meals(Anna, -1));
+        Assert.Empty(Meals(Anna, 2));
+        Assert.Empty(Meals(Owner, 0));
+
+        // The others keep their dishes when someone leaves, and whoever takes the place gets its dishes.
+        menu.RemovePerson(2);
+        Assert.Empty(Meals(Anna, 0));
+        Assert.Equal(["Soup"], Meals(Boris, 0));
+        menu.AddPerson(Owner, Resources);
+        Assert.Equal(["Pie"], Meals(Owner, 0));
     }
 }

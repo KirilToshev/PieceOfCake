@@ -118,6 +118,27 @@ public class MenuPeopleTests(SqlServerFixture sqlServer) : DatabaseTests(sqlServ
     }
 
     [Fact]
+    public async Task Meals_Should_Be_Found_By_Person_And_Date ()
+    {
+        var anna = await AddUser("anna@example.com");
+        var menu = (await AddMenu(new(CurrentUser.Id), new(anna.Id))).Value;
+        await AddMenu(new MenuPersonCreateDto(anna.Id));
+
+        MenuGetDto generated;
+        using (var service = Service(CurrentUser))
+            generated = (await service.GenerateDishesListAsync(menu.Id, None)).Value;
+        var planned = generated.CalendarItems.Single().MealOfTheDayTypeDtos.Single();
+
+        using var annasService = Service(anna);
+        var date = DateOnly.FromDateTime(Date);
+        // The other menu has no calendar yet.
+        var meal = Assert.Single(await annasService.GetMyMealsAsync(date, None));
+        Assert.Equal((menu.Id, planned.Name, planned.Dishes.ElementAt(1)), (meal.MenuId, meal.MealOfTheDayType.Name, meal.Dish));
+        Assert.Empty(await annasService.GetMyMealsAsync(date.AddDays(-1), None));
+        Assert.Empty(await annasService.GetMyMealsAsync(date.AddDays(1), None));
+    }
+
+    [Fact]
     public async Task Account_Should_Only_Be_Deleted_After_Emptying_Its_Places ()
     {
         var anna = await AddUser("anna@example.com");

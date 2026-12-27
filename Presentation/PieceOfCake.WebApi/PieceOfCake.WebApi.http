@@ -89,6 +89,10 @@ Content-Type: application/json
 POST {{host}}/api/menus/{{id}}/calendar
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
+### What you eat on a date, in all menus you are in
+GET {{host}}/api/meals?date=2026-01-02
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
 ### 
 GET {{host}}/api/dishes
 Authorization: Bearer {{login.response.body.$.accessToken}}
