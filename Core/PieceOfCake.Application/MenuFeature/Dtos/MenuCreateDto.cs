@@ -2,6 +2,11 @@
 
 public record MenuCreateDto
 {
+    /// <summary>
+    /// Optional, to tell menus apart.
+    /// </summary>
+    public string? Name { get; init; }
+
     public required DateTime StartDate { get; init; }
     public required DateTime EndDate { get; init; }
 

@@ -17,7 +17,7 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226181321_AddMenuPersonNames";
+    public override string LastMigrationId => "20261227070058_AddMenuName";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -386,6 +386,10 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Calendar")
                     .IsRequired()
                     .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("Name")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
 
                 b.Property<int>("NumberOfPeople")
                     .HasColumnType("int");

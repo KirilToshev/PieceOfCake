@@ -42,6 +42,7 @@ What users and roles can do is in [docs/users.md](docs/users.md).
 - [x] Store the owner of a dish and of a menu (new migration). The seeded dishes have no owner. Only the owner or an administrator may change them
 - [x] Say who eats from a menu: registered users, and names for people without an account (new table `MenuPerson`)
 - [x] An endpoint for what the signed-in user eats on a given date: `GET /api/meals?date=2026-01-31`
+- [x] Give menus an optional name (new migration), and group what someone eats by menu, with the owner, period and name of each
 - [ ] **This is the next step.** When something can't be deleted because it is in use, say how many dishes or menus use it. The message only says that it is in use now
 - [ ] Test each endpoint without a login, with the wrong role, and with the right one
 - [ ] Let people delete their own account. Empty their places in menus of others first, because the database refuses it otherwise
@@ -62,7 +63,7 @@ What users and roles can do is in [docs/users.md](docs/users.md).
 Two apps in .NET that use the Web API: one for phones, one for the browser.
 
 - [ ] Agree on how they share code. Suggested: [.NET MAUI Blazor Hybrid with a Blazor Web App](https://learn.microsoft.com/en-us/aspnet/core/blazor/hybrid/tutorials/maui-blazor-web-app). The pages are written once, in a shared library that both apps use. Microsoft also has [a version with ASP.NET Core Identity](https://learn.microsoft.com/en-us/aspnet/core/blazor/hybrid/security/maui-blazor-web-identity)
-- [ ] Give accounts a display name. In a menu, users show up with their email address now, and people without an account with a name
+- [ ] Give accounts a display name. In a menu, users show up with their email address now, and people without an account with a name. `GET /api/meals` shows the owner of each menu with their email address too
 - [ ] Give meal types an order, so the apps can show breakfast before lunch. They only have a name now, and the API returns them in any order
 - [ ] Put the code that calls the API in a shared library too. The DTOs are in `PieceOfCake.Application` now. Move them to their own project, so the apps don't have to include the business logic
 - [ ] Decide where the web app runs. On the same address as the API, the login cookies are simplest

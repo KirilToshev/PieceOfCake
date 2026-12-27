@@ -15,6 +15,7 @@ public static class MenuMapping
         return new MenuGetDto
         {
             Id = menu.Id,
+            Name = menu.Name?.Value,
             StartDate = menu.Duration.StartDate,
             EndDate = menu.Duration.EndDate,
             DaysDifference = menu.Duration.DaysDifference,
@@ -25,4 +26,13 @@ public static class MenuMapping
             CalendarItems = menu.Calendar.Select(c => c.MapToDto(mealOfTheDayTypesList, dishesList))
         };
     }
+
+    public static MenuTitleDto MapToTitleDto (this Menu menu, string? ownerEmail) => new()
+    {
+        Id = menu.Id,
+        OwnerEmail = ownerEmail,
+        StartDate = menu.Duration.StartDate,
+        EndDate = menu.Duration.EndDate,
+        Name = menu.Name?.Value
+    };
 }

@@ -3,6 +3,7 @@ using PieceOfCake.Core.Common;
 using PieceOfCake.Core.Common.Entities;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Resources;
+using PieceOfCake.Core.Common.ValueObjects;
 using PieceOfCake.Core.DishFeature.Entities;
 using PieceOfCake.Core.DishFeature.Specifications;
 using PieceOfCake.Core.MenuFeature.Calendar;
@@ -27,12 +28,14 @@ public class Menu : GuidEntity, IOwned
 
     private Menu (
         Guid? ownerId,
+        Name? name,
         TimePeriod duration,
         IReadOnlyCollection<MenuPerson> people,
         IEnumerable<MealOfTheDayType> mealOfTheDayTypes,
         MenuType type = MenuType.None)
     {
         OwnerId = ownerId;
+        Name = name;
         Duration = duration;
         NumberOfPeople = (ushort)people.Count;
         MealOfTheDayTypes = mealOfTheDayTypes.ToList();
@@ -46,6 +49,11 @@ public class Menu : GuidEntity, IOwned
     /// Menus from before there were accounts have no owner.
     /// </summary>
     public Guid? OwnerId { get; private set; }
+
+    /// <summary>
+    /// Optional, and doesn't have to be unique.
+    /// </summary>
+    public Name? Name { get; private set; }
 
     public ushort NumberOfPeople { get; private set; }
 
@@ -80,17 +88,27 @@ public class Menu : GuidEntity, IOwned
         DateTime endDate,
         IReadOnlyCollection<MenuPerson> people,
         IEnumerable<MealOfTheDayType> mealOfTheDayTypes,
-        IResources resources)
+        IResources resources,
+        string? name = null)
     {
         var duration = Validate(startDate, endDate, people.Count, mealOfTheDayTypes, resources);
         if (duration.IsFailure)
             return duration.ConvertFailure<Menu>();
 
+        var menuName = CreateName(name, resources);
+        if (menuName.IsFailure)
+            return menuName.ConvertFailure<Menu>();
+
         if (people.Select(x => x.Identity).HasDuplicates())
             return Result.Failure<Menu>(resources.GenereteSentence(x => x.UserErrors.MenuPeopleMustBeUnique));
 
-        return Result.Success(new Menu(ownerId, duration.Value, people, mealOfTheDayTypes));
+        return Result.Success(new Menu(ownerId, menuName.Value, duration.Value, people, mealOfTheDayTypes));
     }
+
+    private static Result<Name?> CreateName (string? name, IResources resources) =>
+        string.IsNullOrWhiteSpace(name)
+            ? Result.Success<Name?>(null)
+            : Name.Create(name.Trim(), resources, x => x.CommonTerms.Menu, Constants.FIFTY).Map(x => (Name?)x);
 
     private static Result<TimePeriod> Validate (
         DateTime startDate,
@@ -121,21 +139,37 @@ public class Menu : GuidEntity, IOwned
         return duration;
     }
 
+    /// <summary>
+    /// Replaces all of these values. The calendar is only emptied when it no longer fits, so not for a new name.
+    /// </summary>
     public Result<Menu> Update (
         DateTime startDate,
         DateTime endDate,
         ushort numberOfPeople,
         IEnumerable<MealOfTheDayType> mealOfTheDayTypes,
-        IResources resources)
+        IResources resources,
+        string? name = null)
     {
         var duration = Validate(startDate, endDate, numberOfPeople, mealOfTheDayTypes, resources);
         if (duration.IsFailure)
             return duration.ConvertFailure<Menu>();
 
+        var menuName = CreateName(name, resources);
+        if (menuName.IsFailure)
+            return menuName.ConvertFailure<Menu>();
+
         if (_people.Count > numberOfPeople)
             return Result.Failure<Menu>(resources.GenereteSentence(
                 x => x.UserErrors.MenuHasMorePeople,
                 x => _people.Count.ToString(), x => (_people.Count - numberOfPeople).ToString()));
+
+        Name = menuName.Value;
+
+        var calendarStillFits = duration.Value == Duration
+            && numberOfPeople == NumberOfPeople
+            && mealOfTheDayTypes.Select(x => x.Id).ToHashSet().SetEquals(MealOfTheDayTypes.Select(x => x.Id));
+        if (calendarStillFits)
+            return Result.Success(this);
 
         MealOfTheDayTypes = mealOfTheDayTypes.ToList();
         Duration = duration.Value;

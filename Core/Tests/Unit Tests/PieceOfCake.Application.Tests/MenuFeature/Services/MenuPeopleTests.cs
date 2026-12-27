@@ -115,22 +115,39 @@ public class MenuPeopleTests : TestsBase
     {
         var today = DateOnly.FromDateTime(DateTime.Now);
         var lunch = _menu.MealOfTheDayTypes.Single();
+        var dinner = GetRequiredService<IMealOfTheDayTypeFakes>().Dinner;
         var dishFakes = GetRequiredService<IDishFakes>();
         _unitOfWork.DishRepository.GetAsync(default!, default).ReturnsForAnyArgs(
-            [dishFakes.Create("Soup", servingSize: 1, mealOfTheDayTypes: [lunch]), dishFakes.Create("Pie", servingSize: 1, mealOfTheDayTypes: [lunch])]);
+        [
+            dishFakes.Create("Soup", servingSize: 1, mealOfTheDayTypes: [lunch]), dishFakes.Create("Pie", servingSize: 1, mealOfTheDayTypes: [lunch]),
+            dishFakes.Create("Stew", servingSize: 1, mealOfTheDayTypes: [dinner])
+        ]);
         // The owner doesn't eat from this one.
-        var forAnna = Menu.Create(Owner.Id, DateTime.Now, DateTime.Now, [MenuPerson.ForUser(Anna.Id)], [lunch], Resources).Value;
-        Menu[] menus = [_menu, forAnna];
+        var forAnna = Menu.Create(
+            Owner.Id, DateTime.Now, DateTime.Now, [MenuPerson.ForUser(Anna.Id)], [lunch, dinner], Resources, "Holiday").Value;
+        var withoutOwner = Menu.Create(null, DateTime.Now, DateTime.Now, [MenuPerson.ForUser(Owner.Id)], [lunch], Resources).Value;
+        Menu[] menus = [_menu, forAnna, withoutOwner];
         foreach (var menu in menus)
             Assert.True((await menu.GenerateCalendar(_unitOfWork.DishRepository, Resources, None)).IsSuccess);
         _unitOfWork.MenuRepository.GetAsync(default!, default).ReturnsForAnyArgs(
             call => menus.Where(call.Arg<Specification<Menu>>().IsSatisfiedBy).ToArray());
 
-        async Task<IEnumerable<(Guid, string, string)>> Meals (TestUser user, DateOnly date) =>
-            (await Service(user).GetMyMealsAsync(date, None)).Select(x => (x.MenuId, x.MealOfTheDayType.Name, x.Dish.Name));
+        async Task<IEnumerable<(MenuTitleDto, string)>> Meals (TestUser user, DateOnly date) =>
+            (await Service(user).GetMyMealsAsync(date, None)).Select(x =>
+                (x.Menu, string.Join(", ", x.Meals.Select(meal => $"{meal.MealOfTheDayType.Name}: {meal.Dish.Name}"))));
+        MenuTitleDto Title (Menu menu, string? ownerEmail, string? name = null) =>
+            new() { Id = menu.Id, OwnerEmail = ownerEmail, StartDate = today, EndDate = today, Name = name };
+        string lunchName = lunch.Name, dinnerName = dinner.Name;
 
-        Assert.Equal([(_menu.Id, lunch.Name.Value, "Soup")], await Meals(Owner, today));
-        Assert.Equal([(_menu.Id, lunch.Name.Value, "Pie"), (forAnna.Id, lunch.Name.Value, "Soup")], await Meals(Anna, today));
+        Assert.Equal(
+            [(Title(_menu, "owner@example.com"), $"{lunchName}: Soup"), (Title(withoutOwner, null), $"{lunchName}: Soup")],
+            await Meals(Owner, today));
+        Assert.Equal(
+            [
+                (Title(_menu, "owner@example.com"), $"{lunchName}: Pie"),
+                (Title(forAnna, "owner@example.com", "Holiday"), $"{lunchName}: Soup, {dinnerName}: Stew")
+            ],
+            await Meals(Anna, today));
         Assert.Empty(await Meals(Anna, today.AddDays(1)));
         Assert.Empty(await Meals(Boris with { IsAdmin = true }, today));
     }

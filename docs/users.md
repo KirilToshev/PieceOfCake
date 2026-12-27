@@ -16,6 +16,7 @@ What people can do in PieceOfCake, seen from the business side. Agreed on 2026-1
 ### Menus
 
 - A menu has an **owner**: the user who created it.
+- A menu can have a **name** of up to 50 characters, to tell menus apart. It is optional, and two menus can have the same one. A new name keeps the calendar. A change of the period, the number of people or the meal types empties it.
 - A new menu gets a list of the **people who eat from it**. Each of them is a registered **user**, or only a **name** for someone without an account, such as a child. The number of people is the length of that list.
 - User ids that aren't registered are refused, with a message that names them. Your own id is in `GET /api/account`. The ids of others are in the menus you share with them, and later in your list of friends.
 - The owner only eats from the menu when they are in the list, so they can also plan for others. They stay the owner either way.
@@ -29,6 +30,7 @@ What people can do in PieceOfCake, seen from the business side. Agreed on 2026-1
 - Menus are private. Only the owner, the users in it and an administrator can see one. They all see who is in it: users with their email address, others with their name.
 - Users can't change a menu of someone else, but they can always remove themselves from it.
 - A user can ask **what they eat on a given date**, in all menus they are in: `GET /api/meals?date=2026-01-31`. They only get their own dishes, not those of the other people. This also counts for administrators. Menus without a calendar have no meals yet.
+- These dishes are grouped by menu. Each menu comes with its owner, period and name, so people know which one it is. The owner is shown with their email address, until accounts have a display name.
 - The app has to send the date, also for today. The server doesn't know the time zone of the user, and for them it can already be tomorrow.
 
 ### Friends

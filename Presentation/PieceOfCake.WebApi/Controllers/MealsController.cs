@@ -10,8 +10,8 @@ namespace PieceOfCake.WebApi.Controllers;
 public class MealsController(IMenuService service) : ControllerBase
 {
     /// <summary>
-    /// What the signed-in user eats on a date such as 2026-01-31, in all menus they are in.
-    /// Menus without a calendar have no meals yet.
+    /// What the signed-in user eats on a date such as 2026-01-31, for each menu they are in.
+    /// Menus without a calendar have no meals yet, so they are not in the list.
     /// </summary>
     /// <remarks>
     /// The date is required, because the server doesn't know in which time zone the user is, so what "today" is for them.
@@ -19,6 +19,6 @@ public class MealsController(IMenuService service) : ControllerBase
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<IReadOnlyCollection<MealGetDto>>> GetMine ([BindRequired] DateOnly date, CancellationToken cancellationToken) =>
+    public async Task<ActionResult<IReadOnlyCollection<MenuMealsGetDto>>> GetMine ([BindRequired] DateOnly date, CancellationToken cancellationToken) =>
         Ok(await service.GetMyMealsAsync(date, cancellationToken));
 }
