@@ -1,4 +1,4 @@
-@host = https://ca-pieceofcake-webapi.thankfulsmoke-38beb386.polandcentral.azurecontainerapps.io
+@host = https://api.piece-of-cake.app
 # Copy ids from the responses of the lists below.
 @id = e95f5dc2-7e25-471c-96b1-a1c9dadb8b39
 @mealTypeId = 00000000-0000-0000-0000-000000000000
