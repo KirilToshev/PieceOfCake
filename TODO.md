@@ -56,13 +56,13 @@ What users and roles can do is in [docs/users.md](docs/users.md).
 - [x] Make DMARC strict (`p=reject` in `infra/main/dns.tf`), so others refuse emails that only pretend to come from us
 - [x] Limit how often someone can register, try a password or a code, ask for an email, and add people by email. The numbers are in [docs/users.md](docs/users.md)
 - [x] Remove the IP restriction on Azure. `/swagger` stays open to everyone
-- [ ] **This is the next step.** Give the API its own address, suggested: `api.piece-of-cake.app`. It needs two DNS records and a free certificate from Azure. Keep `piece-of-cake.app` itself for the web app
+- [x] Give the API its own address, `api.piece-of-cake.app`, with a free certificate from Azure. `piece-of-cake.app` itself is for the web app
 - [ ] Stop bots with many internet addresses, for example with [Cloudflare Turnstile](https://www.cloudflare.com/products/turnstile/). They can still register many accounts and use up the 200 emails of the day. It needs a part in the web app and the mobile app, so do it with those
 - [ ] Before real users come: decide whether to pay for the database. The free one is only awake for about 55 hours a month, and then pauses until the next month, see "Paused at the limit" in [docs/azure.md](docs/azure.md#expect)
 
 ## 3. Dish approval
 
-- [ ] Endpoints to submit, approve and reject a dish, with a required reason for rejecting, and a policy for the `reviewer` role. `Dish` already has the transitions (`SubmitForApproval`, `Appove`, `Reject`), but the API can't reach them, so new dishes stay in Draft
+- [ ] **This is the next step.** Endpoints to submit, approve and reject a dish, with a required reason for rejecting, and a policy for the `reviewer` role. `Dish` already has the transitions (`SubmitForApproval`, `Appove`, `Reject`), but the API can't reach them, so new dishes stay in Draft
 - [ ] Store who approved or rejected a dish, and when
 - [ ] Only plan approved (Active) dishes and the menu owner's own dishes: `Menu.GenerateCalendar` ignores the state now
 - [ ] Only list approved dishes and your own. Reviewers also get the ones that wait for approval
