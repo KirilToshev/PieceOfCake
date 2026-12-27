@@ -59,6 +59,14 @@ public class UserErrors : IUserErrors
 
     public string MenuExceedsMaxPeople => GetString(nameof(MenuExceedsMaxPeople));
 
+    public string MenuHasMorePeople => GetString(nameof(MenuHasMorePeople));
+
+    public string MenuHasNoFreePlace => GetString(nameof(MenuHasNoFreePlace));
+
+    public string MenuPeopleMustBeUnique => GetString(nameof(MenuPeopleMustBeUnique));
+
+    public string MenuPersonNeedsUserOrName => GetString(nameof(MenuPersonNeedsUserOrName));
+
     public string DishMustHaveMenuOfTheDayType => GetString(nameof(DishMustHaveMenuOfTheDayType));
 
     public string MealOfTheDayTypeAlreadyExists => GetString(nameof(MealOfTheDayTypeAlreadyExists));
@@ -88,6 +96,8 @@ public class UserErrors : IUserErrors
     public string PasswordRequiresUpper => GetString(nameof(PasswordRequiresUpper));
 
     public string PasswordTooShort => GetString(nameof(PasswordTooShort));
+
+    public string UsersNotFound => GetString(nameof(UsersNotFound));
 
     private string GetString (string name) => _localizer[name]!;
 }

@@ -58,7 +58,11 @@ public abstract class DatabaseTests : IAsyncLifetime
 
     protected async Task<TestUser> AddUser (string email)
     {
-        var user = new User { Id = Guid.NewGuid(), UserName = email, NormalizedUserName = email.ToUpperInvariant(), Email = email };
+        var normalizedEmail = email.ToUpperInvariant();
+        var user = new User
+        {
+            Id = Guid.NewGuid(), UserName = email, NormalizedUserName = normalizedEmail, Email = email, NormalizedEmail = normalizedEmail
+        };
         await using var context = NewContext();
         context.Add(user);
         await context.SaveChangesAsync();

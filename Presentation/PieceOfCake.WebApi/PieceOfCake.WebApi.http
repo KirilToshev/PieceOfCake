@@ -16,7 +16,8 @@ Content-Type: application/json
 
 { "email": "anna@example.com", "password": "Correct-horse-1" }
 
-### Who am I?
+### Who am I? Run this before creating a menu, because that needs your user id
+# @name account
 GET {{host}}/api/account
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
@@ -67,14 +68,30 @@ Authorization: Bearer {{login.response.body.$.accessToken}}
 Content-Type: application/json
 
 {
+  "name": "First week of January",
   "startDate": "2026-01-01",
   "endDate": "2026-01-07",
-  "numberOfPeople": 2,
+  "people": [ { "userId": "{{account.response.body.$.id}}" }, { "name": "Maria" } ],
   "mealOfTheDayTypes": [ "6350d969-e278-46b4-9ac7-39879d09e0d3", "1f4030d9-1168-40b5-8cfe-3f4d5668117b" ]
 }
 
+### Remove the person on place 2 of the menu
+DELETE {{host}}/api/menus/{{id}}/people/2
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Add someone to an empty place of the menu, by email address or with "name"
+POST {{host}}/api/menus/{{id}}/people
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "email": "boris@example.com" }
+
 ### Fill the calendar of the menu
 POST {{host}}/api/menus/{{id}}/calendar
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### What you eat on a date, in all menus you are in
+GET {{host}}/api/meals?date=2026-01-02
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
 ### 

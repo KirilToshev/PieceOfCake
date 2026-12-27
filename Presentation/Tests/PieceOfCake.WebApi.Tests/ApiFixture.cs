@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PieceOfCake.DAL;
 using PieceOfCake.DAL.Identity;
+using PieceOfCake.WebApi.Accounts;
 using Testcontainers.MsSql;
 
 namespace PieceOfCake.WebApi.Tests;
@@ -32,6 +33,9 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _tokens[role]);
         return client;
     }
+
+    public static async Task<Guid> GetUserId (HttpClient client) =>
+        (await client.GetFromJsonAsync<AccountGetDto>("/api/account"))!.Id;
 
     public async Task<AccessTokenResponse> RegisterAndLogin (string email, string role = NoRole)
     {

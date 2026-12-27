@@ -40,13 +40,14 @@ What users and roles can do is in [docs/users.md](docs/users.md).
 - [x] Require a signed-in user for every endpoint by default. Keep `/health` open, because Azure calls it without a login and would restart the API
 - [x] Add the roles `admin` and `reviewer`, a policy for each action, an endpoint where administrators give and take away roles, and a SQL script for the first administrator: `infra/main/first-admin.sql`
 - [x] Store the owner of a dish and of a menu (new migration). The seeded dishes have no owner. Only the owner or an administrator may change them
-- [ ] **This is the next step.** Link users to the people in a menu, optionally and at most one for each person
-- [ ] An endpoint for what the signed-in user eats on a given date
-- [ ] When something can't be deleted because it is in use, say how many dishes or menus use it. The message only says that it is in use now
+- [x] Say who eats from a menu: registered users, and names for people without an account (new table `MenuPerson`)
+- [x] An endpoint for what the signed-in user eats on a given date: `GET /api/meals?date=2026-01-31`
+- [x] Give menus an optional name (new migration), and group what someone eats by menu, with the owner, period and name of each
+- [ ] **This is the next step.** When something can't be deleted because it is in use, say how many dishes or menus use it. The message only says that it is in use now
 - [ ] Test each endpoint without a login, with the wrong role, and with the right one
-- [ ] Let people delete their own account
+- [ ] Let people delete their own account. Empty their places in menus of others first, because the database refuses it otherwise
 - [ ] Emails to confirm an address and to reset a password. Needs an email service. Do this before removing the IP restriction
-- [ ] Limit how often one address can register or try to sign in. Do this before removing the IP restriction
+- [ ] Limit how often one address can register or try to sign in, and how often a user can link people by email. Both tell whether someone has an account. Do this before removing the IP restriction
 - [ ] Remove the IP restriction on Azure, in Terraform. Decide first whether `/swagger` stays open to everyone
 
 ## 3. Dish approval
@@ -62,11 +63,27 @@ What users and roles can do is in [docs/users.md](docs/users.md).
 Two apps in .NET that use the Web API: one for phones, one for the browser.
 
 - [ ] Agree on how they share code. Suggested: [.NET MAUI Blazor Hybrid with a Blazor Web App](https://learn.microsoft.com/en-us/aspnet/core/blazor/hybrid/tutorials/maui-blazor-web-app). The pages are written once, in a shared library that both apps use. Microsoft also has [a version with ASP.NET Core Identity](https://learn.microsoft.com/en-us/aspnet/core/blazor/hybrid/security/maui-blazor-web-identity)
+- [ ] Give accounts a display name. In a menu, users show up with their email address now, and people without an account with a name. `GET /api/meals` shows the owner of each menu with their email address too
+- [ ] Give meal types an order, so the apps can show breakfast before lunch. They only have a name now, and the API returns them in any order
 - [ ] Put the code that calls the API in a shared library too. The DTOs are in `PieceOfCake.Application` now. Move them to their own project, so the apps don't have to include the business logic
 - [ ] Decide where the web app runs. On the same address as the API, the login cookies are simplest
 - [ ] Mobile app. Decide on Android, iPhone or both: an iPhone app needs a Mac to build it and a paid Apple developer account
 - [ ] Web app
 - [ ] Invite someone to a menu with a link, also when they have no account yet
+- [ ] Turn a name in a menu into a user, for when they get an account. They keep their place and dishes. The invite link may do this already: whoever opens it takes the place. Never match names automatically, because a stranger with the same name would see the menu. Until then, the owner can remove the name and add the user by email address
+
+## 5. Friends
+
+Users link to one another, and the owner of a menu can then only add their friends to it. The rules are in [docs/users.md](docs/users.md#friends).
+
+**Decided:** this is a large feature, so it comes after the first version of the apps. Until then the owner of a menu adds people as they can now: by name, or by email address when they have an account.
+
+- [ ] Friend requests: ask someone by their exact email address (new table)
+- [ ] Accept or refuse a request, and stop being friends. Agree first on which states a request can have, and whether someone can ask again after a refusal
+- [ ] A list of your friends with their user ids, which a new menu needs, and of the requests that wait for an answer
+- [ ] Only let the owner of a menu add friends to it, or people by name. Also when they create it. Everyone who is already in a menu keeps their place
+- [ ] Save family members without an account next to your friends, to pick them for a menu instead of typing their names again
+- [ ] Pages for all of this in both apps
 
 ## Later
 

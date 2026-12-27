@@ -17,7 +17,7 @@ public class OwnerTests(SqlServerFixture sqlServer) : DatabaseTests(sqlServer)
         {
             StartDate = new DateTime(2026, 1, 1),
             EndDate = new DateTime(2026, 1, 2),
-            NumberOfPeople = 1,
+            People = [new(user.Id)],
             MealOfTheDayTypes = [mealTypes.First().Id]
         }, None)).IsSuccess);
     }

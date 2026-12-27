@@ -1,9 +1,11 @@
-﻿using NSubstitute;
+﻿using CSharpFunctionalExtensions;
+using NSubstitute;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Specifications;
 using PieceOfCake.Core.DishFeature.Entities;
 using PieceOfCake.Core.MenuFeature.Entities;
 using PieceOfCake.Core.MenuFeature.Enumerations;
+using PieceOfCake.Core.MenuFeature.ValueObjects;
 using PieceOfCake.Tests.Common.Fakes.Interfaces;
 
 namespace PieceOfCake.Core.Tests.MenuFeature.Entities;
@@ -21,6 +23,9 @@ public class MenuTests : TestsBase
         _dishRepoMock = Substitute.For<IDishRepository>();
     }
 
+    private static MenuPerson[] NewUsers (int count) =>
+        Enumerable.Range(0, count).Select(_ => MenuPerson.ForUser(Guid.NewGuid())).ToArray();
+
     [Fact]
     public void Create_Should_Return_User_Error_If_StartDate_Is_Bigger_Than_EndDate ()
     {
@@ -32,7 +37,7 @@ public class MenuTests : TestsBase
             _mealOfTheDayTypeFakes.Breakfast
         };
 
-        var result = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources);
+        var result = Menu.Create(Guid.NewGuid(), startDate, endDate, NewUsers(numberOfPeople), mealTypes, Resources);
 
         Assert.True(result.IsFailure);
         Assert.Equal($"Start Date {startDate.ToShortDateString()} " +
@@ -47,7 +52,7 @@ public class MenuTests : TestsBase
         ushort numberOfPeople = 2;
         var mealTypes = new MealOfTheDayType[] { };
 
-        var result = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources);
+        var result = Menu.Create(Guid.NewGuid(), startDate, endDate, NewUsers(numberOfPeople), mealTypes, Resources);
 
         Assert.True(result.IsFailure);
         Assert.Equal($"It is impossible to have a menu without at " +
@@ -66,7 +71,7 @@ public class MenuTests : TestsBase
             _mealOfTheDayTypeFakes.Breakfast
         };
 
-        var result = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources);
+        var result = Menu.Create(Guid.NewGuid(), startDate, endDate, NewUsers(numberOfPeople), mealTypes, Resources);
 
         Assert.True(result.IsFailure);
         Assert.Equal($"Meals of the day must be unique.", result.Error);
@@ -83,7 +88,7 @@ public class MenuTests : TestsBase
             _mealOfTheDayTypeFakes.Breakfast
         };
 
-        var result = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources);
+        var result = Menu.Create(Guid.NewGuid(), startDate, endDate, NewUsers(numberOfPeople), mealTypes, Resources);
 
         Assert.True(result.IsFailure);
         Assert.Equal($"Menu should have one or more people.", result.Error);
@@ -98,9 +103,9 @@ public class MenuTests : TestsBase
         var startDate = new DateTime(2026, 1, 1);
         var endDate = startDate.AddDays(days - 1);
         var mealTypes = new[] { _mealOfTheDayTypeFakes.Breakfast };
-        var menu = Menu.Create(Guid.NewGuid(), startDate, startDate, 1, mealTypes, Resources).Value;
+        var menu = Menu.Create(Guid.NewGuid(), startDate, startDate, NewUsers(1), mealTypes, Resources).Value;
 
-        var created = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources);
+        var created = Menu.Create(Guid.NewGuid(), startDate, endDate, NewUsers(numberOfPeople), mealTypes, Resources);
         var updated = menu.Update(startDate, endDate, numberOfPeople, mealTypes, Resources);
 
         Assert.All([created, updated], result => Assert.Equal(expectedError, result.IsFailure ? result.Error : null));
@@ -121,7 +126,7 @@ public class MenuTests : TestsBase
             _mealOfTheDayTypeFakes.Dinner
         };
 
-        var result = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources);
+        var result = Menu.Create(Guid.NewGuid(), startDate, endDate, NewUsers(numberOfPeople), mealTypes, Resources);
 
         Assert.True(result.IsSuccess);
         var menu = result.Value;
@@ -145,7 +150,7 @@ public class MenuTests : TestsBase
             _mealOfTheDayTypeFakes.Breakfast
         };
 
-        var menu = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources);
+        var menu = Menu.Create(Guid.NewGuid(), startDate, endDate, NewUsers(numberOfPeople), mealTypes, Resources);
         var result = menu.Value.Update(startDate, endDate.AddDays(-2), numberOfPeople, mealTypes, Resources);
 
         Assert.True(result.IsFailure);
@@ -164,7 +169,7 @@ public class MenuTests : TestsBase
             _mealOfTheDayTypeFakes.Breakfast
         };
 
-        var menu = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources);
+        var menu = Menu.Create(Guid.NewGuid(), startDate, endDate, NewUsers(numberOfPeople), mealTypes, Resources);
         var result = menu.Value.Update(startDate, endDate, numberOfPeople, new MealOfTheDayType[] { }, Resources);
 
         Assert.True(result.IsFailure);
@@ -183,7 +188,7 @@ public class MenuTests : TestsBase
             _mealOfTheDayTypeFakes.Breakfast
         };
 
-        var menu = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources);
+        var menu = Menu.Create(Guid.NewGuid(), startDate, endDate, NewUsers(numberOfPeople), mealTypes, Resources);
         var result = menu.Value.Update(
             startDate,
             endDate,
@@ -211,7 +216,7 @@ public class MenuTests : TestsBase
             _mealOfTheDayTypeFakes.Breakfast
         };
 
-        var menu = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources);
+        var menu = Menu.Create(Guid.NewGuid(), startDate, endDate, NewUsers(numberOfPeople), mealTypes, Resources);
         var result = menu.Value.Update(startDate, endDate, 0, mealTypes, Resources);
 
 
@@ -229,7 +234,7 @@ public class MenuTests : TestsBase
         {
             _mealOfTheDayTypeFakes.Breakfast
         };
-        var menu = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources);
+        var menu = Menu.Create(Guid.NewGuid(), startDate, endDate, NewUsers(numberOfPeople), mealTypes, Resources);
 
         var expectedDaysDifference = 3;
         var expectedStartDate = startDate.AddDays(1);
@@ -258,33 +263,51 @@ public class MenuTests : TestsBase
     }
 
     [Fact]
-    public async Task Update_Should_Clear_Calendar_Data ()
+    public async Task Update_Should_Only_Clear_The_Calendar_When_It_No_Longer_Fits ()
     {
-        var startDate = DateTime.Now;
-        var endDate = DateTime.Now.AddDays(1);
-        ushort numberOfPeople = 2;
-        var mealTypes = new MealOfTheDayType[]
-        {
-            _mealOfTheDayTypeFakes.Breakfast
-        };
-        var menuResult = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources);
-        var menu = menuResult.Value;
+        DateTime startDate = new(2026, 1, 1), endDate = new(2026, 1, 2);
+        MealOfTheDayType breakfast = _mealOfTheDayTypeFakes.Breakfast, lunch = _mealOfTheDayTypeFakes.Lunch;
         _dishRepoMock.GetAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
-            .Returns(new Dish[] { _dishFakes.Breakfast() }.AsReadOnly());
+            .Returns(new Dish[] { _dishFakes.Breakfast(), _dishFakes.Lunch() }.AsReadOnly());
 
-        await menu.GenerateCalendar(_dishRepoMock, Resources, CancellationToken.None);
-        Assert.NotNull(menu.Calendar);
-        Assert.NotEmpty(menu.Calendar!);
+        async Task<Menu> Update (DateTime newStartDate, DateTime newEndDate, ushort numberOfPeople, params MealOfTheDayType[] mealTypes)
+        {
+            var menu = Menu.Create(Guid.NewGuid(), startDate, endDate, NewUsers(2), [breakfast, lunch], Resources).Value;
+            Assert.True((await menu.GenerateCalendar(_dishRepoMock, Resources, CancellationToken.None)).IsSuccess);
+            Assert.True(menu.Update(newStartDate, newEndDate, numberOfPeople, mealTypes, Resources, "Holiday").IsSuccess);
+            Assert.Equal("Holiday", menu.Name!.Value);
+            return menu;
+        }
 
-        var result = menu.Update(
-            startDate,
-            endDate,
-            numberOfPeople,
-            mealTypes,
-            Resources);
+        var renamed = await Update(startDate, endDate, 2, lunch, breakfast);
+        Assert.Equal(2, renamed.Calendar.Count());
+        Assert.Equal(2, renamed.Dishes.Count);
 
-        Assert.True(result.IsSuccess);
-        Assert.Empty(menu.Calendar);
+        foreach (var changed in new[]
+        {
+            await Update(startDate.AddDays(-1), endDate, 2, breakfast, lunch), await Update(startDate, endDate.AddDays(1), 2, breakfast, lunch),
+            await Update(startDate, endDate, 3, breakfast, lunch), await Update(startDate, endDate, 2, breakfast)
+        })
+        {
+            Assert.Empty(changed.Calendar);
+            Assert.Empty(changed.Dishes);
+        }
+    }
+
+    [Fact]
+    public void Name_Should_Be_Optional ()
+    {
+        Result<Menu> Create (string? name) =>
+            Menu.Create(Guid.NewGuid(), DateTime.Now, DateTime.Now, NewUsers(1), [_mealOfTheDayTypeFakes.Lunch], Resources, name);
+        Result<Menu> Rename (string? name) =>
+            Create("Old name").Bind(menu => menu.Update(DateTime.Now, DateTime.Now, 1, menu.MealOfTheDayTypes, Resources, name));
+
+        foreach (var withName in new[] { Create, Rename })
+        {
+            foreach (var (name, expected) in new (string?, string?)[] { (null, null), (" ", null), (" Holiday ", "Holiday") })
+                Assert.Equal(expected, withName(name).Value.Name?.Value);
+            Assert.Equal("Menu name should not exceed 50 symbols.", withName(new string('a', 51)).Error);
+        }
     }
 
     [Fact]
@@ -306,7 +329,7 @@ public class MenuTests : TestsBase
         _dishRepoMock.GetAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
             .Returns(dishes.AsReadOnly());
 
-        var menu = Menu.Create(Guid.NewGuid(), startDate, endDate, numberOfPeople, mealTypes, Resources).Value;
+        var menu = Menu.Create(Guid.NewGuid(), startDate, endDate, NewUsers(numberOfPeople), mealTypes, Resources).Value;
         var result = await menu.GenerateCalendar(_dishRepoMock, Resources, CancellationToken.None);
 
         Assert.True(result.IsSuccess);

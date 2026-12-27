@@ -55,7 +55,7 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
         {
             StartDate = new DateTime(2026, 1, 1),
             EndDate = new DateTime(2026, 1, 2),
-            NumberOfPeople = 2,
+            People = [new(CurrentUser.Id), new(Name: "Maria")],
             MealOfTheDayTypes = mealTypeIds
         }, None)).Value.Id;
     }
@@ -277,6 +277,35 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
     }
 
     [Fact]
+    public async Task Menu_Should_Keep_Its_Calendar_When_Its_Name_Changes ()
+    {
+        var lunch = await AddMealType("Brunch");
+        var dish = await AddDish("Soup", await AddProduct("Carrot"), await AddMeasureUnit("bunch"), lunch);
+        var id = await AddMenu(lunch);
+        using (var service = new MenuService(Resources, NewUnitOfWork(), CurrentUser))
+            Assert.True((await service.GenerateDishesListAsync(id, None)).IsSuccess);
+
+        foreach (var name in new[] { "Почивка", null })
+        {
+            using var service = new MenuService(Resources, NewUnitOfWork(), CurrentUser);
+            var updated = (await service.UpdateAsync(new MenuUpdateDto
+            {
+                Id = id, Name = name, StartDate = new DateTime(2026, 1, 1), EndDate = new DateTime(2026, 1, 2),
+                NumberOfPeople = 2, MealOfTheDayTypes = [lunch]
+            }, None)).Value;
+            using var readService = new MenuService(Resources, NewUnitOfWork(), CurrentUser);
+            var saved = (await readService.GetByIdAsync(id, None)).Value;
+
+            foreach (var menu in new[] { updated, saved })
+            {
+                Assert.Equal(name, menu.Name);
+                Assert.Equal(2, menu.CalendarItems.Count());
+                Assert.All(menu.CalendarItems, day => Assert.Equal([dish, dish], Assert.Single(day.MealOfTheDayTypeDtos).Dishes.Select(x => x.Id)));
+            }
+        }
+    }
+
+    [Fact]
     public async Task Menu_Update_Should_Release_Its_Dishes ()
     {
         var lunch = await AddMealType("Brunch");
@@ -292,7 +321,7 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
                 Id = menu,
                 StartDate = new DateTime(2026, 2, 1),
                 EndDate = new DateTime(2026, 2, 1),
-                NumberOfPeople = 1,
+                NumberOfPeople = 2,
                 MealOfTheDayTypes = [lunch]
             }, None)).IsSuccess);
 

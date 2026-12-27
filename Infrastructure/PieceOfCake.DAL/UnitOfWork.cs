@@ -10,6 +10,7 @@ public sealed class UnitOfWork(PocDbContext context) : IUnitOfWork
     public IDishRepository DishRepository { get; } = new DishRepository(context);
     public IMenuRepository MenuRepository { get; } = new MenuRepository(context);
     public IMealOfTheDayTypeRepository MealOfTheDayTypeRepository { get; } = new MealOfTheDayTypeRepository(context);
+    public IUserRepository UserRepository { get; } = new UserRepository(context);
 
     public Task<int> SaveAsync (CancellationToken cancellationToken) => context.SaveChangesAsync(cancellationToken);
 

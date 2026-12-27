@@ -18,6 +18,10 @@ public class CommonTerms : ICommonTerms
 
     public string Dish => GetString(nameof(Dish));
 
+    public string Menu => GetString(nameof(Menu));
+
+    public string Person => GetString(nameof(Person));
+
     public string MealOfTheDayType => GetString(nameof(MealOfTheDayType));
 
     public string DishState (DishState state)

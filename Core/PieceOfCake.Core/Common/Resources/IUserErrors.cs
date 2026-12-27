@@ -29,6 +29,10 @@ public interface IUserErrors
     public string MenuMustHaveAtleastOnePerson { get; }
     public string MenuExceedsMaxDays { get; }
     public string MenuExceedsMaxPeople { get; }
+    public string MenuHasMorePeople { get; }
+    public string MenuHasNoFreePlace { get; }
+    public string MenuPeopleMustBeUnique { get; }
+    public string MenuPersonNeedsUserOrName { get; }
     public string EmailAlreadyExists { get; }
     public string EmailIsInvalid { get; }
     public string EmailNotFound { get; }
@@ -41,4 +45,5 @@ public interface IUserErrors
     public string PasswordRequiresSymbol { get; }
     public string PasswordRequiresUpper { get; }
     public string PasswordTooShort { get; }
+    public string UsersNotFound { get; }
 }

@@ -171,11 +171,23 @@
   <data name="MenuExceedsMaxPeople" xml:space="preserve">
     <value>Менюто не може да бъде за повече от {0} души.</value>
   </data>
+  <data name="MenuHasMorePeople" xml:space="preserve">
+    <value>{0} души имат място в менюто. Първо премахнете {1} от тях.</value>
+  </data>
+  <data name="MenuHasNoFreePlace" xml:space="preserve">
+    <value>В менюто няма свободно място. Първо премахнете някого или увеличете броя на хората.</value>
+  </data>
   <data name="MenuMustHaveAtleastOnePerson" xml:space="preserve">
     <value>Менюто трябва да е съставено за един или повече човека.</value>
   </data>
   <data name="MenuMustHaveAtLeastOneServing" xml:space="preserve">
     <value>Невъзможно е създаване на меню без минимум една порция за ден.</value>
+  </data>
+  <data name="MenuPeopleMustBeUnique" xml:space="preserve">
+    <value>Всеки човек и всяко име може да бъде в менюто само веднъж.</value>
+  </data>
+  <data name="MenuPersonNeedsUserOrName" xml:space="preserve">
+    <value>За всеки човек е нужен или потребител, или име.</value>
   </data>
   <data name="NameAlreadyExists" xml:space="preserve">
     <value>Запис с име {0} вече съществува.</value>
@@ -233,5 +245,8 @@
   </data>
   <data name="StartDateIsMandatory" xml:space="preserve">
     <value>Стартова дата е задължителна.</value>
+  </data>
+  <data name="UsersNotFound" xml:space="preserve">
+    <value>Няма регистрирани потребители с тези id: {0}.</value>
   </data>
 </root>
