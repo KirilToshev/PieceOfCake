@@ -48,7 +48,7 @@ resource "github_actions_environment_secret" "azure" {
 }
 
 variable "our_ip_address" {
-  description = "Our public IP address, the only one let in. Set it in terraform.tfvars, which stays out of git."
+  description = "Our public IP address, so the database lets us in. Set it in terraform.tfvars, which stays out of git."
   type        = string
   sensitive   = true
 }
