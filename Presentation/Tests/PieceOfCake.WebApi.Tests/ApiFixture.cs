@@ -20,9 +20,11 @@ namespace PieceOfCake.WebApi.Tests;
 /// </summary>
 public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 {
+    public const string MailImage = "axllent/mailpit:v1.35.1";
+
     // Keep the same images as docker-compose.yml.
     private readonly MsSqlContainer _container = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2025-latest").Build();
-    private readonly MailpitContainer _mail = new MailpitBuilder("axllent/mailpit:v1.35.1").Build();
+    private readonly MailpitContainer _mail = new MailpitBuilder(MailImage).Build();
     private readonly Dictionary<string, string> _tokens = [];
 
     public const string NoRole = "";

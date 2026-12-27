@@ -10,6 +10,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The database sign-in uses Azure.Identity and Azure.Core too, through Microsoft.Data.SqlClient.Extensions.Azure
+         in the DAL project. Keep both on the versions that it brings in: a newer Key Vault package doesn't fit with them. -->
+    <PackageReference Include="Azure.Identity" Version="1.18.0" />
+    <PackageReference Include="Azure.Security.KeyVault.Secrets" Version="4.9.0" />
     <PackageReference Include="MailKit" Version="5.2.0" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
     <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.21.0" />

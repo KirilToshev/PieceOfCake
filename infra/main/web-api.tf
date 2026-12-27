@@ -55,6 +55,29 @@ resource "azurerm_container_app" "webapi" {
         value = "true"
       }
 
+      # Sends our emails through Mailjet, over an encrypted connection.
+      env {
+        name  = "Email__Host"
+        value = "in-v3.mailjet.com"
+      }
+
+      env {
+        name  = "Email__From"
+        value = "PieceOfCake <noreply@${data.cloudflare_zone.main.name}>"
+      }
+
+      # Where the user name and password for Mailjet are, and the account that may read them.
+      # Never put the password itself here, because pull requests could read it.
+      env {
+        name  = "Email__KeyVault"
+        value = "https://kv-pieceofcake.vault.azure.net/"
+      }
+
+      env {
+        name  = "Email__KeyVaultClientId"
+        value = azurerm_user_assigned_identity.webapi.client_id
+      }
+
       # Azure calls /health to see how the app is doing. The IP rule above doesn't apply to these calls.
       # Has it started? Asked every second, so waking up stays fast. Gives up after about a minute.
       startup_probe {

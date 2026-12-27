@@ -1,3 +1,4 @@
+using Azure.Security.KeyVault.Secrets;
 using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
@@ -9,8 +10,12 @@ namespace PieceOfCake.WebApi.Emails;
 /// <summary>
 /// Sends emails over SMTP, which every mail service supports.
 /// </summary>
-public class EmailSender(IOptions<EmailOptions> options)
+/// <param name="keyVault">Has the user name and password for the mail server. Without it, we don't sign in there.</param>
+public class EmailSender(IOptions<EmailOptions> options, SecretClient? keyVault = null)
 {
+    public const string UserNameSecret = "Email--UserName";
+    public const string PasswordSecret = "Email--Password";
+
     // The person who asked for the email is waiting for our answer.
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
@@ -29,12 +34,19 @@ public class EmailSender(IOptions<EmailOptions> options)
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(Timeout);
 
+        // Read for every email, so a new password works at once.
+        KeyVaultSecret[] login = keyVault is null ? [] : await Task.WhenAll(
+            ReadAsync(keyVault, UserNameSecret, timeout.Token), ReadAsync(keyVault, PasswordSecret, timeout.Token));
+
         using var client = new SmtpClient();
         var security = settings.UseTls ? SecureSocketOptions.StartTls : SecureSocketOptions.None;
         await client.ConnectAsync(settings.Host, settings.Port, security, timeout.Token);
-        if (!string.IsNullOrEmpty(settings.UserName))
-            await client.AuthenticateAsync(settings.UserName, settings.Password ?? "", timeout.Token);
+        if (login is [var userName, var password])
+            await client.AuthenticateAsync(userName.Value, password.Value, timeout.Token);
         await client.SendAsync(new SendRequest(message), timeout.Token);
         await client.DisconnectAsync(quit: true, timeout.Token);
     }
+
+    private static async Task<KeyVaultSecret> ReadAsync (SecretClient keyVault, string name, CancellationToken cancellationToken) =>
+        await keyVault.GetSecretAsync(name, cancellationToken: cancellationToken);
 }
