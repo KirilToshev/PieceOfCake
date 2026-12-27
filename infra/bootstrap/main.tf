@@ -33,6 +33,7 @@ provider "azurerm" {
   # The pipeline can't do this itself, so add what infra/main needs here too.
   resource_providers_to_register = [
     "Microsoft.App",
+    "Microsoft.KeyVault",
     "Microsoft.ManagedIdentity",
     "Microsoft.OperationalInsights",
     "Microsoft.Sql",

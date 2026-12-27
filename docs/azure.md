@@ -31,7 +31,7 @@ infra/
   deploy.yml    every push to main
 ```
 
-- **`bootstrap`** creates what the pipeline itself needs: the storage for the state, the app's empty resource group, the Azure identity GitHub signs in with, and the GitHub environment and variables. The identity can only change that resource group and the state of `main`. So `bootstrap` also switches on the Azure services `main` uses, and holds the budget alert for the whole subscription. It can't run in the pipeline, because the pipeline depends on it.
+- **`bootstrap`** creates what the pipeline itself needs: the storage for the state, the app's empty resource group, the Azure identity GitHub signs in with, and the GitHub environment and variables. The identity can only change that resource group and the state of `main`. So `bootstrap` also switches on the Azure services `main` uses, and holds the Key Vault and the budget alert for the whole subscription. It can't run in the pipeline, because the pipeline depends on it.
 - **`main`** creates the database, Container Apps environment, Web API and migrator job, and the DNS records of our domain.
 
 ## Pipelines
@@ -71,6 +71,20 @@ Terraform signs in to Cloudflare with a token. There are two, both only for this
 They are the only GitHub secrets we enter by hand. `bootstrap` creates the others, but its state would then contain the tokens. To replace a token, choose **Roll** in Cloudflare and save the new value in GitHub.
 
 Records for Azure must be **DNS only** in Cloudflare (`proxied = false`), because Azure can't create or renew its free certificate through the proxy. The certificate also needs the IP restriction to be gone.
+
+## Passwords
+
+The few passwords we can't avoid are in Azure Key Vault, in `kv-pieceofcake`. `infra/bootstrap/key-vault.tf` creates it, but the passwords themselves are entered by hand and never reach Terraform.
+
+| Who | May |
+|---|---|
+| We | Read, add, change and delete passwords |
+| `id-pieceofcake-webapi`, the account the Web API runs as | Only read them |
+| The pipeline and pull requests | Nothing |
+
+The pipeline could still get to them in one way: it may change the Web API, which can read them. That needs a merge to `main` and an approval.
+
+They aren't secrets of the container app, because the plan job can read those, and so could code in a pull request.
 
 ## Known difficulties
 
