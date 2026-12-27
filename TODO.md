@@ -49,8 +49,10 @@ What users and roles can do is in [docs/users.md](docs/users.md).
 - [x] Test each endpoint without a login, with the wrong role, and with the right one: `LockedEndpointsTests` finds them in the app itself, so new ones are tested too
 - [x] Let people delete their own account, with their password: `POST /api/account/delete`
 - [x] Emails with a code to confirm an address and to choose a new password. A small test mail server in Docker catches all emails, so it needs no domain, Mailjet account or key yet
-- [ ] **This is the next step.** Get a domain to send from, unless we already own one, and set it up in Mailjet. The web app can use it later too. Check whether free emails carry Mailjet's logo
+- [x] Get a domain to send from: `piece-of-cake.app`, bought at Cloudflare. The web app can use it later too
+- [ ] **This is the next step.** Set the domain up in Mailjet, with the DNS records in `infra/main/dns.tf`: one that proves the domain is ours, and SPF, DKIM and DMARC, so our emails don't end up as spam. After the release, let Mailjet check them. Look whether free emails carry Mailjet's logo
 - [ ] Give the Web API the Mailjet key. Suggested: Azure Key Vault, which only the Web API can read, with the key entered by hand so it never reaches Terraform. Not as a secret of the container app, because the plan job can read those, and so could code in a pull request. Fill in the other `Email__` settings in Terraform at the same time. Until then, production can't send emails: new accounts there can't sign in, and the log says why. Existing accounts keep working
+- [ ] Make DMARC strict (`p=reject` in `infra/main/dns.tf`) once real emails pass SPF and DKIM at Gmail, Outlook and abv.bg
 - [ ] Limit how often one address can register, try to sign in or ask for an email with a code, and how often a user can link people by email. Registering and linking tell whether someone has an account, a bot could use up the emails of the day, and every new code gives 5 more tries to guess it. Do this before removing the IP restriction
 - [ ] Remove the IP restriction on Azure, in Terraform. Decide first whether `/swagger` stays open to everyone
 
