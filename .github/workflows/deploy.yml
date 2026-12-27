@@ -73,11 +73,17 @@ jobs:
       - name: Prepare Terraform
         run: terraform init -input=false -lockfile=readonly
 
+      # Cloudflare has no sign-in without a password, so its token is a secret of the production environment.
+      # Only these two steps get it.
       - name: Plan the changes
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: terraform plan -input=false -out=main.tfplan
 
       # Applies exactly the plan above, so it doesn't ask for confirmation.
       - name: Apply the plan
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: terraform apply -input=false main.tfplan
 
       # Terraform has its own sign-in. This one is for the az commands below.

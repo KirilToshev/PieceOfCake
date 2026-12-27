@@ -32,7 +32,7 @@ infra/
 ```
 
 - **`bootstrap`** creates what the pipeline itself needs: the storage for the state, the app's empty resource group, the Azure identity GitHub signs in with, and the GitHub environment and variables. The identity can only change that resource group and the state of `main`. So `bootstrap` also switches on the Azure services `main` uses, and holds the budget alert for the whole subscription. It can't run in the pipeline, because the pipeline depends on it.
-- **`main`** creates the database, Container Apps environment, Web API and migrator job.
+- **`main`** creates the database, Container Apps environment, Web API and migrator job, and the DNS records of our domain.
 
 ## Pipelines
 
@@ -56,6 +56,21 @@ Terraform would update the job and the API together, and doesn't run the job. So
 - **No secrets in Terraform.** Terraform [saves secret values in its state](https://developer.hashicorp.com/terraform/language/manage-sensitive-data), even when marked `sensitive`. This is the main reason to log in to the database without passwords.
 - **Never commit** state files, `.terraform/` or `*.tfvars`. Do commit `.terraform.lock.hcl`. Add these to `.gitignore` before the first `terraform init`.
 - **Our IP address** is a GitHub secret passed to Terraform, not a value in the repo. When it changes, update `terraform.tfvars` in both `infra` folders, apply `bootstrap`, and re-run the last CD run.
+
+## Domain and DNS
+
+Our domain is `piece-of-cake.app`, bought at Cloudflare on 2026-12-27 and renewed every year. A domain bought there has to keep its DNS there too. The records are in `infra/main/dns.tf`. Don't add them in the Cloudflare dashboard.
+
+Terraform signs in to Cloudflare with a token. There are two, both only for this domain:
+
+| GitHub secret | Where | Permissions | Used by |
+|---|---|---|---|
+| `CLOUDFLARE_API_TOKEN` | Environment `production` | DNS Edit, Zone Read | `deploy.yml`, after the approval |
+| `CLOUDFLARE_PLAN_API_TOKEN` | Repository | DNS Read, Zone Read | `plan.yml`, on every pull request |
+
+They are the only GitHub secrets we enter by hand. `bootstrap` creates the others, but its state would then contain the tokens. To replace a token, choose **Roll** in Cloudflare and save the new value in GitHub.
+
+Records for Azure must be **DNS only** in Cloudflare (`proxied = false`), because Azure can't create or renew its free certificate through the proxy. The certificate also needs the IP restriction to be gone.
 
 ## Known difficulties
 

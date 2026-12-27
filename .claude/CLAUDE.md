@@ -60,8 +60,8 @@ CI/CD, Terraform and Azure are also a learning project. Explain each concept fir
 
 The plan and what we learned are in `docs/azure.md`.
 
-- Terraform in `infra/` defines all Azure resources and GitHub settings. GitHub Actions workflows in `.github/workflows/` define the CI/CD pipelines.
-- Don't create or change resources in the Azure portal or with `az`. Change the code and let the pipeline apply it. The only exception is `infra/bootstrap`, which is applied by hand once.
+- Terraform in `infra/` defines all Azure resources, GitHub settings and the DNS records of our domain `piece-of-cake.app`. GitHub Actions workflows in `.github/workflows/` define the CI/CD pipelines.
+- Don't create or change resources in the Azure portal, the Cloudflare dashboard or with `az`. Change the code and let the pipeline apply it. The only exception is `infra/bootstrap`, which is applied by hand once.
 - Never put secrets in Terraform files or variables, because they end up in its state.
 
 ## Result pattern
