@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PieceOfCake.DAL;
+using PieceOfCake.DAL.Identity;
 using PieceOfCake.WebApi.Accounts;
 
 namespace PieceOfCake.WebApi.Tests;
@@ -175,6 +176,39 @@ public class AccountTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.NoContent, changed.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await Login(email)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Login(email, newPassword)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Account_Should_Only_Be_Deleted_With_The_Password ()
+    {
+        const string url = "/api/account/delete";
+        var email = await RegisterNewUser();
+        var token = await ReadToken(await Login(email));
+        await Login(email, query: "?useCookies=true");
+
+        foreach (var body in new object[] { new { }, new { password = "" }, new { password = "something else" } })
+            Assert.Contains("current password is wrong", await ReadError(await _client.PostAsJsonAsync(url, body), HttpStatusCode.BadRequest));
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync(AccountUrl)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await _client.PostAsJsonAsync(url, new { password = Password })).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync(AccountUrl)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Login(email)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Refresh(token.RefreshToken)).StatusCode);
+
+        // The address is free again.
+        Assert.Equal(HttpStatusCode.NoContent, (await Register(email)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Administrators_Should_Not_Delete_Their_Account ()
+    {
+        var token = await api.RegisterAndLogin(NewEmail(), Roles.Admin);
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token.AccessToken);
+
+        var refused = await _client.PostAsJsonAsync("/api/account/delete", new { password = Password });
+
+        Assert.Contains("take away your admin role first", await ReadError(refused, HttpStatusCode.BadRequest));
+        Assert.Equal(HttpStatusCode.OK, (await Refresh(token.RefreshToken)).StatusCode);
     }
 
     [Fact]

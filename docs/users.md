@@ -68,12 +68,16 @@ Nobody can delete something that is still in use, not even an administrator, bec
 
 ### Deleting an account
 
-People can delete their own account, which the app stores require too. Private things go, and shared things stay:
+People can delete their own account, which the app stores require too. They have to type their password, because it can't be undone. Private things go, and shared things stay:
 
 - Their menus are deleted, also for the people linked to them.
 - Their approved dishes stay without an owner, and so do dishes that menus of others contain. Only an administrator can change those. Their other dishes are deleted.
 - Their places in menus of others become empty.
 - Where they approved or rejected a dish, the date stays and the user is removed.
+
+Administrators can't delete their account, for the same reason that they can't take away their own role. Another administrator has to take it away first.
+
+A phone that is still signed in can use the app for up to an hour, because its token doesn't ask the database. It finds no menus, because they are deleted. Adding a dish or a menu fails with an error 500, because the database refuses an owner without an account. After that hour it can't get a new token.
 
 ## How we build it
 

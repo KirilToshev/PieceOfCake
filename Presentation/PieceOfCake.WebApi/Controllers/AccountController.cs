@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using PieceOfCake.Application.AccountFeature.Services;
 using PieceOfCake.Core.Common.Resources;
 using PieceOfCake.DAL.Identity;
 using PieceOfCake.WebApi.Accounts;
@@ -21,6 +22,7 @@ public class AccountController(
     SignInManager<User> signInManager,
     UserManager<User> userManager,
     IOptionsMonitor<BearerTokenOptions> tokenOptions,
+    IAccountService accountService,
     IResources resources) : ControllerBase
 {
     [AllowAnonymous]
@@ -116,6 +118,31 @@ public class AccountController(
 
         var result = await userManager.ChangePasswordAsync(user, dto.CurrentPassword, dto.NewPassword);
         return result.Succeeded ? NoContent() : Refused(result);
+    }
+
+    /// <summary>
+    /// Deletes the account for good, with the menus of the user and the dishes that nobody else uses.
+    /// Administrators can't do this, so there is always one left.
+    /// </summary>
+    /// <remarks>
+    /// Needs the password, because this can't be undone. It is a POST, because not everything passes on the body of a DELETE.
+    /// </remarks>
+    [HttpPost("delete")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult> Delete (AccountDeleteDto dto, CancellationToken cancellationToken)
+    {
+        if (await userManager.GetUserAsync(User) is not { } user)
+            return Unauthorized();
+        if (string.IsNullOrEmpty(dto.Password) || !await userManager.CheckPasswordAsync(user, dto.Password))
+            return Refused(IdentityResult.Failed(userManager.ErrorDescriber.PasswordMismatch()));
+        if (await userManager.IsInRoleAsync(user, Roles.Admin))
+            return Problem(resources.UserErrors.OwnAdminAccount, statusCode: StatusCodes.Status400BadRequest);
+
+        await accountService.DeleteMyAccountAsync(cancellationToken);
+        await signInManager.SignOutAsync();
+        return NoContent();
     }
 
     private ObjectResult Refused (IdentityResult result) =>

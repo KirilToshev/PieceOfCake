@@ -83,6 +83,8 @@ public class UserErrors : IUserErrors
 
     public string LoginLockedOut => GetString(nameof(LoginLockedOut));
 
+    public string OwnAdminAccount => GetString(nameof(OwnAdminAccount));
+
     public string OwnAdminRole => GetString(nameof(OwnAdminRole));
 
     public string PasswordIsWrong => GetString(nameof(PasswordIsWrong));
