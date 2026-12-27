@@ -72,6 +72,8 @@ They are the only GitHub secrets we enter by hand. `bootstrap` creates the other
 
 Records for Azure must be **DNS only** in Cloudflare (`proxied = false`), because Azure can't create or renew its free certificate through the proxy. The certificate also needs the API to be open to everyone.
 
+The API is at `https://api.piece-of-cake.app`, set up in `infra/main/api-address.tf`. The long address from Azure keeps working too. `piece-of-cake.app` itself is for the web app. The `azurerm` provider can create the free certificate but not connect it to the address, so `azapi` does that.
+
 ## Passwords
 
 The few passwords we can't avoid are in Azure Key Vault, in `kv-pieceofcake`. `infra/bootstrap/key-vault.tf` creates it, but the passwords themselves are entered by hand and never reach Terraform. There are two, for Mailjet: `Email--UserName` is its API key, and `Email--Password` its secret key. Both are of the primary account, because our domain is validated there.
@@ -126,7 +128,7 @@ The connection string has no password: `Server=sql-pieceofcake.database.windows.
 ## Expect
 
 - **Slow first request.** The API scales to zero, and the free database pauses after 60 minutes without use. The free offer [doesn't let us change that](https://learn.microsoft.com/en-us/azure/azure-sql/database/free-offer). The connection already retries (`EnableRetryOnFailure`), but check that this is long enough.
-- **API documentation.** Open `/swagger` on the Azure address to read about the endpoints and try them, or use `PieceOfCake.WebApi.http`. Everyone can see it, because it only shows which endpoints exist, and the code is public anyway.
+- **API documentation.** Open [api.piece-of-cake.app/swagger](https://api.piece-of-cake.app/swagger) to read about the endpoints and try them, or use `PieceOfCake.WebApi.http`. Everyone can see it, because it only shows which endpoints exist, and the code is public anyway.
 - **Paused at the limit.** The free amount is enough for about 55 hours awake a month. Every use keeps the database awake for at least an hour, also when a stranger tries to sign in. When the amount is used up, nothing that needs the database works until the first day of the next month. No data is lost. The metric `free_amount_remaining` of the database shows what is left.
 - **Costs at worst.** If bots keep the API awake for a whole month, it costs about $15 (checked on 2026-12-27), because only one copy runs. The budget alert warns us by email.
 - **HTTPS.** Azure handles HTTPS and calls the container over HTTP. Tested locally with a simulated proxy: no redirect loop, and links use the public https address.

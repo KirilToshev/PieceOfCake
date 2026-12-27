@@ -42,7 +42,8 @@ jobs:
     name: Deploy to Azure
     needs: images
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Usually takes a few minutes, but Azure can need half an hour for a new certificate.
+    timeout-minutes: 60
     # Waits for approval, and only accepts main. Set up in infra/bootstrap/github.tf.
     environment: production
     permissions:
@@ -139,10 +140,13 @@ jobs:
           exit 1
 
       # Everyone can reach the API, but without a login it must refuse to show anything.
+      # Our own address also needs its DNS records and certificate to work. The other one is from Azure.
       - name: Check that the API asks for a login
         run: |
           host=$(az containerapp show --name ca-pieceofcake-webapi --resource-group rg-pieceofcake \
             --query properties.configuration.ingress.fqdn --output tsv)
-          code=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 60 "https://$host/api/products")
-          echo "The API answered $code"
-          [ "$code" = "401" ]
+          for address in "$host" api.piece-of-cake.app; do
+            code=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 60 "https://$address/api/products")
+            echo "$address answered $code"
+            [ "$code" = "401" ]
+          done
