@@ -52,10 +52,11 @@ What users and roles can do is in [docs/users.md](docs/users.md).
 - [x] Get a domain to send from: `piece-of-cake.app`, bought at Cloudflare. The web app can use it later too
 - [x] Set the domain up in Mailjet, with the DNS records in `infra/main/dns.tf`: one that proves the domain is ours, and SPF, DKIM and DMARC, so our emails don't end up as spam. Mailjet has checked them: the domain is validated, and SPF and DKIM are OK
 - [x] Give the Web API the Mailjet key. It is in the Azure Key Vault `kv-pieceofcake`, which only we and the Web API can read, see [docs/azure.md](docs/azure.md#passwords)
-- [ ] **This is the next step.** Send a first real email from production. Look whether it carries Mailjet's logo, and whether it passes SPF and DKIM
-- [ ] Make DMARC strict (`p=reject` in `infra/main/dns.tf`) once real emails pass SPF and DKIM at Gmail, Outlook and abv.bg
-- [ ] Limit how often one address can register, try to sign in or ask for an email with a code, and how often a user can link people by email. Registering and linking tell whether someone has an account, a bot could use up the emails of the day, and every new code gives 5 more tries to guess it. Do this before removing the IP restriction
+- [x] Send a first real email from production. It arrived in the inbox at Gmail, without a Mailjet logo, and SPF, DKIM and DMARC say PASS
+- [x] Make DMARC strict (`p=reject` in `infra/main/dns.tf`), so others refuse emails that only pretend to come from us
+- [ ] **This is the next step.** Limit how often one address can register, try to sign in or ask for an email with a code, and how often a user can link people by email. Registering and linking tell whether someone has an account, a bot could use up the emails of the day, and every new code gives 5 more tries to guess it. Do this before removing the IP restriction
 - [ ] Remove the IP restriction on Azure, in Terraform. Decide first whether `/swagger` stays open to everyone
+- [ ] Give the API its own address, suggested: `api.piece-of-cake.app`. It needs two DNS records and a free certificate from Azure, which can't be created while the IP restriction is there. Keep `piece-of-cake.app` itself for the web app
 
 ## 3. Dish approval
 
