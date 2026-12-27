@@ -25,7 +25,7 @@ Everything is infrastructure as code, in this repo: Terraform for Azure and the 
 - [x] Run `terraform plan` on pull requests, with its own read-only identity
 - [x] Create the database users for the migrator and the Web API: run `infra/main/database-users.sql` in SSMS
 - [x] `deploy.yml`: apply Terraform, run the migrator, then update the Web API
-- [x] Check that the API is open only to our own IP address, because it has no login yet. Every deployment checks this
+- [x] Check that the API is open only to our own IP address, because it had no login yet. It is open to everyone since section 2
 - [x] Try a few requests from `PieceOfCake.WebApi.http`: list dishes, create a menu, fill its calendar, delete it
 - [x] Add a `/health` endpoint, and API documentation at `/swagger`
 - [x] Let Azure call `/health`, with probes in `infra/main/web-api.tf`
@@ -55,9 +55,10 @@ What users and roles can do is in [docs/users.md](docs/users.md).
 - [x] Send a first real email from production. It arrived in the inbox at Gmail, without a Mailjet logo, and SPF, DKIM and DMARC say PASS
 - [x] Make DMARC strict (`p=reject` in `infra/main/dns.tf`), so others refuse emails that only pretend to come from us
 - [x] Limit how often someone can register, try a password or a code, ask for an email, and add people by email. The numbers are in [docs/users.md](docs/users.md)
-- [ ] **This is the next step.** Remove the IP restriction on Azure, in Terraform. Decide first whether `/swagger` stays open to everyone
-- [ ] Give the API its own address, suggested: `api.piece-of-cake.app`. It needs two DNS records and a free certificate from Azure, which can't be created while the IP restriction is there. Keep `piece-of-cake.app` itself for the web app
+- [x] Remove the IP restriction on Azure. `/swagger` stays open to everyone
+- [ ] **This is the next step.** Give the API its own address, suggested: `api.piece-of-cake.app`. It needs two DNS records and a free certificate from Azure. Keep `piece-of-cake.app` itself for the web app
 - [ ] Stop bots with many internet addresses, for example with [Cloudflare Turnstile](https://www.cloudflare.com/products/turnstile/). They can still register many accounts and use up the 200 emails of the day. It needs a part in the web app and the mobile app, so do it with those
+- [ ] Before real users come: decide whether to pay for the database. The free one is only awake for about 55 hours a month, and then pauses until the next month, see "Paused at the limit" in [docs/azure.md](docs/azure.md#expect)
 
 ## 3. Dish approval
 

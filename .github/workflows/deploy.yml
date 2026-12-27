@@ -138,11 +138,11 @@ jobs:
           echo "The new version didn't start. The old one keeps running."
           exit 1
 
-      # GitHub's computer isn't on the list, so the API must refuse it.
-      - name: Check that strangers are kept out
+      # Everyone can reach the API, but without a login it must refuse to show anything.
+      - name: Check that the API asks for a login
         run: |
           host=$(az containerapp show --name ca-pieceofcake-webapi --resource-group rg-pieceofcake \
             --query properties.configuration.ingress.fqdn --output tsv)
           code=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 60 "https://$host/api/products")
           echo "The API answered $code"
-          [ "$code" = "403" ]
+          [ "$code" = "401" ]

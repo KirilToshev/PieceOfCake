@@ -13,7 +13,7 @@ What users and roles can do is in `docs/users.md`. Read it before working on acc
 - **Dish**: ingredients, serving size, suitable meal types. States: Draft -> AwaitingApproval -> Active or Rejected. Editing returns it to Draft.
 - **Menu**: period, people, meal types and the generated calendar. The algorithm is an `IMenuCalculationStrategy`, chosen by `MenuType`.
 
-The app is a shared library with user accounts, which is why dishes need approval. Every endpoint needs a signed-in user, unless it has `[AllowAnonymous]`. The API must not be open to the internet yet, because the accounts are not finished: see section 2 of `TODO.md`.
+The app is a shared library with user accounts, which is why dishes need approval. Every endpoint needs a signed-in user, unless it has `[AllowAnonymous]`. The API is open to the internet, so an endpoint with `[AllowAnonymous]` also needs a rate limit, see `docs/users.md`.
 
 ## Run it locally
 
