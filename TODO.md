@@ -36,6 +36,8 @@ What users and roles can do is in [docs/users.md](docs/users.md).
 
 **Decided:** accounts live in our own database, with ASP.NET Core Identity. It supports both planned apps: cookies for the web app, tokens for the mobile app. A separate login service, such as Duende IdentityServer or Microsoft Entra External ID, is more than one API with our own apps needs. It can be added later.
 
+**Decided:** emails go through [Mailjet](https://www.mailjet.com/pricing/). It is free up to 200 emails a day and 6,000 a month, needs no credit card, and [stores its data in the EU](https://documentation.mailjet.com/hc/en-us/articles/360042712274). The code sends over SMTP, the standard way, so the service can be replaced later. Compared on 2026-12-27: Azure's own email service [is being retired](https://learn.microsoft.com/en-us/azure/communication-services/acs-retirement-and-breaking-changes-guide) and new resources can't use it, Resend stores its data in the US, and MailerSend is only free up to 500 emails a month.
+
 - [x] Accounts: the Identity tables (new migration), and endpoints to register and sign in. Nothing is locked yet. Store the keys that protect the logins in the database too, otherwise everyone may be signed out when the API goes to sleep
 - [x] Require a signed-in user for every endpoint by default. Keep `/health` open, because Azure calls it without a login and would restart the API
 - [x] Add the roles `admin` and `reviewer`, a policy for each action, an endpoint where administrators give and take away roles, and a SQL script for the first administrator: `infra/main/first-admin.sql`
@@ -46,8 +48,10 @@ What users and roles can do is in [docs/users.md](docs/users.md).
 - [x] When something can't be deleted because it is in use, say how many dishes or menus use it
 - [x] Test each endpoint without a login, with the wrong role, and with the right one: `LockedEndpointsTests` finds them in the app itself, so new ones are tested too
 - [x] Let people delete their own account, with their password: `POST /api/account/delete`
-- [ ] **This is the next step.** Emails to confirm an address and to reset a password. Needs an email service. Do this before removing the IP restriction
-- [ ] Limit how often one address can register or try to sign in, and how often a user can link people by email. Both tell whether someone has an account. Do this before removing the IP restriction
+- [ ] **This is the next step.** Emails to confirm an address and to reset a password. Build it with a small test mail server in Docker that catches all emails, so it needs no domain, Mailjet account or key yet. Do this before removing the IP restriction
+- [ ] Get a domain to send from, unless we already own one, and set it up in Mailjet. The web app can use it later too. Check whether free emails carry Mailjet's logo
+- [ ] Give the Web API the Mailjet key. Suggested: Azure Key Vault, which only the Web API can read, with the key entered by hand so it never reaches Terraform. Not as a secret of the container app, because the plan job can read those, and so could code in a pull request
+- [ ] Limit how often one address can register or try to sign in, and how often a user can link people by email. Both tell whether someone has an account, and a bot could use up the emails of the day. Do this before removing the IP restriction
 - [ ] Remove the IP restriction on Azure, in Terraform. Decide first whether `/swagger` stays open to everyone
 
 ## 3. Dish approval
