@@ -44,12 +44,12 @@ resource "cloudflare_dns_record" "mailjet_dkim" {
   ttl     = 1
 }
 
-# DMARC: what others should do with emails that fail the checks above. "none" changes nothing yet.
-# Make it "reject" once our real emails pass, so nobody can send emails in our name.
+# DMARC: others should refuse emails that fail the checks above, so nobody can send emails in our name.
+# Before another service sends emails for us, let it sign them with its own DKIM key. Otherwise they are refused too.
 resource "cloudflare_dns_record" "dmarc" {
   zone_id = data.cloudflare_zone.main.zone_id
   type    = "TXT"
   name    = "_dmarc.${data.cloudflare_zone.main.name}"
-  content = "\"v=DMARC1; p=none\""
+  content = "\"v=DMARC1; p=reject\""
   ttl     = 1
 }
