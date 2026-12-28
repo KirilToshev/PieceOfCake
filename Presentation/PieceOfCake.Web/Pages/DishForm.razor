@@ -42,13 +42,6 @@
         <button type="submit" disabled="@Model.SaveCommand.IsRunning">@Texts["Save"]</button>
         <a href="@(Id is null ? "dishes" : $"dishes/{Id}")">@Texts["Cancel"]</a>
     </form>
-
-    <datalist id="products">
-        @foreach (var product in Model.Products)
-        {
-            <option value="@product.Name"></option>
-        }
-    </datalist>
 </LoadStatus>
 
 @code {

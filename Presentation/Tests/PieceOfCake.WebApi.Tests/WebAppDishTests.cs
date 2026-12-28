@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 using PieceOfCake.Client.Dishes;
 
@@ -148,17 +149,15 @@ public class WebAppDishTests(ApiFixture api) : IAsyncLifetime
         form.MealTypes[0].IsChosen = true;
         Fill(form, form.Ingredients[0], $" {name} ", 1, "pcs");
 
-        Assert.True(form.Ingredients[0].IsProductUnknown);
         await form.SaveCommand.ExecuteAsync(null);
         Assert.StartsWith($"There is no product “{name}” yet.", form.SaveError);
-        Assert.DoesNotContain((await OpenForm(_app)).Products, x => x.Name == name);
+        Assert.True(form.Ingredients[0].IsProductUnknown);
+        Assert.Empty(await Type(_app, name));
 
-        var changes = new List<string?>();
-        form.Ingredients[0].PropertyChanged += (_, x) => changes.Add(x.PropertyName);
         await form.AddProductCommand.ExecuteAsync(form.Ingredients[0]);
         Assert.Null(form.SaveError);
         Assert.False(form.Ingredients[0].IsProductUnknown);
-        Assert.Contains(nameof(IngredientViewModel.IsProductUnknown), changes);
+        Assert.Equal([name], await Type(_app, name));
         await form.SaveCommand.ExecuteAsync(null);
         Assert.Equal(name, Assert.Single((await OpenDish(_app, form.SavedId!.Value)).Dish!.Ingredients).Product.Name);
     }
@@ -174,5 +173,65 @@ public class WebAppDishTests(ApiFixture api) : IAsyncLifetime
         Assert.StartsWith("Only the owner", (await OpenForm(otherApp, id)).Error);
         Assert.StartsWith("Only the owner", (await OpenForm(_app, await FindStartingDish())).Error);
         Assert.StartsWith("This dish doesn't exist.", (await OpenForm(_app, Guid.NewGuid())).Error);
+    }
+
+    /// <summary>
+    /// Types a text into a new row, without a pause between the letters.
+    /// </summary>
+    private static async Task<IEnumerable<string>> Type(IServiceProvider app, string text)
+    {
+        var row = (await OpenForm(app)).Ingredients[0];
+        for (var length = 1; length <= text.Length; length++)
+            row.ProductName = text[..length];
+        await row.Search;
+        return row.Suggestions.Select(x => x.Name);
+    }
+
+    [Fact]
+    public async Task Products_Should_Only_Be_Searched_After_Typing_Stops()
+    {
+        var requests = new RequestLog();
+        await using var app = WebAppTests.NewWebApp(api.CreateDefaultClient(new CookieContainerHandler(), requests));
+        await SignInNewUser(app);
+
+        Assert.Empty(await Type(app, "l"));
+        Assert.DoesNotContain(requests.Urls, x => x.StartsWith("/api/products"));
+
+        Assert.Contains("Lentils", await Type(app, "lent"));
+        Assert.Equal(["/api/products/search?text=lent"], requests.Urls.Where(x => x.StartsWith("/api/products")));
+    }
+
+    [Fact]
+    public async Task Product_Should_Be_Chosen_From_The_Suggestions_Or_Typed()
+    {
+        var row = (await OpenForm(_app)).Ingredients[0];
+        row.ProductName = "lent";
+        await row.Search;
+        Assert.Null(row.Product);
+        Assert.True(row.IsProductUnknown);
+
+        row.Choose(row.Suggestions.Single(x => x.Name == "Lentils"));
+        Assert.Equal(("Lentils", "Lentils", false), (row.ProductName, row.Product?.Name, row.IsProductUnknown));
+        Assert.Empty(row.Suggestions);
+
+        // Typing on means another product.
+        row.ProductName = "Lentil";
+        Assert.Null(row.Product);
+
+        // Leaving the field at once, without waiting for the suggestions.
+        row.ProductName = " salt ";
+        await row.FindProductAsync();
+        Assert.Equal(("Salt", "Salt"), (row.ProductName, row.Product?.Name));
+    }
+
+    private class RequestLog : DelegatingHandler
+    {
+        public List<string> Urls { get; } = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Urls.Add(request.RequestUri!.PathAndQuery);
+            return base.SendAsync(request, cancellationToken);
+        }
     }
 }

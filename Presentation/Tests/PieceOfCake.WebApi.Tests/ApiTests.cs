@@ -86,6 +86,15 @@ public class ApiTests(ApiFixture api)
         await Read<ProblemDetails>(await _client.PostAsJsonAsync("/api/products", new { }), HttpStatusCode.BadRequest);
     }
 
+    [Fact]
+    public async Task Product_Should_Be_Found_By_A_Part_Of_Its_Name ()
+    {
+        var product = await Create<ProductGetDto>("/api/products", new { name = NewName() });
+
+        Assert.Equal([product], await _client.GetFromJsonAsync<ProductGetDto[]>($"/api/products/search?text={product.Name[1..].ToUpperInvariant()}"));
+        Assert.Empty((await _client.GetFromJsonAsync<ProductGetDto[]>("/api/products/search"))!);
+    }
+
     [Theory]
     [InlineData("en-US", "Product must have a name.")]
     [InlineData("bg-BG", "Продукт трябва да има име.")]

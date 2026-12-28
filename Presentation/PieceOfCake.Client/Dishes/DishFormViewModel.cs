@@ -31,8 +31,6 @@ public partial class DishFormViewModel(ApiClient api, IStringLocalizer<AppTexts>
     [ObservableProperty]
     public partial IReadOnlyList<MeasureUnitGetDto> MeasureUnits { get; private set; } = [];
 
-    public ObservableCollection<ProductGetDto> Products { get; } = [];
-
     public ObservableCollection<IngredientViewModel> Ingredients { get; } = [];
 
     /// <summary>
@@ -57,7 +55,6 @@ public partial class DishFormViewModel(ApiClient api, IStringLocalizer<AppTexts>
         (_id, Error, SaveError, SavedId) = (id, null, null, null);
 
         // All at once, because each one takes a trip to the server.
-        var loadProducts = api.GetAsync<ProductGetDto[]>("api/products", cancellationToken);
         var loadMeasureUnits = api.GetAsync<MeasureUnitGetDto[]>("api/measure-units", cancellationToken);
         var loadMealTypes = api.GetAsync<MealOfTheDayTypeDto[]>("api/meal-of-the-day-types", cancellationToken);
         var loadDish = id is null ? null : api.GetAsync<DishDto>($"api/dishes/{id}", cancellationToken);
@@ -80,16 +77,13 @@ public partial class DishFormViewModel(ApiClient api, IStringLocalizer<AppTexts>
             }
         }
 
-        var (products, measureUnits, mealTypes) = (await loadProducts, await loadMeasureUnits, await loadMealTypes);
-        if (products.IsFailure || measureUnits.IsFailure || mealTypes.IsFailure)
+        var (measureUnits, mealTypes) = (await loadMeasureUnits, await loadMealTypes);
+        if (measureUnits.IsFailure || mealTypes.IsFailure)
         {
-            Error = (products.IsFailure ? products.Error : measureUnits.IsFailure ? measureUnits.Error : mealTypes.Error).Text;
+            Error = (measureUnits.IsFailure ? measureUnits.Error : mealTypes.Error).Text;
             return;
         }
 
-        Products.Clear();
-        foreach (var product in products.Value.OrderBy(x => x.Name, StringComparer.CurrentCulture))
-            Products.Add(product);
         MeasureUnits = [.. measureUnits.Value.OrderBy(x => x.Name, StringComparer.CurrentCulture)];
         MealTypes = [.. mealTypes.Value.OrderBy(x => x.Name, StringComparer.CurrentCulture).Select(x => new MealTypeChoice(x.Id, x.Name)
         {
@@ -99,18 +93,21 @@ public partial class DishFormViewModel(ApiClient api, IStringLocalizer<AppTexts>
         (Name, Description, Servings) = (dish?.Name ?? "", dish?.Description ?? "", dish?.ServingSize);
         Ingredients.Clear();
         foreach (var ingredient in dish?.Ingredients ?? [])
-            Ingredients.Add(new IngredientViewModel(Products)
+        {
+            var row = new IngredientViewModel(api)
             {
-                ProductName = ingredient.Product.Name,
                 Quantity = ingredient.Quantity,
                 MeasureUnitId = ingredient.MeasureUnit.Id
-            });
+            };
+            row.Choose(ingredient.Product);
+            Ingredients.Add(row);
+        }
         if (Ingredients.Count == 0)
             AddIngredient();
     }
 
     [RelayCommand]
-    private void AddIngredient() => Ingredients.Add(new IngredientViewModel(Products));
+    private void AddIngredient() => Ingredients.Add(new IngredientViewModel(api));
 
     [RelayCommand]
     private void RemoveIngredient(IngredientViewModel ingredient) => Ingredients.Remove(ingredient);
@@ -129,14 +126,15 @@ public partial class DishFormViewModel(ApiClient api, IStringLocalizer<AppTexts>
             return;
         }
 
-        Products.Add(result.Value);
-        foreach (var row in Ingredients)
-            row.RefreshProduct();
+        foreach (var row in Ingredients.Where(x => x.IsNamed(result.Value)))
+            row.Choose(result.Value);
     }
 
     [RelayCommand]
     private async Task SaveAsync()
     {
+        // People can save before a search is finished.
+        await Task.WhenAll(Ingredients.Select(x => x.FindProductAsync()));
         SaveError = FindMistake();
         if (SaveError is not null)
             return;
@@ -167,6 +165,9 @@ public partial class DishFormViewModel(ApiClient api, IStringLocalizer<AppTexts>
 
     private string? FindMistake()
     {
+        if (Ingredients.FirstOrDefault(x => x.SearchError is not null) is { } failed)
+            return failed.SearchError;
+
         if (Ingredients.FirstOrDefault(x => x.IsProductUnknown) is { } unknown)
             return texts["ProductUnknown", unknown.ProductName.Trim()];
 
