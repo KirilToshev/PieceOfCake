@@ -30,7 +30,8 @@ Needs Docker, and the `ConnectionStrings:SqlDatabase` user secret in the Web API
 Dependencies point inwards, towards Core.
 
 - `Core/PieceOfCake.Core`: entities, value objects, business rules, repository interfaces. No EF Core or ASP.NET.
-- `Core/PieceOfCake.Application`: use-case services, DTOs, mapping. Depends only on Core.
+- `Core/PieceOfCake.Contracts`: the DTOs, which the Web API and the apps send each other. Depends on nothing, because the web and mobile apps include it.
+- `Core/PieceOfCake.Application`: use-case services, and mapping to the DTOs. Depends only on Core and Contracts.
 - `Infrastructure/PieceOfCake.DAL`: data access. Read `Infrastructure/PieceOfCake.DAL/CLAUDE.md` before changing it or its tests.
 - `Infrastructure/PieceOfCake.DbMigrator`: console app that applies the migrations and starting data. Runs before the Web API.
 - `Presentation/PieceOfCake.WebApi`: thin controllers, accounts, emails and dependency injection setup. No business logic.
@@ -40,7 +41,7 @@ Dependencies point inwards, towards Core.
 
 Folders on disk mirror the solution folders in `PieceOfCake.sln`. Keep them in step.
 
-Code is grouped by feature within Core and Application (`DishFeature`, `IngredientFeature`, `MenuFeature`).
+Code is grouped by feature within Core, Contracts and Application (`DishFeature`, `IngredientFeature`, `MenuFeature`).
 
 ## Branches and CI/CD
 

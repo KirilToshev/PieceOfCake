@@ -1,7 +1,7 @@
 using AutoFixture;
 using CSharpFunctionalExtensions;
 using NSubstitute;
-using PieceOfCake.Application.IngredientFeature.Dtos;
+using PieceOfCake.Contracts.IngredientFeature;
 using PieceOfCake.Application.IngredientFeature.Services;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Specifications;

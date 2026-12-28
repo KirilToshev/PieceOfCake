@@ -1,4 +1,5 @@
-﻿using PieceOfCake.Core.DishFeature.Entities;
+﻿using PieceOfCake.Contracts.DishFeature;
+using PieceOfCake.Core.DishFeature.Entities;
 
 namespace PieceOfCake.Application.DishFeature.Dtos.Mapping;
 public static class MealOfTheDayTypeMapping

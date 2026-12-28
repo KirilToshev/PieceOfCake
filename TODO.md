@@ -4,7 +4,7 @@ Work through the numbered sections in order.
 
 **Decided:** PieceOfCake is a shared library with user accounts, not an app for one household. So dishes keep their approval step.
 
-**Planned:** a mobile app and a web app, both in .NET and sharing as much code as possible, see section 4. Keep them in mind in every earlier step.
+**Planned:** a mobile app and a web app, both in .NET. They share all code except the pages, see section 3. Keep them in mind in every earlier step.
 
 ## 1. Host on Azure and try it out
 
@@ -60,27 +60,33 @@ What users and roles can do is in [docs/users.md](docs/users.md).
 - [ ] Stop bots with many internet addresses, for example with [Cloudflare Turnstile](https://www.cloudflare.com/products/turnstile/). They can still register many accounts and use up the 200 emails of the day. It needs a part in the web app and the mobile app, so do it with those
 - [ ] Before real users come: decide whether to pay for the database. The free one is only awake for about 55 hours a month, and then pauses until the next month, see "Paused at the limit" in [docs/azure.md](docs/azure.md#expect)
 
-## 3. Dish approval
+## 3. Web and mobile apps
 
-- [ ] **This is the next step.** Endpoints to submit, approve and reject a dish, with a required reason for rejecting, and a policy for the `reviewer` role. `Dish` already has the transitions (`SubmitForApproval`, `Appove`, `Reject`), but the API can't reach them, so new dishes stay in Draft
+Two apps in .NET that use the Web API. The web app comes first.
+
+**Decided:** a [Blazor Web App](https://learn.microsoft.com/en-us/aspnet/core/blazor/) for the browser, and a native Android app with [.NET MAUI](https://learn.microsoft.com/en-us/dotnet/maui/what-is-maui). Each has its own pages, because MAUI can't make a web app. They share everything that doesn't draw a page: the DTOs, the code that calls the API, and the logic behind the pages. So when building the web app, keep that logic out of the `.razor` files, in a library that knows nothing about Blazor.
+
+- [x] Agree on how they share code
+- [x] Move the DTOs to their own project, `PieceOfCake.Contracts`, so the apps don't have to include the business logic
+- [ ] **This is the next step.** Decide where the web app runs, and whether its code runs in the browser or on the server. On the same address as the API, the login cookies are simplest
+- [ ] A shared library for both apps: the code that calls the API, signing in, and the logic behind the pages. Signing in differs, with a cookie for the web app and a token for the mobile app, so each app has to add its own part
+- [ ] Give accounts a display name. In a menu, users show up with their email address now, and people without an account with a name. `GET /api/meals` shows the owner of each menu with their email address too
+- [ ] Give meal types an order, so the apps can show breakfast before lunch. They only have a name now, and the API returns them in any order
+- [ ] Web app
+- [ ] Android app. An iPhone app can come later from the same project, but needs a Mac to build it and a paid Apple developer account
+- [ ] Invite someone to a menu with a link, also when they have no account yet
+- [ ] Turn a name in a menu into a user, for when they get an account. They keep their place and dishes. The invite link may do this already: whoever opens it takes the place. Never match names automatically, because a stranger with the same name would see the menu. Until then, the owner can remove the name and add the user by email address
+
+## 4. Dish approval
+
+**Decided:** this comes after the first version of the apps. Until then new dishes stay in Draft, everyone sees all dishes, and menus are planned from all of them.
+
+- [ ] Endpoints to submit, approve and reject a dish, with a required reason for rejecting, and a policy for the `reviewer` role. `Dish` already has the transitions (`SubmitForApproval`, `Appove`, `Reject`), but the API can't reach them, so new dishes stay in Draft
 - [ ] Store who approved or rejected a dish, and when
 - [ ] Only plan approved (Active) dishes and the menu owner's own dishes: `Menu.GenerateCalendar` ignores the state now
 - [ ] Only list approved dishes and your own. Reviewers also get the ones that wait for approval
 - [ ] Clear the approval or rejection of a dish when it is edited
-
-## 4. Mobile and web apps
-
-Two apps in .NET that use the Web API: one for phones, one for the browser.
-
-- [ ] Agree on how they share code. Suggested: [.NET MAUI Blazor Hybrid with a Blazor Web App](https://learn.microsoft.com/en-us/aspnet/core/blazor/hybrid/tutorials/maui-blazor-web-app). The pages are written once, in a shared library that both apps use. Microsoft also has [a version with ASP.NET Core Identity](https://learn.microsoft.com/en-us/aspnet/core/blazor/hybrid/security/maui-blazor-web-identity)
-- [ ] Give accounts a display name. In a menu, users show up with their email address now, and people without an account with a name. `GET /api/meals` shows the owner of each menu with their email address too
-- [ ] Give meal types an order, so the apps can show breakfast before lunch. They only have a name now, and the API returns them in any order
-- [ ] Put the code that calls the API in a shared library too. The DTOs are in `PieceOfCake.Application` now. Move them to their own project, so the apps don't have to include the business logic
-- [ ] Decide where the web app runs. On the same address as the API, the login cookies are simplest
-- [ ] Mobile app. Decide on Android, iPhone or both: an iPhone app needs a Mac to build it and a paid Apple developer account
-- [ ] Web app
-- [ ] Invite someone to a menu with a link, also when they have no account yet
-- [ ] Turn a name in a menu into a user, for when they get an account. They keep their place and dishes. The invite link may do this already: whoever opens it takes the place. Never match names automatically, because a stranger with the same name would see the menu. Until then, the owner can remove the name and add the user by email address
+- [ ] Translate the names of the states in the error about a wrong transition. They are always in English now
 
 ## 5. Friends
 
