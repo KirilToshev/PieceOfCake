@@ -31,7 +31,7 @@ public class MealOfTheDayTypeTests : TestsBase
     {
         var mealType = await MealOfTheDayType.Create(name, Resources, _uowMock, CancellationToken.None);
         Assert.True(mealType.IsFailure);
-        Assert.Equal($"{Resources.CommonTerms.MealOfTheDayType} must have name.", mealType.Error);
+        Assert.Equal($"{Resources.CommonTerms.MealOfTheDayType} must have a name.", mealType.Error);
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public class MealOfTheDayTypeTests : TestsBase
     {
         var mealType = await MealOfTheDayType.Create(Fixture.CreateStringOfLength(Constants.FIFTY + 1), Resources, _uowMock, CancellationToken.None);
         Assert.True(mealType.IsFailure);
-        Assert.Equal($"{Resources.CommonTerms.MealOfTheDayType} name should not exceed {Constants.FIFTY} symbols.", mealType.Error);
+        Assert.Equal($"{Resources.CommonTerms.MealOfTheDayType} name can't be longer than {Constants.FIFTY} characters.", mealType.Error);
     }
 
     [Fact]
@@ -56,7 +56,7 @@ public class MealOfTheDayTypeTests : TestsBase
 
         //Assert
         Assert.True(result.IsFailure);
-        Assert.Equal($"An entity with name {alreadyExistingName} already exist.", result.Error);
+        Assert.Equal($"The name {alreadyExistingName} is already in use.", result.Error);
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public class MealOfTheDayTypeTests : TestsBase
         var result = await mealType.Value.UpdateAsync(updatedName, Resources, _uowMock, CancellationToken.None);
 
         Assert.True(result.IsFailure);
-        Assert.Equal($"{Resources.CommonTerms.MealOfTheDayType} must have name.", result.Error);
+        Assert.Equal($"{Resources.CommonTerms.MealOfTheDayType} must have a name.", result.Error);
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public class MealOfTheDayTypeTests : TestsBase
         var result = await mealType.Value.UpdateAsync(Fixture.CreateStringOfLength(Constants.FIFTY + 1), Resources, _uowMock, CancellationToken.None);
 
         Assert.True(result.IsFailure);
-        Assert.Equal($"{Resources.CommonTerms.MealOfTheDayType} name should not exceed {Constants.FIFTY} symbols.", result.Error);
+        Assert.Equal($"{Resources.CommonTerms.MealOfTheDayType} name can't be longer than {Constants.FIFTY} characters.", result.Error);
     }
 
     [Fact]
@@ -122,7 +122,7 @@ public class MealOfTheDayTypeTests : TestsBase
 
         //Assert
         Assert.True(result.IsFailure);
-        Assert.Equal($"An entity with name {name} already exist.", result.Error);
+        Assert.Equal($"The name {name} is already in use.", result.Error);
     }
 
     [Fact]

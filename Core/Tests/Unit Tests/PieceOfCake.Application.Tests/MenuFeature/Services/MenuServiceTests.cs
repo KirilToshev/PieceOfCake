@@ -59,7 +59,7 @@ public class MenuServiceTests : TestsBase
 
         //Assert
         Assert.True(result.IsFailure);
-        Assert.Equal($"Element with Id={unknownId} does not exists.", result.Error);
+        Assert.Equal($"Element with Id={unknownId} does not exist.", result.Error);
     }
 
     [Fact]
@@ -171,7 +171,7 @@ public class MenuServiceTests : TestsBase
         Assert.All([created, updated], result =>
         {
             Assert.True(result.IsFailure);
-            Assert.Equal($"Element with Id={unknownId} does not exists.", result.Error);
+            Assert.Equal($"Element with Id={unknownId} does not exist.", result.Error);
         });
         await _uowMock.DidNotReceiveWithAnyArgs().SaveAsync(default);
     }
@@ -243,7 +243,7 @@ public class MenuServiceTests : TestsBase
         _menuRepoMock.DidNotReceiveWithAnyArgs().Insert(default);
         await _uowMock.DidNotReceiveWithAnyArgs().SaveAsync(default);
         Assert.True(result.IsFailure);
-        Assert.Equal($"Element with Id={unknownId} does not exists.", result.Error);
+        Assert.Equal($"Element with Id={unknownId} does not exist.", result.Error);
     }
 
     [Fact]
@@ -313,7 +313,7 @@ public class MenuServiceTests : TestsBase
         //Assert
         await _uowMock.DidNotReceiveWithAnyArgs().SaveAsync(default);
         Assert.True(result.IsFailure);
-        Assert.Equal($"Element with Id={unknownId} does not exists.", result.Error);
+        Assert.Equal($"Element with Id={unknownId} does not exist.", result.Error);
     }
 
     [Fact]
@@ -379,7 +379,7 @@ public class MenuServiceTests : TestsBase
         _menuRepoMock.DidNotReceiveWithAnyArgs().Delete(default);
         await _uowMock.DidNotReceiveWithAnyArgs().SaveAsync(default);
         Assert.True(result.IsFailure);
-        Assert.Equal($"Element with Id={unknownId} does not exists.", result.Error);
+        Assert.Equal($"Element with Id={unknownId} does not exist.", result.Error);
     }
 
     [Fact]
@@ -423,7 +423,7 @@ public class MenuServiceTests : TestsBase
         };
 
         //Assert
-        Assert.All(errors, error => Assert.Equal($"Element with Id={id} does not exists.", error));
+        Assert.All(errors, error => Assert.Equal($"Element with Id={id} does not exist.", error));
         await _uowMock.DidNotReceiveWithAnyArgs().SaveAsync(default);
     }
 }

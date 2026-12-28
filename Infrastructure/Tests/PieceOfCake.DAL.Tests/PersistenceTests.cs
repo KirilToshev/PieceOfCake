@@ -7,6 +7,7 @@ using PieceOfCake.Contracts.MenuFeature;
 using PieceOfCake.Application.MenuFeature.Services;
 using PieceOfCake.Core.DishFeature.Specifications;
 using PieceOfCake.Core.IngredientFeature.Entities;
+using PieceOfCake.Core.IngredientFeature.Specifications;
 
 namespace PieceOfCake.DAL.Tests;
 
@@ -354,5 +355,20 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
     {
         using var service = new MeasureUnitService(Resources, NewUnitOfWork());
         return await service.DeleteAsync(id, None);
+    }
+
+    [Theory]
+    [InlineData("PEPPER", "Black pepper test", "Pepper test")]
+    [InlineData("k pep", "Black pepper test")]
+    [InlineData("%", "Milk 2% test")]
+    [InlineData("_")]
+    public async Task Product_Should_Be_Found_By_A_Part_Of_Its_Name (string text, params string[] expected)
+    {
+        foreach (var name in new[] { "Black pepper test", "Pepper test", "Milk 2% test" })
+            await AddProduct(name);
+
+        var products = await NewUnitOfWork().ProductRepository.GetAsync(new ProductWithTextInNameSpecification(text), None);
+
+        Assert.Equal(expected, products.Select(x => x.Name.Value).Where(x => x.EndsWith(" test")).Order());
     }
 }

@@ -1,0 +1,47 @@
+@* The button to delete a dish, and the question that comes after it. *@
+@inject NavigationManager Navigation
+
+@if (Model.IsConfirmingDelete)
+{
+    <div role="group" aria-labelledby="delete-question">
+        <p id="delete-question">@Texts["DeleteDishQuestion"]</p>
+        <button type="button" class="danger" disabled="@Model.DeleteCommand.IsRunning" @onclick="DeleteAsync">@Texts["Delete"]</button>
+        <button @ref="_cancel" type="button" class="quiet" disabled="@Model.DeleteCommand.IsRunning"
+                aria-describedby="delete-question" @onclick="() => Model.CancelDeleteCommand.Execute(null)">@Texts["Cancel"]</button>
+    </div>
+}
+else
+{
+    <button @ref="_delete" type="button" class="quiet" @onclick="() => Model.AskToDeleteCommand.Execute(null)">@Texts["Delete"]</button>
+    @if (Model.DeleteError is not null)
+    {
+        <p class="error" role="alert">@Model.DeleteError</p>
+    }
+}
+
+@code {
+    private ElementReference _delete;
+    private ElementReference _cancel;
+    private bool _isQuestionShown;
+
+    [Parameter, EditorRequired]
+    public required DishViewModel Model { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_isQuestionShown == Model.IsConfirmingDelete)
+            return;
+
+        // The button with the focus is gone. Without this, people who use the keyboard start at the top of the page again.
+        _isQuestionShown = Model.IsConfirmingDelete;
+        await (_isQuestionShown ? _cancel : _delete).FocusAsync();
+    }
+
+    private async Task DeleteAsync()
+    {
+        await Model.DeleteCommand.ExecuteAsync(null);
+        // In place of the dish, so the back button doesn't open it again.
+        if (Model.IsDeleted)
+            Navigation.NavigateTo("dishes", replace: true);
+    }
+}

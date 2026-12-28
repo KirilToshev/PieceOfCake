@@ -1,0 +1,30 @@
+@using CommunityToolkit.Mvvm.Input
+
+@* What a page shows while it gets its data, when that fails, and after that. *@
+@if (Command.IsRunning)
+{
+    <p>@Texts["Loading"]</p>
+}
+else if (Error is not null)
+{
+    <p class="error" role="alert">@Error</p>
+    <button type="button" @onclick="TryAgain">@Texts["TryAgain"]</button>
+}
+else
+{
+    @ChildContent
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public required IAsyncRelayCommand Command { get; set; }
+
+    [Parameter]
+    public string? Error { get; set; }
+
+    [Parameter]
+    public EventCallback TryAgain { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}
