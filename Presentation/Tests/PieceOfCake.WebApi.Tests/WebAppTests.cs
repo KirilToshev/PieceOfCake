@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using PieceOfCake.Client;
 using PieceOfCake.Client.Accounts;
 using PieceOfCake.Client.Dishes;
+using PieceOfCake.DAL.Identity;
 using PieceOfCake.Web.Accounts;
 
 namespace PieceOfCake.WebApi.Tests;
@@ -130,6 +131,20 @@ public class WebAppTests(ApiFixture api)
 
         Assert.Null(session.User);
         Assert.Equal(1, changes);
+    }
+
+    [Theory]
+    [InlineData(ApiFixture.NoClaims, false)]
+    [InlineData(Claims.CanReview, false)]
+    [InlineData(Claims.CanEdit, true)]
+    [InlineData(Roles.Admin, true)]
+    public async Task App_Should_Know_Who_Can_Edit(string access, bool expected)
+    {
+        await using var app = NewWebApp(api.CreateClient());
+
+        Assert.Null(await SignIn(app, $"test-{access}@example.com", "Correct-horse-1"));
+
+        Assert.Equal(expected, app.GetRequiredService<Session>().User?.CanEdit);
     }
 
     private async Task<string> ReadCode(string email) => (await api.GetEmails(email))[0].Code;

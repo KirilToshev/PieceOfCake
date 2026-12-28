@@ -163,7 +163,7 @@ public class AccountController(
     }
 
     /// <summary>
-    /// The account of the signed-in user, with the roles from when they signed in.
+    /// The account of the signed-in user, with the roles and claims from when they signed in.
     /// </summary>
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -172,7 +172,8 @@ public class AccountController(
         new AccountGetDto(
             Guid.Parse(userManager.GetUserId(User)!),
             User.FindFirstValue(ClaimTypes.Email)!,
-            User.FindAll(ClaimTypes.Role).Select(x => x.Value));
+            User.FindAll(ClaimTypes.Role).Select(x => x.Value),
+            User.HasClaim(Claims.CanEdit, Claims.Yes));
 
     [HttpPut("password")]
     [EnableRateLimiting(RateLimits.Guessing)]
