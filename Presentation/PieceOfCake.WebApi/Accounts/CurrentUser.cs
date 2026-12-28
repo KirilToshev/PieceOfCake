@@ -16,4 +16,6 @@ public class CurrentUser(IHttpContextAccessor httpContextAccessor) : ICurrentUse
         User.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new InvalidOperationException("Nobody is signed in."));
 
     public bool IsAdmin => User.IsInRole(Roles.Admin);
+
+    public bool CanEdit => User.HasClaim(Claims.CanEdit, Claims.Yes);
 }

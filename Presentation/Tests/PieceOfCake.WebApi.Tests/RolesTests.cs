@@ -10,7 +10,7 @@ namespace PieceOfCake.WebApi.Tests;
 [Collection(ApiCollection.Name)]
 public class RolesTests(ApiFixture api)
 {
-    private const string ReviewersUrl = "/api/roles/reviewer/users";
+    private const string AdminsUrl = "/api/roles/admin/users";
 
     private readonly HttpClient _admin = api.CreateSignedInClient(Roles.Admin);
 
@@ -29,13 +29,13 @@ public class RolesTests(ApiFixture api)
 
         // Twice, because giving a role again is fine.
         for (var i = 0; i < 2; i++)
-            Assert.Equal(HttpStatusCode.NoContent, (await _admin.PostAsJsonAsync(ReviewersUrl, new { email })).StatusCode);
-        var user = Assert.Single((await _admin.GetFromJsonAsync<RoleUserGetDto[]>(ReviewersUrl))!, x => x.Email == email);
-        Assert.Equal([Roles.Reviewer], await ReadRolesAfterRefresh());
+            Assert.Equal(HttpStatusCode.NoContent, (await _admin.PostAsJsonAsync(AdminsUrl, new { email })).StatusCode);
+        var user = Assert.Single((await _admin.GetFromJsonAsync<UserGetDto[]>(AdminsUrl))!, x => x.Email == email);
+        Assert.Equal([Roles.Admin], await ReadRolesAfterRefresh());
 
         for (var i = 0; i < 2; i++)
-            Assert.Equal(HttpStatusCode.NoContent, (await _admin.DeleteAsync($"{ReviewersUrl}/{user.Id}")).StatusCode);
-        Assert.DoesNotContain(user, (await _admin.GetFromJsonAsync<RoleUserGetDto[]>(ReviewersUrl))!);
+            Assert.Equal(HttpStatusCode.NoContent, (await _admin.DeleteAsync($"{AdminsUrl}/{user.Id}")).StatusCode);
+        Assert.DoesNotContain(user, (await _admin.GetFromJsonAsync<UserGetDto[]>(AdminsUrl))!);
         Assert.Empty(await ReadRolesAfterRefresh());
 
         async Task<IEnumerable<string>> ReadRolesAfterRefresh ()
@@ -54,7 +54,7 @@ public class RolesTests(ApiFixture api)
     {
         var url = $"/api/roles/{role}/users";
         var email = (await _admin.GetFromJsonAsync<AccountGetDto>("/api/account"))!.Email;
-        var self = Assert.Single((await _admin.GetFromJsonAsync<RoleUserGetDto[]>(url))!, x => x.Email == email);
+        var self = Assert.Single((await _admin.GetFromJsonAsync<UserGetDto[]>(url))!, x => x.Email == email);
 
         Assert.Contains("your own admin role", await ReadError(await _admin.DeleteAsync($"{url}/{self.Id}"), HttpStatusCode.BadRequest));
     }
@@ -65,8 +65,8 @@ public class RolesTests(ApiFixture api)
         var id = Guid.NewGuid();
 
         Assert.Contains("nobody@example.com", await ReadError(
-            await _admin.PostAsJsonAsync(ReviewersUrl, new { email = "nobody@example.com" }), HttpStatusCode.NotFound));
-        Assert.Contains(id.ToString(), await ReadError(await _admin.DeleteAsync($"{ReviewersUrl}/{id}"), HttpStatusCode.NotFound));
+            await _admin.PostAsJsonAsync(AdminsUrl, new { email = "nobody@example.com" }), HttpStatusCode.NotFound));
+        Assert.Contains(id.ToString(), await ReadError(await _admin.DeleteAsync($"{AdminsUrl}/{id}"), HttpStatusCode.NotFound));
         Assert.Contains("cook", await ReadError(await _admin.GetAsync("/api/roles/cook/users"), HttpStatusCode.NotFound));
     }
 }

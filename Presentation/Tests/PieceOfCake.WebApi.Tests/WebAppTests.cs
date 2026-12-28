@@ -1,9 +1,13 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Components.Endpoints;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using PieceOfCake.Client;
 using PieceOfCake.Client.Accounts;
 using PieceOfCake.Client.Dishes;
+using PieceOfCake.DAL.Identity;
 using PieceOfCake.Web.Accounts;
 
 namespace PieceOfCake.WebApi.Tests;
@@ -56,13 +60,26 @@ public class WebAppTests(ApiFixture api)
             Assert.True((await client.GetAsync($"/{file}")).IsSuccessStatusCode, file);
     }
 
+    /// <summary>
+    /// The Web API doesn't know the policies of the app, so a page with one would give an error 500.
+    /// </summary>
+    [Fact]
+    public void Server_Should_Leave_The_Rules_Of_The_Pages_To_The_App()
+    {
+        var pages = api.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .Where(x => x.Metadata.GetMetadata<ComponentTypeMetadata>() is not null).ToList();
+
+        Assert.NotEmpty(pages);
+        Assert.All(pages, x => Assert.Empty(x.Metadata.OfType<IAuthorizeData>()));
+    }
+
     [Theory]
     [InlineData("/api")]
     [InlineData("/api/unknown")]
     public async Task Unknown_Address_Of_The_Api_Should_Not_Be_A_Page(string url)
     {
         Assert.Equal(HttpStatusCode.Unauthorized, (await api.CreateClient().GetAsync(url)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await api.CreateSignedInClient(ApiFixture.NoRole).GetAsync(url)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await api.CreateSignedInClient(ApiFixture.NoClaims).GetAsync(url)).StatusCode);
     }
 
     [Fact]
@@ -130,6 +147,20 @@ public class WebAppTests(ApiFixture api)
 
         Assert.Null(session.User);
         Assert.Equal(1, changes);
+    }
+
+    [Theory]
+    [InlineData(ApiFixture.NoClaims, false)]
+    [InlineData(Claims.CanReview, false)]
+    [InlineData(Claims.CanEdit, true)]
+    [InlineData(Roles.Admin, true)]
+    public async Task App_Should_Know_Who_Can_Edit(string access, bool expected)
+    {
+        await using var app = NewWebApp(api.CreateClient());
+
+        Assert.Null(await SignIn(app, $"test-{access}@example.com", "Correct-horse-1"));
+
+        Assert.Equal(expected, app.GetRequiredService<Session>().User?.CanEdit);
     }
 
     private async Task<string> ReadCode(string email) => (await api.GetEmails(email))[0].Code;

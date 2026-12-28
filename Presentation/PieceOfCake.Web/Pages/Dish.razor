@@ -1,5 +1,6 @@
 @page "/dishes/{Id:guid}"
 @inject DishViewModel Model
+@inject NavigationManager Navigation
 
 <PageTitle>@(Model.Dish?.Name ?? Texts["Dish"]) - PieceOfCake</PageTitle>
 <h1>@(Model.Dish?.Name ?? Texts["Dish"])</h1>
@@ -21,11 +22,11 @@
         <h2>@Texts["Preparation"]</h2>
         <p class="preparation">@dish.Description</p>
 
-        @if (dish.CanChange)
+        @if (Model.Deletion is not null)
         {
             <div class="actions">
                 <a href="dishes/@dish.Id/edit" class="button">@Texts["ChangeDish"]</a>
-                <DeleteDish Model="Model" />
+                <DeleteButton Model="Model.Deletion" Question="@Texts["DeleteDishQuestion"]" Deleted="OpenList" />
             </div>
         }
     }
@@ -38,4 +39,7 @@
     protected override Task OnParametersSetAsync() => LoadAsync();
 
     private Task LoadAsync() => Model.LoadCommand.ExecuteAsync(Id);
+
+    // In place of the deleted dish, so the back button doesn't open it again.
+    private void OpenList() => Navigation.NavigateTo("dishes", replace: true);
 }

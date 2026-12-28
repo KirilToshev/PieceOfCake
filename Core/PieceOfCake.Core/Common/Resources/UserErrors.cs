@@ -41,6 +41,8 @@ public class UserErrors : IUserErrors
 
     public string OnlyOwnerCanChange => GetString(nameof(OnlyOwnerCanChange));
 
+    public string OnlyOwnerOrEditorCanChange => GetString(nameof(OnlyOwnerOrEditorCanChange));
+
     public string PeriodStartDateLaterThanEndDate => GetString(nameof(PeriodStartDateLaterThanEndDate));
 
     public string MenuMustHaveAtLeastOneServing => GetString(nameof(MenuMustHaveAtLeastOneServing));

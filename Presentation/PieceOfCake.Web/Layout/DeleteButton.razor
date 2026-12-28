@@ -1,0 +1,51 @@
+@* The button to delete something, and the question that comes after it. *@
+@if (Model.IsConfirming)
+{
+    <div role="group" aria-labelledby="@_questionId">
+        <p id="@_questionId">@Question</p>
+        <button type="button" class="danger" disabled="@Model.DeleteCommand.IsRunning" @onclick="DeleteAsync">@Texts["Delete"]</button>
+        <button @ref="_cancel" type="button" class="quiet" disabled="@Model.DeleteCommand.IsRunning"
+                aria-describedby="@_questionId" @onclick="() => Model.CancelCommand.Execute(null)">@Texts["Cancel"]</button>
+    </div>
+}
+else
+{
+    <button @ref="_delete" type="button" class="quiet" @onclick="() => Model.AskCommand.Execute(null)">@Texts["Delete"]</button>
+    @if (Model.Error is not null)
+    {
+        <p class="error" role="alert">@Model.Error</p>
+    }
+}
+
+@code {
+    private readonly string _questionId = $"delete-{Guid.NewGuid():N}";
+    private ElementReference _delete;
+    private ElementReference _cancel;
+    private bool _isQuestionShown;
+
+    [Parameter, EditorRequired]
+    public required DeleteViewModel Model { get; set; }
+
+    [Parameter, EditorRequired]
+    public required string Question { get; set; }
+
+    [Parameter]
+    public EventCallback Deleted { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_isQuestionShown == Model.IsConfirming)
+            return;
+
+        // The button with the focus is gone. Without this, people who use the keyboard start at the top of the page again.
+        _isQuestionShown = Model.IsConfirming;
+        await (_isQuestionShown ? _cancel : _delete).FocusAsync();
+    }
+
+    private async Task DeleteAsync()
+    {
+        await Model.DeleteCommand.ExecuteAsync(null);
+        if (Model.IsDeleted)
+            await Deleted.InvokeAsync();
+    }
+}
