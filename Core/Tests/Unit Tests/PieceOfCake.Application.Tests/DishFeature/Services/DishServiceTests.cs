@@ -642,7 +642,7 @@ public class DishServiceTests : TestsBase
         var deleted = await sut.DeleteAsync(dish.Id, CancellationToken.None);
 
         //Assert
-        const string expected = "Dish can only be changed or deleted by its owner or an administrator.";
+        const string expected = "Dish can only be changed or deleted by its owner or an editor.";
         Assert.Equal(expected, updated.Error);
         Assert.Equal(expected, deleted.Error);
         await _uowMock.DidNotReceiveWithAnyArgs().SaveAsync(default);

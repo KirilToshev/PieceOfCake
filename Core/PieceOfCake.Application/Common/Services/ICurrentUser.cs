@@ -1,4 +1,6 @@
 using PieceOfCake.Core.Common.Entities;
+using PieceOfCake.Core.DishFeature.Entities;
+using PieceOfCake.Core.MenuFeature.Entities;
 
 namespace PieceOfCake.Application.Common.Services;
 
@@ -11,5 +13,17 @@ public interface ICurrentUser
 
     bool IsAdmin { get; }
 
-    bool CanChange (IOwned item) => IsAdmin || item.OwnerId == Id;
+    /// <summary>
+    /// Has the claim to change what everyone shares. Administrators have it too.
+    /// </summary>
+    bool CanEdit { get; }
+
+    bool CanChange (Dish dish) => CanEdit || IsOwner(dish);
+
+    /// <summary>
+    /// Menus are private, so <see cref="CanEdit"/> doesn't count here.
+    /// </summary>
+    bool CanChange (Menu menu) => IsAdmin || IsOwner(menu);
+
+    private bool IsOwner (IOwned item) => item.OwnerId == Id;
 }

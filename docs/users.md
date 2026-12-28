@@ -27,7 +27,7 @@ A family or an office often shares one internet address, so these limits are hig
 
 ### Dishes
 
-- A dish has an **owner**: the user who added it. The starting dishes have no owner, so only an administrator can change them.
+- A dish has an **owner**: the user who added it. The starting dishes have no owner, so changing them needs `canEdit`.
 - An approved dish also stores **who approved it and when**.
 - A rejected dish stores **who rejected it, when and why**. The reason is required, and the owner can see it.
 - Approval is for sharing a dish with others. The planner uses approved dishes, plus the menu owner's own dishes in any state.
@@ -98,7 +98,7 @@ Nobody can delete something that is still in use, not even an administrator, bec
 People can delete their own account, which the app stores require too. They have to type their password, because it can't be undone. Private things go, and shared things stay:
 
 - Their menus are deleted, also for the people linked to them.
-- Their approved dishes stay without an owner, and so do dishes that menus of others contain. Only an administrator can change those. Their other dishes are deleted.
+- Their approved dishes stay without an owner, and so do dishes that menus of others contain. Changing those needs `canEdit`. Their other dishes are deleted.
 - Their places in menus of others become empty.
 - Where they approved or rejected a dish, the date stays and the user is removed.
 

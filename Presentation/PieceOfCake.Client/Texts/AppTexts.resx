@@ -100,7 +100,7 @@
     <value>This page doesn't exist.</value>
   </data>
   <data name="NotYourDish" xml:space="preserve">
-    <value>Only the owner of this dish or an administrator can change it.</value>
+    <value>Only the owner of this dish or an editor can change it.</value>
   </data>
   <data name="NumberOfServings" xml:space="preserve">
     <value>Number of servings</value>

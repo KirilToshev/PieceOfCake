@@ -93,7 +93,7 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
     private Result<Dish> CheckOwner(Dish dish) =>
         _currentUser.CanChange(dish)
             ? dish
-            : Result.Failure<Dish>(I18N.GenereteSentence(x => x.UserErrors.OnlyOwnerCanChange, x => x.CommonTerms.Dish));
+            : Result.Failure<Dish>(I18N.GenereteSentence(x => x.UserErrors.OnlyOwnerOrEditorCanChange, x => x.CommonTerms.Dish));
 
     private async Task<Result<Dish>> ValidateInputs(
         DishCreateDto createDto,

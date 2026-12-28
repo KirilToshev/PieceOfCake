@@ -100,7 +100,7 @@
     <value>Тази страница не съществува.</value>
   </data>
   <data name="NotYourDish" xml:space="preserve">
-    <value>Само собственикът на ястието или администратор може да го променя.</value>
+    <value>Само собственикът на ястието или редактор може да го променя.</value>
   </data>
   <data name="NumberOfServings" xml:space="preserve">
     <value>Брой порции</value>
