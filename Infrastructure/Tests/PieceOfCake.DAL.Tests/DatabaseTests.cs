@@ -69,7 +69,7 @@ public abstract class DatabaseTests : IAsyncLifetime
         return new TestUser(user.Id);
     }
 
-    protected record TestUser (Guid Id, bool IsAdmin = false) : ICurrentUser;
+    protected record TestUser (Guid Id, bool IsAdmin = false, bool CanEdit = false) : ICurrentUser;
 
     public async Task DisposeAsync () => await _services.DisposeAsync();
 }

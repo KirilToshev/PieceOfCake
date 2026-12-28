@@ -5,8 +5,15 @@
                 <p>@Texts["Loading"]</p>
             </Authorizing>
             <NotAuthorized>
-                @* In place of the page, so people get the page they asked for after signing in. *@
-                <LoginForm />
+                @if (context.User.Identity is { IsAuthenticated: true })
+                {
+                    <NoAccess />
+                }
+                else
+                {
+                    @* In place of the page, so people get the page they asked for after signing in. *@
+                    <LoginForm />
+                }
             </NotAuthorized>
         </AuthorizeRouteView>
         <FocusOnNavigate RouteData="routeData" Selector="h1" />

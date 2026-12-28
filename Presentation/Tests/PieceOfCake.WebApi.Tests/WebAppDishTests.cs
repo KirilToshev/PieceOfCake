@@ -118,26 +118,26 @@ public class WebAppDishTests(ApiFixture api) : IAsyncLifetime
         var page = await OpenDish(_app, id);
 
         // Neither without the question, nor after answering it with no.
-        await page.DeleteCommand.ExecuteAsync(null);
-        page.AskToDeleteCommand.Execute(null);
-        Assert.True(page.IsConfirmingDelete);
-        page.CancelDeleteCommand.Execute(null);
-        await page.DeleteCommand.ExecuteAsync(null);
-        Assert.False(page.IsDeleted);
+        await page.Deletion!.DeleteCommand.ExecuteAsync(null);
+        page.Deletion!.AskCommand.Execute(null);
+        Assert.True(page.Deletion!.IsConfirming);
+        page.Deletion!.CancelCommand.Execute(null);
+        await page.Deletion!.DeleteCommand.ExecuteAsync(null);
+        Assert.False(page.Deletion!.IsDeleted);
         Assert.NotNull((await OpenDish(_app, id)).Dish);
 
         var secondPage = await OpenDish(_app, id);
-        page.AskToDeleteCommand.Execute(null);
-        await page.DeleteCommand.ExecuteAsync(null);
-        Assert.True(page.IsDeleted);
-        Assert.Null(page.DeleteError);
+        page.Deletion!.AskCommand.Execute(null);
+        await page.Deletion!.DeleteCommand.ExecuteAsync(null);
+        Assert.True(page.Deletion!.IsDeleted);
+        Assert.Null(page.Deletion!.Error);
         Assert.Null((await OpenDish(_app, id)).Dish);
 
         // Still open in another tab.
-        secondPage.AskToDeleteCommand.Execute(null);
-        await secondPage.DeleteCommand.ExecuteAsync(null);
-        Assert.False(secondPage.IsDeleted);
-        Assert.StartsWith("This dish doesn't exist.", secondPage.DeleteError);
+        secondPage.Deletion!.AskCommand.Execute(null);
+        await secondPage.Deletion!.DeleteCommand.ExecuteAsync(null);
+        Assert.False(secondPage.Deletion!.IsDeleted);
+        Assert.StartsWith("This dish doesn't exist.", secondPage.Deletion!.Error);
     }
 
     [Fact]
@@ -156,17 +156,17 @@ public class WebAppDishTests(ApiFixture api) : IAsyncLifetime
         });
         Assert.True((await client.PostAsync($"api/menus/{menu.Value.Id}/calendar")).IsSuccess);
 
-        page.AskToDeleteCommand.Execute(null);
-        await page.DeleteCommand.ExecuteAsync(null);
-        Assert.Equal((false, false), (page.IsDeleted, page.IsConfirmingDelete));
-        Assert.Equal("Dish can't be deleted, because it is used in 1 menu.", page.DeleteError);
+        page.Deletion!.AskCommand.Execute(null);
+        await page.Deletion!.DeleteCommand.ExecuteAsync(null);
+        Assert.Equal((false, false), (page.Deletion!.IsDeleted, page.Deletion!.IsConfirming));
+        Assert.Equal("Dish can't be deleted, because it is used in 1 menu.", page.Deletion!.Error);
 
         // The old message is gone when people try again.
         Assert.True((await client.DeleteAsync($"api/menus/{menu.Value.Id}")).IsSuccess);
-        page.AskToDeleteCommand.Execute(null);
-        Assert.Null(page.DeleteError);
-        await page.DeleteCommand.ExecuteAsync(null);
-        Assert.True(page.IsDeleted);
+        page.Deletion!.AskCommand.Execute(null);
+        Assert.Null(page.Deletion!.Error);
+        await page.Deletion!.DeleteCommand.ExecuteAsync(null);
+        Assert.True(page.Deletion!.IsDeleted);
     }
 
     [Fact]
@@ -231,7 +231,9 @@ public class WebAppDishTests(ApiFixture api) : IAsyncLifetime
         await using var otherApp = WebAppTests.NewWebApp(api.CreateClient());
         await SignInNewUser(otherApp);
 
-        Assert.False((await OpenDish(otherApp, id)).Dish!.CanChange);
+        var page = await OpenDish(otherApp, id);
+        Assert.False(page.Dish!.CanChange);
+        Assert.Null(page.Deletion);
         Assert.StartsWith("Only the owner", (await OpenForm(otherApp, id)).Error);
         Assert.StartsWith("Only the owner", (await OpenForm(_app, await FindStartingDish())).Error);
         Assert.StartsWith("This dish doesn't exist.", (await OpenForm(_app, Guid.NewGuid())).Error);

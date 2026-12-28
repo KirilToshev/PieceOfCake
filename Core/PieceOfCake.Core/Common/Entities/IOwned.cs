@@ -1,7 +1,7 @@
 namespace PieceOfCake.Core.Common.Entities;
 
 /// <summary>
-/// Something that belongs to a user. Without an owner, only administrators can change it.
+/// Something that belongs to a user, or to nobody, such as the starting dishes.
 /// </summary>
 public interface IOwned
 {

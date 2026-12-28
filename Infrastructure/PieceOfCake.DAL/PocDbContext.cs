@@ -43,6 +43,7 @@ public class PocDbContext(DbContextOptions<PocDbContext> options, IResources res
         base.OnModelCreating(modelBuilder);
 
         modelBuilder.ApplyConfiguration(new RoleConfiguration());
+        modelBuilder.ApplyConfiguration(new RoleClaimConfiguration());
 
         modelBuilder.ApplyConfiguration(new ProductConfiguration());
         modelBuilder.ApplyConfiguration(new MeasureUnitConfiguration());

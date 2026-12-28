@@ -18,6 +18,7 @@ public interface IUserErrors
     public string IngredientAlreadyExists { get; }
     public string ItemIsInUse { get; }
     public string OnlyOwnerCanChange { get; }
+    public string OnlyOwnerOrEditorCanChange { get; }
     public string PeriodStartDateLaterThanEndDate { get; }
     public string MenuMustHaveAtLeastOneServing { get; }
     public string StartDateIsMandatory { get; }

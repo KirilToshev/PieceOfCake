@@ -90,6 +90,12 @@
   <data name="NewPassword" xml:space="preserve">
     <value>Нова парола</value>
   </data>
+  <data name="NoAccess" xml:space="preserve">
+    <value>Нямате достъп до тази страница</value>
+  </data>
+  <data name="NoAccessHelp" xml:space="preserve">
+    <value>Ако някой току-що Ви е дал достъп, излезте и влезте отново.</value>
+  </data>
   <data name="NoConnection" xml:space="preserve">
     <value>Няма връзка със сървъра. Проверете интернет връзката си и опитайте отново.</value>
   </data>
@@ -100,7 +106,7 @@
     <value>Тази страница не съществува.</value>
   </data>
   <data name="NotYourDish" xml:space="preserve">
-    <value>Само собственикът на ястието или администратор може да го променя.</value>
+    <value>Само собственикът на ястието или редактор може да го променя.</value>
   </data>
   <data name="NumberOfServings" xml:space="preserve">
     <value>Брой порции</value>

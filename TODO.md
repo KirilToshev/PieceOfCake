@@ -41,6 +41,7 @@ What users and roles can do is in [docs/users.md](docs/users.md).
 - [x] Accounts: the Identity tables (new migration), and endpoints to register and sign in. Nothing is locked yet. Store the keys that protect the logins in the database too, otherwise everyone may be signed out when the API goes to sleep
 - [x] Require a signed-in user for every endpoint by default. Keep `/health` open, because Azure calls it without a login and would restart the API
 - [x] Add the roles `admin` and `reviewer`, a policy for each action, an endpoint where administrators give and take away roles, and a SQL script for the first administrator: `infra/main/first-admin.sql`
+- [x] Replace the role `reviewer` by the claims `canEdit` and `canReview`, which are given directly to a user. `admin` is the only role left, and has both claims (new migration)
 - [x] Store the owner of a dish and of a menu (new migration). The seeded dishes have no owner. Only the owner or an administrator may change them
 - [x] Say who eats from a menu: registered users, and names for people without an account (new table `MenuPerson`)
 - [x] An endpoint for what the signed-in user eats on a given date: `GET /api/meals?date=2026-01-31`
@@ -76,10 +77,29 @@ Two apps in .NET that use the Web API. The web app comes first.
 - [x] Web app: a page for each dish, with its ingredients and how to prepare it
 - [x] Web app: add and change dishes. The form suggests products while you type, and only adds a new one when you ask for it
 - [x] Web app: delete dishes. The page asks first, and explains when a menu still uses the dish
-- [ ] **This is the next step.** Web app: menus and their calendar, and what you eat today as the first page
-- [ ] Web app: change the password, delete the account, and the lists and roles for administrators
+- [ ] **This is the next step.** Web app: products, meal types and measure units, on the branch `feature/products-and-meal-types`. Who may do what is in [docs/users.md](docs/users.md#roles-and-claims). Each step gets its own commit:
+  - [x] The policies check the claim `canEdit` instead of the role `admin`
+  - [x] Endpoints where administrators give and take away claims: `api/claims/{claim}/users`
+  - [x] `canEdit` also allows changing and deleting dishes of others, but never opens a private menu
+  - [x] `GET /api/account` also returns `canEdit`, so the app knows which buttons to show
+  - [x] Someone signed in who may not open a page sees "You don't have access to this page" instead of the login form. A page needs `[Authorize(Policy = Policies.CanEdit)]` for that
+  - [x] One delete question for all pages: `DeleteViewModel` and `DeleteButton.razor`
+  - [ ] `/products`, for everyone signed in: the whole list, a search box and adding a product. "Change" and "Delete" need `canEdit`. "Change" turns the row into a text field and says that the new name shows up in all dishes. A name that is taken shows the error next to the field. One view model and one list component for everything that only has a name
+  - [ ] `/meal-types` and `/measure-units`, with the same two parts, only with `canEdit`. Links in the header, also on a phone
+  - [ ] Check it in Chrome: both languages, phone width, only the keyboard, and the production Docker image
+  - [ ] When it is released: administrators have to sign in again, or wait up to an hour, before they can edit
+- [ ] Give meal types an order, so the apps can show breakfast before lunch. They only have a name now, and the API returns them in any order. Needs a new column. Do it before the menus, because the calendar needs it
+- [ ] Web app: the list of menus, and a page for each menu
+  - `/menus` shows the menus from `GET /api/menus`, the newest period first: the name, or the period when it has none, the number of people and the meal types. It also says when the menu belongs to someone else
+  - `/menus/{id}` shows the calendar: a card for each day, with its meals, and who eats which dish. The dishes are links. On a phone the days are below each other, starting with today
+  - A menu without a calendar says so. Its owner gets a button to fill it, `POST /api/menus/{id}/calendar`
+  - The owner can delete the menu, with the same question as for a dish. Others can leave it, `DELETE /api/menus/{id}/people/{place}`
+  - The logic goes in `MenuListViewModel` and `MenuViewModel`
+  - To decide: `GET /api/menus` returns the menus of everyone to an administrator, so their own would get lost in the list
+- [ ] Web app: a form to add and change a menu: the period, the people and the meal types. It says when a change empties the calendar
+- [ ] Web app: what you eat today as the first page, from `GET /api/meals`. The app sends the date
+- [ ] Web app: change the password, delete the account, and a page where administrators give claims and the role `admin`
 - [ ] Give accounts a display name. In a menu, users show up with their email address now, and people without an account with a name. `GET /api/meals` shows the owner of each menu with their email address too
-- [ ] Give meal types an order, so the apps can show breakfast before lunch. They only have a name now, and the API returns them in any order
 - [ ] Android app, with `PieceOfCake.Client`. It needs its own way to sign in, an `ILoginMethod` that keeps the token. An iPhone app can come later from the same project, but needs a Mac to build it and a paid Apple developer account
 - [ ] Invite someone to a menu with a link, also when they have no account yet
 - [ ] Turn a name in a menu into a user, for when they get an account. They keep their place and dishes. The invite link may do this already: whoever opens it takes the place. Never match names automatically, because a stranger with the same name would see the menu. Until then, the owner can remove the name and add the user by email address
@@ -88,10 +108,10 @@ Two apps in .NET that use the Web API. The web app comes first.
 
 **Decided:** this comes after the first version of the apps. Until then new dishes stay in Draft, everyone sees all dishes, and menus are planned from all of them.
 
-- [ ] Endpoints to submit, approve and reject a dish, with a required reason for rejecting, and a policy for the `reviewer` role. `Dish` already has the transitions (`SubmitForApproval`, `Appove`, `Reject`), but the API can't reach them, so new dishes stay in Draft
+- [ ] Endpoints to submit, approve and reject a dish, with a required reason for rejecting, and a policy for the claim `canReview`. `Dish` already has the transitions (`SubmitForApproval`, `Appove`, `Reject`), but the API can't reach them, so new dishes stay in Draft
 - [ ] Store who approved or rejected a dish, and when
 - [ ] Only plan approved (Active) dishes and the menu owner's own dishes: `Menu.GenerateCalendar` ignores the state now
-- [ ] Only list approved dishes and your own. Reviewers also get the ones that wait for approval
+- [ ] Only list approved dishes and your own. People with `canReview` also get the ones that wait for approval
 - [ ] Clear the approval or rejection of a dish when it is edited
 - [ ] Translate the names of the states in the error about a wrong transition. They are always in English now
 
