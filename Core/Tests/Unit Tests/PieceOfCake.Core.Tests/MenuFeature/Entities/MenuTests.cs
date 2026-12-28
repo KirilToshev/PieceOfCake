@@ -74,7 +74,7 @@ public class MenuTests : TestsBase
         var result = Menu.Create(Guid.NewGuid(), startDate, endDate, NewUsers(numberOfPeople), mealTypes, Resources);
 
         Assert.True(result.IsFailure);
-        Assert.Equal($"Meals of the day must be unique.", result.Error);
+        Assert.Equal($"Each meal can only be chosen once.", result.Error);
     }
 
     [Fact]
@@ -202,7 +202,7 @@ public class MenuTests : TestsBase
 
 
         Assert.True(result.IsFailure);
-        Assert.Equal($"Meals of the day must be unique.", result.Error);
+        Assert.Equal($"Each meal can only be chosen once.", result.Error);
     }
 
     [Fact]
@@ -306,7 +306,7 @@ public class MenuTests : TestsBase
         {
             foreach (var (name, expected) in new (string?, string?)[] { (null, null), (" ", null), (" Holiday ", "Holiday") })
                 Assert.Equal(expected, withName(name).Value.Name?.Value);
-            Assert.Equal("Menu name should not exceed 50 symbols.", withName(new string('a', 51)).Error);
+            Assert.Equal("Menu name can't be longer than 50 characters.", withName(new string('a', 51)).Error);
         }
     }
 

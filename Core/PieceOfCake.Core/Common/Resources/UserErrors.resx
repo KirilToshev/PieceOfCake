@@ -121,16 +121,16 @@
     <value>The code is wrong or no longer works. Ask for a new one.</value>
   </data>
   <data name="DescriptionExceedsMaxLength" xml:space="preserve">
-    <value>{0} description should not exceed {1} symbols.</value>
+    <value>{0} description can't be longer than {1} characters.</value>
   </data>
   <data name="DescriptionIsMandatory" xml:space="preserve">
-    <value>{0} must have description.</value>
+    <value>{0} must have a description.</value>
   </data>
   <data name="DishMustHaveIngredients" xml:space="preserve">
-    <value>A Dish must have at least one or more ingredients.</value>
+    <value>Add at least one ingredient.</value>
   </data>
   <data name="DishMustHaveMenuOfTheDayType" xml:space="preserve">
-    <value>A dish must have assigned at least one menu of the day type. (Breakfast, Lunch, Dinner, etc...)</value>
+    <value>Choose at least one meal, such as breakfast or lunch.</value>
   </data>
   <data name="EmailAlreadyExists" xml:space="preserve">
     <value>There is already an account with the email address {0}.</value>
@@ -151,10 +151,10 @@
     <value>The Id in the address is different from the Id in the request.</value>
   </data>
   <data name="IdNotFound" xml:space="preserve">
-    <value>Element with Id={0} does not exists.</value>
+    <value>Element with Id={0} does not exist.</value>
   </data>
   <data name="IngredientAlreadyExists" xml:space="preserve">
-    <value>There should be no product duplicates in the current dish. Check your products in the ingredients list.</value>
+    <value>Each product can only be in the ingredients once.</value>
   </data>
   <data name="InvalidStateTransition" xml:space="preserve">
     <value>Transition between state {0} and state {1} is invalid.</value>
@@ -169,7 +169,7 @@
     <value>Too many wrong passwords. Try again in a few minutes.</value>
   </data>
   <data name="MealOfTheDayTypeAlreadyExists" xml:space="preserve">
-    <value>Meals of the day must be unique.</value>
+    <value>Each meal can only be chosen once.</value>
   </data>
   <data name="MenuExceedsMaxDays" xml:space="preserve">
     <value>A menu can't be longer than {0} days.</value>
@@ -196,16 +196,16 @@
     <value>Each person needs either a user or a name.</value>
   </data>
   <data name="NameAlreadyExists" xml:space="preserve">
-    <value>An entity with name {0} already exist.</value>
+    <value>The name {0} is already in use.</value>
   </data>
   <data name="NameBelowMinLength" xml:space="preserve">
-    <value>{0} name should be more than {1} symbols.</value>
+    <value>{0} name must have at least {1} characters.</value>
   </data>
   <data name="NameExceedsMaxLength" xml:space="preserve">
-    <value>{0} name should not exceed {1} symbols.</value>
+    <value>{0} name can't be longer than {1} characters.</value>
   </data>
   <data name="NameIsMandatory" xml:space="preserve">
-    <value>{0} must have name.</value>
+    <value>{0} must have a name.</value>
   </data>
   <data name="NotEnoughDishesOfMenuType" xml:space="preserve">
     <value>There are not enough dishes of menu type {0} to complete your menu.</value>
@@ -241,16 +241,16 @@
     <value>Start Date {0} of a time period must be less than its End Date {1}</value>
   </data>
   <data name="QuantityMustBeGraterThanZero" xml:space="preserve">
-    <value>Quantity value must be grater than zero.</value>
+    <value>Each quantity must be greater than zero.</value>
   </data>
   <data name="SequenceContainsNoElements" xml:space="preserve">
     <value>Sequence contains no elements.</value>
   </data>
   <data name="ServingSizeMustBeGraterThanOne" xml:space="preserve">
-    <value>There should be at least one or more servings in a dish.</value>
+    <value>A dish must have at least one serving.</value>
   </data>
   <data name="ServingSizeMustBeLessThanByteLimit" xml:space="preserve">
-    <value>Dish can not have more than {0} servings.</value>
+    <value>A dish can't have more than {0} servings.</value>
   </data>
   <data name="StartDateIsMandatory" xml:space="preserve">
     <value>Start Date is mandatory.</value>

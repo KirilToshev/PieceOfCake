@@ -47,7 +47,7 @@ public class ProductServiceTests : TestsBase
         var result = await sut.GetByIdAsync(notExistingId, CancellationToken.None);
 
         Assert.True(result.IsFailure);
-        Assert.Equal(string.Format("Element with Id={0} does not exists.", notExistingId), result.Error);
+        Assert.Equal(string.Format("Element with Id={0} does not exist.", notExistingId), result.Error);
     }
 
     [Fact]
@@ -123,7 +123,7 @@ public class ProductServiceTests : TestsBase
         _productRepoMock.DidNotReceiveWithAnyArgs().Update(default);
         await _uowMock.DidNotReceiveWithAnyArgs().SaveAsync(default);
         Assert.True(result.IsFailure);
-        Assert.Equal(string.Format("Element with Id={0} does not exists.", updateDto.Id), result.Error);
+        Assert.Equal(string.Format("Element with Id={0} does not exist.", updateDto.Id), result.Error);
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public class ProductServiceTests : TestsBase
 
         _productRepoMock.DidNotReceiveWithAnyArgs().Delete(default);
         Assert.True(result.IsFailure);
-        Assert.Equal(string.Format("Element with Id={0} does not exists.", notExistingId), result.Error);
+        Assert.Equal(string.Format("Element with Id={0} does not exist.", notExistingId), result.Error);
     }
 
 

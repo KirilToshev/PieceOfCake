@@ -61,7 +61,7 @@ public class DishServiceTests : TestsBase
         var result = await sut.GetByIdAsync(notExistingId, CancellationToken.None);
 
         Assert.True(result.IsFailure);
-        Assert.Equal($"Element with Id={notExistingId} does not exists.", result.Error);
+        Assert.Equal($"Element with Id={notExistingId} does not exist.", result.Error);
     }
 
     [Fact]
@@ -227,9 +227,9 @@ public class DishServiceTests : TestsBase
                 breakfast
             } as IReadOnlyCollection<MealOfTheDayType>));
 
-        var expectedError = $"Element with Id={invalidMeasureUnitId} does not exists.; " +
-                            $"Element with Id={invalidProductId} does not exists.; " +
-                            $"Element with Id={invalidMealOfTheDayTypeId} does not exists.";
+        var expectedError = $"Element with Id={invalidMeasureUnitId} does not exist.; " +
+                            $"Element with Id={invalidProductId} does not exist.; " +
+                            $"Element with Id={invalidMealOfTheDayTypeId} does not exist.";
 
         //Act
         var sut = new DishService(Resources, _uowMock, CurrentUser);
@@ -289,8 +289,8 @@ public class DishServiceTests : TestsBase
                 breakfast
             } as IReadOnlyCollection<MealOfTheDayType>));
 
-        var expectedError = $"Quantity value must be grater than zero.; " +
-                            $"Quantity value must be grater than zero.";
+        var expectedError = $"Each quantity must be greater than zero.; " +
+                            $"Each quantity must be greater than zero.";
 
         //Act
         var sut = new DishService(Resources, _uowMock, CurrentUser);
@@ -349,8 +349,7 @@ public class DishServiceTests : TestsBase
                 breakfast
             } as IReadOnlyCollection<MealOfTheDayType>));
 
-        var expectedError = $"There should be no product duplicates in the current dish. " +
-            $"Check your products in the ingredients list.";
+        var expectedError = "Each product can only be in the ingredients once.";
 
         //Act
         var sut = new DishService(Resources, _uowMock, CurrentUser);
@@ -513,7 +512,7 @@ public class DishServiceTests : TestsBase
         _dishRepoMock.DidNotReceiveWithAnyArgs().Update(default);
         _uowMock.DidNotReceiveWithAnyArgs().SaveAsync(default);
         Assert.True(result.IsFailure);
-        Assert.Equal($"Element with Id={updateDto.Id} does not exists.", result.Error);
+        Assert.Equal($"Element with Id={updateDto.Id} does not exist.", result.Error);
     }
 
 
@@ -565,9 +564,9 @@ public class DishServiceTests : TestsBase
             Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(_dishFakes.Dinner()));
 
-        var expectedError = $"Element with Id={invalidMeasureUnitId} does not exists.; " +
-                            $"Element with Id={invalidProductId} does not exists.; " +
-                            $"Element with Id={invalidMealOfTheDayTypeId} does not exists.";
+        var expectedError = $"Element with Id={invalidMeasureUnitId} does not exist.; " +
+                            $"Element with Id={invalidProductId} does not exist.; " +
+                            $"Element with Id={invalidMealOfTheDayTypeId} does not exist.";
 
         //Act
         var sut = new DishService(Resources, _uowMock, CurrentUser);
@@ -593,7 +592,7 @@ public class DishServiceTests : TestsBase
         _dishRepoMock.DidNotReceiveWithAnyArgs().Delete(default);
         await _uowMock.DidNotReceiveWithAnyArgs().SaveAsync(default);
         Assert.True(result.IsFailure);
-        Assert.Equal($"Element with Id={notExistingId} does not exists.", result.Error);
+        Assert.Equal($"Element with Id={notExistingId} does not exist.", result.Error);
     }
 
     [Fact]

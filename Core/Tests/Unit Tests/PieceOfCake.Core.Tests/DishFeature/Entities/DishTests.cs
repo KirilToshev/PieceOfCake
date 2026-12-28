@@ -60,7 +60,7 @@ public class DishTests : TestsBase
             Resources);
 
         Assert.True(dishResult.IsFailure);
-        Assert.Equal($"{Resources.CommonTerms.Dish} must have name.", dishResult.Error);
+        Assert.Equal($"{Resources.CommonTerms.Dish} must have a name.", dishResult.Error);
     }
 
     [Theory]
@@ -81,7 +81,7 @@ public class DishTests : TestsBase
             Resources);
 
         Assert.True(dishResult.IsFailure);
-        Assert.Equal($"{Resources.CommonTerms.Dish} must have description.", dishResult.Error);
+        Assert.Equal($"{Resources.CommonTerms.Dish} must have a description.", dishResult.Error);
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public class DishTests : TestsBase
             Resources);
 
         Assert.True(dishResult.IsFailure);
-        Assert.Equal($"{Resources.CommonTerms.Dish} description should not exceed {Constants.TEN_THOUSAND} symbols.", dishResult.Error);
+        Assert.Equal($"{Resources.CommonTerms.Dish} description can't be longer than {Constants.TEN_THOUSAND} characters.", dishResult.Error);
     }
 
     [Fact]
@@ -117,7 +117,7 @@ public class DishTests : TestsBase
             Resources);
 
         Assert.True(dishResult.IsFailure);
-        Assert.Equal($"There should be at least one or more servings in a dish.", dishResult.Error);
+        Assert.Equal($"A dish must have at least one serving.", dishResult.Error);
     }
 
     [Fact]
@@ -135,7 +135,7 @@ public class DishTests : TestsBase
             Resources);
 
         Assert.True(dishResult.IsFailure);
-        Assert.Equal($"Dish can not have more than {byte.MaxValue - 1} servings.", dishResult.Error);
+        Assert.Equal($"A dish can't have more than {byte.MaxValue - 1} servings.", dishResult.Error);
     }
 
     [Fact]
@@ -153,8 +153,7 @@ public class DishTests : TestsBase
             Resources);
 
         Assert.True(dishResult.IsFailure);
-        Assert.Equal($"A dish must have assigned at least " +
-            $"one menu of the day type. (Breakfast, Lunch, Dinner, etc...)", dishResult.Error);
+        Assert.Equal("Choose at least one meal, such as breakfast or lunch.", dishResult.Error);
     }
 
     [Fact]
@@ -176,7 +175,7 @@ public class DishTests : TestsBase
             Resources);
 
         Assert.True(dishResult.IsFailure);
-        Assert.Equal($"Meals of the day must be unique.", dishResult.Error);
+        Assert.Equal($"Each meal can only be chosen once.", dishResult.Error);
     }
 
     [Fact]
@@ -194,7 +193,7 @@ public class DishTests : TestsBase
             Resources);
 
         Assert.True(dishResult.IsFailure);
-        Assert.Equal($"A Dish must have at least one or more ingredients.", dishResult.Error);
+        Assert.Equal("Add at least one ingredient.", dishResult.Error);
     }
 
     [Fact]
@@ -216,8 +215,7 @@ public class DishTests : TestsBase
             Resources);
 
         Assert.True(dishResult.IsFailure);
-        Assert.Equal($"There should be no product duplicates in the current dish." +
-            $" Check your products in the ingredients list.", dishResult.Error);
+        Assert.Equal("Each product can only be in the ingredients once.", dishResult.Error);
     }
 
     [Fact]
@@ -261,7 +259,7 @@ public class DishTests : TestsBase
             Resources);
 
         Assert.True(dishResult.IsFailure);
-        Assert.Equal($"{Resources.CommonTerms.Dish} must have name.", dishResult.Error);
+        Assert.Equal($"{Resources.CommonTerms.Dish} must have a name.", dishResult.Error);
     }
 
     [Theory]
@@ -281,7 +279,7 @@ public class DishTests : TestsBase
             Resources);
 
         Assert.True(dishResult.IsFailure);
-        Assert.Equal($"{Resources.CommonTerms.Dish} must have description.", dishResult.Error);
+        Assert.Equal($"{Resources.CommonTerms.Dish} must have a description.", dishResult.Error);
     }
 
     [Fact]
@@ -298,7 +296,7 @@ public class DishTests : TestsBase
             Resources);
 
         Assert.True(dishResult.IsFailure);
-        Assert.Equal($"{Resources.CommonTerms.Dish} description should not exceed {Constants.TEN_THOUSAND} symbols.", dishResult.Error);
+        Assert.Equal($"{Resources.CommonTerms.Dish} description can't be longer than {Constants.TEN_THOUSAND} characters.", dishResult.Error);
     }
 
     [Fact]
@@ -315,7 +313,7 @@ public class DishTests : TestsBase
             Resources);
 
         Assert.True(dishResult.IsFailure);
-        Assert.Equal($"There should be at least one or more servings in a dish.", dishResult.Error);
+        Assert.Equal($"A dish must have at least one serving.", dishResult.Error);
     }
 
     [Fact]
@@ -332,8 +330,7 @@ public class DishTests : TestsBase
             Resources);
 
         Assert.True(dishResult.IsFailure);
-        Assert.Equal($"A dish must have assigned at least " +
-            $"one menu of the day type. (Breakfast, Lunch, Dinner, etc...)", dishResult.Error);
+        Assert.Equal("Choose at least one meal, such as breakfast or lunch.", dishResult.Error);
     }
 
     [Fact]
@@ -354,7 +351,7 @@ public class DishTests : TestsBase
             Resources);
 
         Assert.True(dishResult.IsFailure);
-        Assert.Equal($"Meals of the day must be unique.", dishResult.Error);
+        Assert.Equal($"Each meal can only be chosen once.", dishResult.Error);
     }
 
     [Fact]
@@ -371,7 +368,7 @@ public class DishTests : TestsBase
             Resources);
 
         Assert.True(dishResult.IsFailure);
-        Assert.Equal($"A Dish must have at least one or more ingredients.", dishResult.Error);
+        Assert.Equal("Add at least one ingredient.", dishResult.Error);
     }
 
     [Fact]
@@ -392,8 +389,7 @@ public class DishTests : TestsBase
             Resources);
 
         Assert.True(dishResult.IsFailure);
-        Assert.Equal($"There should be no product duplicates in the current dish." +
-            $" Check your products in the ingredients list.", dishResult.Error);
+        Assert.Equal("Each product can only be in the ingredients once.", dishResult.Error);
     }
 
     [Fact]

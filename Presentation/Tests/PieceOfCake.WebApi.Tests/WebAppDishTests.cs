@@ -119,24 +119,24 @@ public class WebAppDishTests(ApiFixture api) : IAsyncLifetime
             return form.SaveError;
         }
 
-        Assert.Contains("must have name", await Save());
+        Assert.Contains("must have a name", await Save());
         (form.Name, form.Description) = ("Test soup", "Boil.");
-        Assert.Contains("at least one or more servings", await Save());
+        Assert.Contains("at least one serving", await Save());
         form.Servings = 1000;
         Assert.Contains("more than 254 servings", await Save());
         form.Servings = 2;
-        Assert.Contains("(Breakfast, Lunch, Dinner, etc...)", await Save());
+        Assert.Contains("Choose at least one meal", await Save());
         form.MealTypes[0].IsChosen = true;
-        Assert.Contains("at least one or more ingredients", await Save());
+        Assert.Contains("Add at least one ingredient", await Save());
 
         row.ProductName = "Lentils";
         Assert.StartsWith("Fill in the product, quantity and unit", await Save());
         Fill(form, row, "Lentils", 0, "g");
-        Assert.Contains("grater than zero", await Save());
+        Assert.Contains("greater than zero", await Save());
         row.Quantity = 100;
         form.AddIngredientCommand.Execute(null);
         Fill(form, form.Ingredients[1], "LENTILS", 1, "kg");
-        Assert.Contains("no product duplicates", await Save());
+        Assert.Contains("in the ingredients once", await Save());
     }
 
     [Fact]

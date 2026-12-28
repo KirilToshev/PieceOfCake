@@ -161,7 +161,7 @@ public class MenuPeopleTests : TestsBase
             await Service(Boris).RemovePersonAsync(_menu.Id, 2, None)
         ];
 
-        Assert.All(results, result => Assert.Equal($"Element with Id={_menu.Id} does not exists.", result.Error));
+        Assert.All(results, result => Assert.Equal($"Element with Id={_menu.Id} does not exist.", result.Error));
         await _unitOfWork.DidNotReceiveWithAnyArgs().SaveAsync(default);
     }
 }

@@ -54,7 +54,7 @@ public class MenuPeopleTests : TestsBase
         foreach (var (userId, name, expected) in new (Guid?, string?, string)[]
         {
             (null, null, "Each person needs either a user or a name."), (id, "Maria", "Each person needs either a user or a name."),
-            (null, " ", "Person must have name."), (null, new string('a', 51), "Person name should not exceed 50 symbols.")
+            (null, " ", "Person must have a name."), (null, new string('a', 51), "Person name can't be longer than 50 characters.")
         })
             Assert.Equal(expected, MenuPerson.Create(userId, name, Resources).Error);
 
