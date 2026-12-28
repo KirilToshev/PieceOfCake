@@ -48,6 +48,12 @@
   <data name="CreateAccount" xml:space="preserve">
     <value>Създаване на профил</value>
   </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Изтриване</value>
+  </data>
+  <data name="DeleteDishQuestion" xml:space="preserve">
+    <value>Да се изтрие ли това ястие? Това не може да се отмени.</value>
+  </data>
   <data name="Dish" xml:space="preserve">
     <value>Ястие</value>
   </data>

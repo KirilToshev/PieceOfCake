@@ -23,7 +23,10 @@
 
         @if (dish.CanChange)
         {
-            <p><a href="dishes/@dish.Id/edit" class="button">@Texts["ChangeDish"]</a></p>
+            <div class="actions">
+                <a href="dishes/@dish.Id/edit" class="button">@Texts["ChangeDish"]</a>
+                <DeleteDish Model="Model" />
+            </div>
         }
     }
 </LoadStatus>

@@ -48,6 +48,12 @@
   <data name="CreateAccount" xml:space="preserve">
     <value>Create an account</value>
   </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="DeleteDishQuestion" xml:space="preserve">
+    <value>Delete this dish? This can't be undone.</value>
+  </data>
   <data name="Dish" xml:space="preserve">
     <value>Dish</value>
   </data>

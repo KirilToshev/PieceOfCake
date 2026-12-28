@@ -219,6 +219,18 @@ form p {
     padding: 0.25rem 0;
 }
 
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 1rem 0;
+}
+
+.actions > div,
+.actions > p {
+    flex-basis: 100%;
+}
+
 /* Keeps the lines as the owner typed them. */
 .preparation {
     white-space: pre-line;
@@ -257,6 +269,10 @@ button.quiet {
     border-color: var(--border);
     background: transparent;
     color: inherit;
+}
+
+button.danger {
+    background: var(--error);
 }
 
 button:disabled {

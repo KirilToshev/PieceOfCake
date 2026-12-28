@@ -1,6 +1,10 @@
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.Extensions.DependencyInjection;
+using PieceOfCake.Client.Api;
 using PieceOfCake.Client.Dishes;
+using PieceOfCake.Contracts.DishFeature;
+using PieceOfCake.Contracts.MenuFeature;
+using PieceOfCake.DAL.Identity;
 
 namespace PieceOfCake.WebApi.Tests;
 
@@ -47,11 +51,11 @@ public class WebAppDishTests(ApiFixture api) : IAsyncLifetime
     private static void Fill(DishFormViewModel form, IngredientViewModel row, string product, float quantity, string unit) =>
         (row.ProductName, row.Quantity, row.MeasureUnitId) = (product, quantity, form.MeasureUnits.Single(x => x.Name == unit).Id);
 
-    private static async Task<DishFormViewModel> SaveNewDish(IServiceProvider app)
+    private static async Task<DishFormViewModel> SaveNewDish(IServiceProvider app, string mealType = "Lunch")
     {
         var form = await OpenForm(app);
         (form.Name, form.Description, form.Servings) = (" Test soup ", "Boil.\nServe.", 3);
-        form.MealTypes.Single(x => x.Name == "Lunch").IsChosen = true;
+        form.MealTypes.Single(x => x.Name == mealType).IsChosen = true;
         Fill(form, form.Ingredients[0], "Lentils", 0.5f, "kg");
         form.AddIngredientCommand.Execute(null);
         Fill(form, form.Ingredients[1], "Salt", 1, "tsp");
@@ -105,6 +109,64 @@ public class WebAppDishTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal("Dinner", Assert.Single(dish.MealOfTheDayTypes).Name);
         Assert.Equal([("Carrots", 2f, "pcs"), ("Lentils", 0.75f, "kg")],
             dish.Ingredients.Select(x => (x.Product.Name, x.Quantity, x.MeasureUnit.Name)).Order());
+    }
+
+    [Fact]
+    public async Task User_Should_Delete_A_Dish_After_Confirming()
+    {
+        var id = (await SaveNewDish(_app)).SavedId!.Value;
+        var page = await OpenDish(_app, id);
+
+        // Neither without the question, nor after answering it with no.
+        await page.DeleteCommand.ExecuteAsync(null);
+        page.AskToDeleteCommand.Execute(null);
+        Assert.True(page.IsConfirmingDelete);
+        page.CancelDeleteCommand.Execute(null);
+        await page.DeleteCommand.ExecuteAsync(null);
+        Assert.False(page.IsDeleted);
+        Assert.NotNull((await OpenDish(_app, id)).Dish);
+
+        var secondPage = await OpenDish(_app, id);
+        page.AskToDeleteCommand.Execute(null);
+        await page.DeleteCommand.ExecuteAsync(null);
+        Assert.True(page.IsDeleted);
+        Assert.Null(page.DeleteError);
+        Assert.Null((await OpenDish(_app, id)).Dish);
+
+        // Still open in another tab.
+        secondPage.AskToDeleteCommand.Execute(null);
+        await secondPage.DeleteCommand.ExecuteAsync(null);
+        Assert.False(secondPage.IsDeleted);
+        Assert.StartsWith("This dish doesn't exist.", secondPage.DeleteError);
+    }
+
+    [Fact]
+    public async Task Dish_In_A_Menu_Should_Not_Be_Deleted()
+    {
+        // The only dish for this meal, so the menu has to use it.
+        var mealType = $"Meal {Guid.NewGuid():N}"[..20];
+        var created = await api.CreateSignedInClient(Roles.Admin).PostAsJsonAsync("/api/meal-of-the-day-types", new { name = mealType });
+        var mealTypeId = (await created.Content.ReadFromJsonAsync<MealOfTheDayTypeDto>())!.Id;
+        var page = await OpenDish(_app, (await SaveNewDish(_app, mealType)).SavedId!.Value);
+
+        var client = _app.GetRequiredService<ApiClient>();
+        var menu = await client.PostAsync<MenuGetDto>("api/menus", new
+        {
+            startDate = "2026-01-01", endDate = "2026-01-02", people = new[] { new { name = "Maria" } }, mealOfTheDayTypes = new[] { mealTypeId }
+        });
+        Assert.True((await client.PostAsync($"api/menus/{menu.Value.Id}/calendar")).IsSuccess);
+
+        page.AskToDeleteCommand.Execute(null);
+        await page.DeleteCommand.ExecuteAsync(null);
+        Assert.Equal((false, false), (page.IsDeleted, page.IsConfirmingDelete));
+        Assert.Equal("Dish can't be deleted, because it is used in 1 menu.", page.DeleteError);
+
+        // The old message is gone when people try again.
+        Assert.True((await client.DeleteAsync($"api/menus/{menu.Value.Id}")).IsSuccess);
+        page.AskToDeleteCommand.Execute(null);
+        Assert.Null(page.DeleteError);
+        await page.DeleteCommand.ExecuteAsync(null);
+        Assert.True(page.IsDeleted);
     }
 
     [Fact]

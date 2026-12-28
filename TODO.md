@@ -75,8 +75,8 @@ Two apps in .NET that use the Web API. The web app comes first.
 - [x] Web app: register, confirm the email address, and choose a new password
 - [x] Web app: a page for each dish, with its ingredients and how to prepare it
 - [x] Web app: add and change dishes. The form suggests products while you type, and only adds a new one when you ask for it
-- [ ] **This is the next step.** Web app: delete dishes
-- [ ] Web app: menus and their calendar, and what you eat today as the first page
+- [x] Web app: delete dishes. The page asks first, and explains when a menu still uses the dish
+- [ ] **This is the next step.** Web app: menus and their calendar, and what you eat today as the first page
 - [ ] Web app: change the password, delete the account, and the lists and roles for administrators
 - [ ] Give accounts a display name. In a menu, users show up with their email address now, and people without an account with a name. `GET /api/meals` shows the owner of each menu with their email address too
 - [ ] Give meal types an order, so the apps can show breakfast before lunch. They only have a name now, and the API returns them in any order
