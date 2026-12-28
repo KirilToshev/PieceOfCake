@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Routing.Patterns;
 
 namespace PieceOfCake.WebApi.WebApp;
@@ -17,9 +18,13 @@ public static class WebApplicationExtensions
             .AddInteractiveWebAssemblyRenderMode()
             .AddAdditionalAssemblies(typeof(Web.Routes).Assembly);
 
-        // The page for unknown addresses. A wrong address of the API should still get an error, and not a page.
         pages.Add(endpoint =>
         {
+            // [Authorize] on a page is for the app in the browser. Here it would fail, because the Web API doesn't know the policies of the app.
+            foreach (var rule in endpoint.Metadata.OfType<IAuthorizeData>().ToArray())
+                endpoint.Metadata.Remove(rule);
+
+            // The page for unknown addresses. A wrong address of the API should still get an error, and not a page.
             if (endpoint is RouteEndpointBuilder { RoutePattern.RawText: "/{*Path:nonfile}" } notFound)
                 notFound.RoutePattern = RoutePatternFactory.Parse("/{*Path:nonfile:regex(^(?!api(/|$)))}");
         });

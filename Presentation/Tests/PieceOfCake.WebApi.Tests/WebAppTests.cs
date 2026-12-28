@@ -1,5 +1,8 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Components.Endpoints;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using PieceOfCake.Client;
 using PieceOfCake.Client.Accounts;
@@ -55,6 +58,19 @@ public class WebAppTests(ApiFixture api)
         Assert.Contains(files, x => x.StartsWith("_framework/resource-collection."));
         foreach (var file in files)
             Assert.True((await client.GetAsync($"/{file}")).IsSuccessStatusCode, file);
+    }
+
+    /// <summary>
+    /// The Web API doesn't know the policies of the app, so a page with one would give an error 500.
+    /// </summary>
+    [Fact]
+    public void Server_Should_Leave_The_Rules_Of_The_Pages_To_The_App()
+    {
+        var pages = api.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .Where(x => x.Metadata.GetMetadata<ComponentTypeMetadata>() is not null).ToList();
+
+        Assert.NotEmpty(pages);
+        Assert.All(pages, x => Assert.Empty(x.Metadata.OfType<IAuthorizeData>()));
     }
 
     [Theory]

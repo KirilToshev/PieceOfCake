@@ -11,7 +11,8 @@ builder.Services.AddSingleton(new HttpClient { BaseAddress = new Uri(builder.Hos
 builder.Services.AddSingleton<ILoginMethod, CookieLogin>();
 builder.Services.AddClient();
 
-builder.Services.AddAuthorizationCore();
+builder.Services.AddAuthorizationCore(options =>
+    options.AddPolicy(Policies.CanEdit, policy => policy.RequireClaim(Policies.CanEdit)));
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddSingleton<AuthenticationStateProvider, SessionAuthenticationStateProvider>();
 

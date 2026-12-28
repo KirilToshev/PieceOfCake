@@ -90,6 +90,12 @@
   <data name="NewPassword" xml:space="preserve">
     <value>New password</value>
   </data>
+  <data name="NoAccess" xml:space="preserve">
+    <value>You don't have access to this page</value>
+  </data>
+  <data name="NoAccessHelp" xml:space="preserve">
+    <value>If someone just gave you access, sign out and in again.</value>
+  </data>
   <data name="NoConnection" xml:space="preserve">
     <value>The server can't be reached. Check your internet connection and try again.</value>
   </data>
