@@ -57,7 +57,7 @@ public static class ServiceCollectionExtensions
             .AddPolicy(Policies.ManageProducts, policy => policy.RequireClaim(Claims.CanEdit, Claims.Yes))
             .AddPolicy(Policies.ManageMeasureUnits, policy => policy.RequireClaim(Claims.CanEdit, Claims.Yes))
             .AddPolicy(Policies.ManageMealTypes, policy => policy.RequireClaim(Claims.CanEdit, Claims.Yes))
-            .AddPolicy(Policies.ManageRoles, policy => policy.RequireRole(Roles.Admin));
+            .AddPolicy(Policies.ManageUsers, policy => policy.RequireRole(Roles.Admin));
 
         return services;
     }

@@ -9,5 +9,5 @@ public static class Policies
     public const string ManageProducts = nameof(ManageProducts);
     public const string ManageMeasureUnits = nameof(ManageMeasureUnits);
     public const string ManageMealTypes = nameof(ManageMealTypes);
-    public const string ManageRoles = nameof(ManageRoles);
+    public const string ManageUsers = nameof(ManageUsers);
 }

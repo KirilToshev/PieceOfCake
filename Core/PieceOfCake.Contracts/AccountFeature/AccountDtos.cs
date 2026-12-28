@@ -16,6 +16,4 @@ public record AccountDeleteDto(string Password);
 
 public record AccountGetDto(Guid Id, string Email, IEnumerable<string> Roles);
 
-public record RoleUserGetDto(Guid Id, string Email);
-
-public record RoleUserCreateDto(string Email);
+public record UserGetDto(Guid Id, string Email);

@@ -79,7 +79,7 @@ Two apps in .NET that use the Web API. The web app comes first.
 - [x] Web app: delete dishes. The page asks first, and explains when a menu still uses the dish
 - [ ] **This is the next step.** Web app: products, meal types and measure units, on the branch `feature/products-and-meal-types`. Who may do what is in [docs/users.md](docs/users.md#roles-and-claims). Each step gets its own commit:
   - [x] The policies check the claim `canEdit` instead of the role `admin`
-  - [ ] Endpoints where administrators give and take away claims: `api/claims/{claim}/users`, like the ones for roles in `RolesController`. They only accept `canEdit` and `canReview`. Until then, only administrators have a claim
+  - [x] Endpoints where administrators give and take away claims: `api/claims/{claim}/users`
   - [ ] `canEdit` also allows changing and deleting dishes of others. Dishes and menus share `ICurrentUser.CanChange` now, so split it: the claim must never open a private menu
   - [ ] `GET /api/account` also returns `canEdit`, so the app knows which buttons to show without knowing the names of the roles
   - [ ] Someone signed in who may not open a page sees the login form now, because of `NotAuthorized` in `Routes.razor`. Show "You don't have access to this page" instead

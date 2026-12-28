@@ -52,6 +52,13 @@ Content-Type: application/json
 
 { "password": "Fill in your password. This can't be undone" }
 
+### Let someone edit products, measure units and meal types. The other claim is canReview. Only for administrators
+POST {{host}}/api/claims/canEdit/users
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "email": "anna@example.com" }
+
 ### Make someone an administrator. Only for administrators: infra/main/first-admin.sql makes the first one
 POST {{host}}/api/roles/admin/users
 Authorization: Bearer {{login.response.body.$.accessToken}}

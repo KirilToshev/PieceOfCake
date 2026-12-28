@@ -14,7 +14,7 @@ namespace PieceOfCake.WebApi.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/roles/{role}/users")]
-[Authorize(Policies.ManageRoles)]
+[Authorize(Policies.ManageUsers)]
 public class RolesController(
     UserManager<User> userManager,
     RoleManager<IdentityRole<Guid>> roleManager,
@@ -23,13 +23,13 @@ public class RolesController(
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<IReadOnlyCollection<RoleUserGetDto>>> GetAll (string role)
+    public async Task<ActionResult<IReadOnlyCollection<UserGetDto>>> GetAll (string role)
     {
         if (!await roleManager.RoleExistsAsync(role))
             return Missing(resources.UserErrors.IdNotFound, role);
 
         var users = await userManager.GetUsersInRoleAsync(role);
-        return users.Select(x => new RoleUserGetDto(x.Id, x.Email!)).OrderBy(x => x.Email).ToArray();
+        return users.Select(x => new UserGetDto(x.Id, x.Email!)).OrderBy(x => x.Email).ToArray();
     }
 
     /// <summary>
@@ -39,7 +39,7 @@ public class RolesController(
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult> Give (string role, RoleUserCreateDto dto)
+    public async Task<ActionResult> Give (string role, EmailDto dto)
     {
         if (!await roleManager.RoleExistsAsync(role))
             return Missing(resources.UserErrors.IdNotFound, role);
