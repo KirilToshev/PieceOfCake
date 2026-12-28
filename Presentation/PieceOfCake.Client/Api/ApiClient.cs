@@ -16,17 +16,27 @@ public class ApiClient(HttpClient http, IStringLocalizer<AppTexts> texts)
     /// </summary>
     public event Action? LoginRefused;
 
-    public async Task<Result<T, ApiError>> GetAsync<T>(string url, CancellationToken cancellationToken = default)
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Get, url);
-        return await SendAsync(request, async response =>
-            (await response.Content.ReadFromJsonAsync<T>(cancellationToken))!, cancellationToken);
-    }
+    public Task<Result<T, ApiError>> GetAsync<T>(string url, CancellationToken cancellationToken = default) =>
+        SendAsync<T>(HttpMethod.Get, url, body: null, cancellationToken);
 
     public async Task<UnitResult<ApiError>> PostAsync(string url, object? body = null, CancellationToken cancellationToken = default)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(body ?? new { }) };
         return await SendAsync(request, _ => Task.FromResult(true), cancellationToken);
+    }
+
+    /// <returns>What the API made of it, for example with the id it got.</returns>
+    public Task<Result<T, ApiError>> PostAsync<T>(string url, object body, CancellationToken cancellationToken = default) =>
+        SendAsync<T>(HttpMethod.Post, url, body, cancellationToken);
+
+    public Task<Result<T, ApiError>> PutAsync<T>(string url, object body, CancellationToken cancellationToken = default) =>
+        SendAsync<T>(HttpMethod.Put, url, body, cancellationToken);
+
+    private async Task<Result<T, ApiError>> SendAsync<T>(HttpMethod method, string url, object? body, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(method, url) { Content = body is null ? null : JsonContent.Create(body) };
+        return await SendAsync(request, async response =>
+            (await response.Content.ReadFromJsonAsync<T>(cancellationToken))!, cancellationToken);
     }
 
     private async Task<Result<T, ApiError>> SendAsync<T>(

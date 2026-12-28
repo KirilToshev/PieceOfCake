@@ -1,4 +1,3 @@
-using System.Net;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Localization;
@@ -27,7 +26,6 @@ public partial class DishViewModel(ApiClient api, IStringLocalizer<AppTexts> tex
         if (result.IsSuccess)
             Dish = result.Value;
         else
-            // The text of the API is about ids, which people don't know.
-            Error = result.Error.Status == HttpStatusCode.NotFound ? texts["DishNotFound"] : result.Error.Text;
+            Error = texts.ExplainDishError(result.Error);
     }
 }

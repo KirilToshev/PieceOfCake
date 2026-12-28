@@ -1,0 +1,53 @@
+@* One row of ingredients. The list of products is in the form, because all rows share it. *@
+<div class="ingredient">
+    <input @ref="_product" name="product" list="products" autocomplete="off"
+           placeholder="@Texts["Product"]" aria-label="@Texts["Product"]" @bind="Row.ProductName" />
+    <input type="number" name="quantity" step="any" min="0"
+           placeholder="@Texts["Quantity"]" aria-label="@Texts["Quantity"]" @bind="Row.Quantity" />
+    <select name="unit" aria-label="@Texts["MeasureUnit"]" @bind="Row.MeasureUnitId">
+        <option value="">@Texts["MeasureUnit"]</option>
+        @foreach (var unit in MeasureUnits)
+        {
+            <option value="@unit.Id">@unit.Name</option>
+        }
+    </select>
+    <button type="button" class="quiet" title="@Texts["Remove"]" aria-label="@Texts["Remove"] @Row.ProductName" @onclick="Remove">&times;</button>
+    @if (Row.IsProductUnknown)
+    {
+        <p role="status">
+            @Texts["ProductUnknown", Row.ProductName.Trim()]
+            <button type="button" class="quiet" disabled="@IsAddingProduct" @onclick="AddProduct">@Texts["AddProduct"]</button>
+        </p>
+    }
+</div>
+
+@code {
+    private ElementReference _product;
+
+    [Parameter, EditorRequired]
+    public required IngredientViewModel Row { get; set; }
+
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<MeasureUnitGetDto> MeasureUnits { get; set; }
+
+    [Parameter]
+    public bool IsAddingProduct { get; set; }
+
+    [Parameter]
+    public EventCallback AddProduct { get; set; }
+
+    [Parameter]
+    public EventCallback Remove { get; set; }
+
+    /// <summary>
+    /// For a row that was just added, so people can type at once.
+    /// </summary>
+    [Parameter]
+    public bool HasFocus { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && HasFocus)
+            await _product.FocusAsync();
+    }
+}

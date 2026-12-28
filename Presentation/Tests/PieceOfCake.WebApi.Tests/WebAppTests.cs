@@ -17,14 +17,14 @@ public class WebAppTests(ApiFixture api)
     /// <summary>
     /// What the web app registers in its own Program.cs.
     /// </summary>
-    private static ServiceProvider NewWebApp(HttpClient http) => new ServiceCollection()
+    internal static ServiceProvider NewWebApp(HttpClient http) => new ServiceCollection()
         .AddLogging()
         .AddSingleton(http)
         .AddSingleton<ILoginMethod, CookieLogin>()
         .AddClient()
         .BuildServiceProvider();
 
-    private static async Task<string?> SignIn(IServiceProvider app, string email, string password)
+    internal static async Task<string?> SignIn(IServiceProvider app, string email, string password)
     {
         var login = app.GetRequiredService<LoginViewModel>();
         (login.Email, login.Password) = (email, password);
@@ -36,6 +36,7 @@ public class WebAppTests(ApiFixture api)
     [Theory]
     [InlineData("/")]
     [InlineData("/dishes")]
+    [InlineData("/dishes/new")]
     [InlineData("/dishes/7d9f3c1e-0b52-4a7e-9c55-2f6a1d0e8b34")]
     [InlineData("/register")]
     [InlineData("/an/unknown/page")]
@@ -92,28 +93,6 @@ public class WebAppTests(ApiFixture api)
         Assert.True((await session.SignOutAsync()).IsSuccess);
         Assert.Null(session.User);
         Assert.True((await session.LoadAsync()).IsFailure);
-    }
-
-    [Fact]
-    public async Task User_Should_Open_A_Dish()
-    {
-        var email = $"{Guid.NewGuid():N}@example.com";
-        await api.RegisterAndLogin(email);
-        await using var app = NewWebApp(api.CreateClient());
-        await SignIn(app, email, "Correct-horse-1");
-        var dishes = app.GetRequiredService<DishListViewModel>();
-        await dishes.LoadCommand.ExecuteAsync(null);
-        var page = app.GetRequiredService<DishViewModel>();
-
-        await page.LoadCommand.ExecuteAsync(dishes.Dishes.Single(x => x.Name == "Lentil soup").Id);
-        Assert.Null(page.Error);
-        Assert.Equal("Lentil soup", page.Dish?.Name);
-        Assert.Contains(page.Dish!.Ingredients, x => (x.Product.Name, x.Quantity, x.MeasureUnit.Name) == ("Lentils", 250, "g"));
-
-        // Nothing of the dish before it may stay on the page.
-        await page.LoadCommand.ExecuteAsync(Guid.NewGuid());
-        Assert.StartsWith("This dish doesn't exist.", page.Error);
-        Assert.Null(page.Dish);
     }
 
     /// <summary>

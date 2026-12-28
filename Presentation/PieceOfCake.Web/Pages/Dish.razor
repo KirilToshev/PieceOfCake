@@ -20,6 +20,11 @@
 
         <h2>@Texts["Preparation"]</h2>
         <p class="preparation">@dish.Description</p>
+
+        @if (dish.CanChange)
+        {
+            <p><a href="dishes/@dish.Id/edit" class="button">@Texts["ChangeDish"]</a></p>
+        }
     }
 </LoadStatus>
 

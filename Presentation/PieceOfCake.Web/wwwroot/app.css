@@ -84,6 +84,54 @@ form.card {
     max-width: 24rem;
 }
 
+form.wide {
+    max-width: 40rem;
+}
+
+fieldset {
+    display: grid;
+    gap: 0.75rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+legend {
+    margin-bottom: 0.25rem;
+    padding: 0;
+}
+
+label.choice {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.ingredient {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 7rem 7rem auto;
+    gap: 0.5rem;
+}
+
+.ingredient > p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    grid-column: 1 / -1;
+}
+
+@media (max-width: 34rem) {
+    .ingredient {
+        grid-template-columns: 1fr 1fr auto;
+    }
+
+    .ingredient > [name=product] {
+        grid-column: 1 / -1;
+    }
+}
+
 label {
     display: grid;
     gap: 0.25rem;
@@ -147,22 +195,32 @@ form p {
 }
 
 input,
-button {
+select,
+textarea,
+button,
+.button {
+    min-width: 0;
     padding: 0.6rem 0.8rem;
     border: 1px solid var(--border);
     border-radius: 0.5rem;
     font: inherit;
 }
 
+.button {
+    display: inline-block;
+}
+
 input[type=search] {
     width: 100%;
 }
 
-button {
+button,
+.button {
     border-color: transparent;
     background: var(--accent);
     color: var(--on-accent);
     cursor: pointer;
+    text-decoration: none;
 }
 
 button.quiet {

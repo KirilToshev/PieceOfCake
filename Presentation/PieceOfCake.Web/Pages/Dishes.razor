@@ -5,6 +5,8 @@
 <PageTitle>@Texts["Dishes"] - PieceOfCake</PageTitle>
 <h1>@Texts["Dishes"]</h1>
 
+<p><a href="dishes/new" class="button">@Texts["AddDish"]</a></p>
+
 <LoadStatus Command="Model.LoadCommand" Error="@Model.Error" TryAgain="LoadAsync">
     <input type="search" placeholder="@Texts["Search"]" aria-label="@Texts["Search"]" @bind="Model.Search" @bind:event="oninput" />
 

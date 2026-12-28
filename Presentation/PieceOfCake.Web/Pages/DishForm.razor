@@ -1,0 +1,86 @@
+@page "/dishes/new"
+@page "/dishes/{Id:guid}/edit"
+@inject DishFormViewModel Model
+@inject NavigationManager Navigation
+
+<PageTitle>@Title - PieceOfCake</PageTitle>
+<h1>@Title</h1>
+
+<LoadStatus Command="Model.LoadCommand" Error="@Model.Error" TryAgain="LoadAsync">
+    <form class="card wide" @onsubmit="SaveAsync">
+        <label>
+            @Texts["Name"]
+            <input name="name" autocomplete="off" required @bind="Model.Name" />
+        </label>
+        <fieldset>
+            <legend>@Texts["SuitableFor"]</legend>
+            @foreach (var mealType in Model.MealTypes)
+            {
+                <label class="choice"><input type="checkbox" @bind="mealType.IsChosen" /> @mealType.Name</label>
+            }
+        </fieldset>
+        <label>
+            @Texts["NumberOfServings"]
+            <input type="number" name="servings" min="1" required @bind="Model.Servings" />
+        </label>
+        <fieldset>
+            <legend>@Texts["Ingredients"]</legend>
+            @foreach (var row in Model.Ingredients)
+            {
+                <IngredientInputs @key="row" Row="row" MeasureUnits="Model.MeasureUnits" HasFocus="_isRowAdded"
+                                  IsAddingProduct="Model.AddProductCommand.IsRunning"
+                                  AddProduct="() => Model.AddProductCommand.ExecuteAsync(row)"
+                                  Remove="() => Model.RemoveIngredientCommand.Execute(row)" />
+            }
+            <button type="button" class="quiet" @onclick="AddRow">@Texts["AddIngredient"]</button>
+        </fieldset>
+        <label>
+            @Texts["Preparation"]
+            <textarea name="description" rows="8" required @bind="Model.Description"></textarea>
+        </label>
+        <FormStatus Error="@Model.SaveError" />
+        <button type="submit" disabled="@Model.SaveCommand.IsRunning">@Texts["Save"]</button>
+        <a href="@(Id is null ? "dishes" : $"dishes/{Id}")">@Texts["Cancel"]</a>
+    </form>
+
+    <datalist id="products">
+        @foreach (var product in Model.Products)
+        {
+            <option value="@product.Name"></option>
+        }
+    </datalist>
+</LoadStatus>
+
+@code {
+    private bool _isRowAdded;
+
+    /// <summary>
+    /// Empty for a new dish.
+    /// </summary>
+    [Parameter]
+    public Guid? Id { get; set; }
+
+    private string Title => Texts[Id is null ? "AddDish" : "ChangeDish"];
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private Task LoadAsync()
+    {
+        _isRowAdded = false;
+        return Model.LoadCommand.ExecuteAsync(Id);
+    }
+
+    private void AddRow()
+    {
+        _isRowAdded = true;
+        Model.AddIngredientCommand.Execute(null);
+    }
+
+    private async Task SaveAsync()
+    {
+        await Model.SaveCommand.ExecuteAsync(null);
+        // In place of the form, so the back button doesn't open it again.
+        if (Model.SavedId is { } id)
+            Navigation.NavigateTo($"dishes/{id}", replace: true);
+    }
+}
