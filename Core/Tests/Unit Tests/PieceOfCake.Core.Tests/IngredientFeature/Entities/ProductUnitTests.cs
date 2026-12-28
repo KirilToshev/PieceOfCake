@@ -36,7 +36,7 @@ public class ProductUnitTests : TestsBase
     {
         var productResult = await Product.CreateAsync(productName, Resources, _uowMock, CancellationToken.None);
         Assert.True(productResult.IsFailure);
-        Assert.Equal("Product must have name.", productResult.Error);
+        Assert.Equal("Product must have a name.", productResult.Error);
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public class ProductUnitTests : TestsBase
     {
         var productResult = await Product.CreateAsync(Fixture.CreateStringOfLength(Constants.FIFTY + 1), Resources, _uowMock, CancellationToken.None);
         Assert.True(productResult.IsFailure);
-        Assert.Equal($"{Resources.CommonTerms.Product} name should not exceed {Constants.FIFTY} symbols.", productResult.Error);
+        Assert.Equal($"{Resources.CommonTerms.Product} name can't be longer than {Constants.FIFTY} characters.", productResult.Error);
     }
 
     [Fact]
@@ -64,7 +64,7 @@ public class ProductUnitTests : TestsBase
 
         //Assert
         Assert.True(productResult.IsFailure);
-        Assert.Equal($"An entity with name {alreadyExistingName} already exist.", productResult.Error);
+        Assert.Equal($"The name {alreadyExistingName} is already in use.", productResult.Error);
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public class ProductUnitTests : TestsBase
         var result = await product.Value.UpdateAsync(productName, Resources, _uowMock, CancellationToken.None);
 
         Assert.True(result.IsFailure);
-        Assert.Equal($"{Resources.CommonTerms.Product} must have name.", result.Error);
+        Assert.Equal($"{Resources.CommonTerms.Product} must have a name.", result.Error);
     }
 
     [Fact]
@@ -113,7 +113,7 @@ public class ProductUnitTests : TestsBase
         var result = await product.Value.UpdateAsync(Fixture.CreateStringOfLength(Constants.FIFTY + 1), Resources, _uowMock, CancellationToken.None);
 
         Assert.True(result.IsFailure);
-        Assert.Equal($"{Resources.CommonTerms.Product} name should not exceed {Constants.FIFTY} symbols.", result.Error);
+        Assert.Equal($"{Resources.CommonTerms.Product} name can't be longer than {Constants.FIFTY} characters.", result.Error);
     }
 
     [Fact]
@@ -133,7 +133,7 @@ public class ProductUnitTests : TestsBase
 
         //Assert
         Assert.True(result.IsFailure);
-        Assert.Equal($"An entity with name {alreadyExistingName} already exist.", result.Error);
+        Assert.Equal($"The name {alreadyExistingName} is already in use.", result.Error);
     }
 
     [Fact]

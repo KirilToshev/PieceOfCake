@@ -12,6 +12,21 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="AddDish" xml:space="preserve">
+    <value>Добавяне на ястие</value>
+  </data>
+  <data name="AddIngredient" xml:space="preserve">
+    <value>Добавяне на съставка</value>
+  </data>
+  <data name="AddProduct" xml:space="preserve">
+    <value>Добавяне като нов продукт</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Отказ</value>
+  </data>
+  <data name="ChangeDish" xml:space="preserve">
+    <value>Промяна на ястието</value>
+  </data>
   <data name="ChoosePassword" xml:space="preserve">
     <value>Изберете нова парола</value>
   </data>
@@ -33,6 +48,18 @@
   <data name="CreateAccount" xml:space="preserve">
     <value>Създаване на профил</value>
   </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Изтриване</value>
+  </data>
+  <data name="DeleteDishQuestion" xml:space="preserve">
+    <value>Да се изтрие ли това ястие? Това не може да се отмени.</value>
+  </data>
+  <data name="Dish" xml:space="preserve">
+    <value>Ястие</value>
+  </data>
+  <data name="DishNotFound" xml:space="preserve">
+    <value>Това ястие не съществува. Може би някой го е изтрил.</value>
+  </data>
   <data name="Dishes" xml:space="preserve">
     <value>Ястия</value>
   </data>
@@ -42,8 +69,20 @@
   <data name="ForgotPassword" xml:space="preserve">
     <value>Забравена парола?</value>
   </data>
+  <data name="IngredientIncomplete" xml:space="preserve">
+    <value>Попълнете продукта, количеството и мярката на всяка съставка.</value>
+  </data>
+  <data name="Ingredients" xml:space="preserve">
+    <value>Съставки</value>
+  </data>
   <data name="Loading" xml:space="preserve">
     <value>Зареждане. След период без посещения това може да отнеме минута.</value>
+  </data>
+  <data name="MeasureUnit" xml:space="preserve">
+    <value>Мярка</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Име</value>
   </data>
   <data name="NewCodeSent" xml:space="preserve">
     <value>Изпратихме нов код. Предишният вече не е валиден.</value>
@@ -60,11 +99,35 @@
   <data name="NotFound" xml:space="preserve">
     <value>Тази страница не съществува.</value>
   </data>
+  <data name="NotYourDish" xml:space="preserve">
+    <value>Само собственикът на ястието или администратор може да го променя.</value>
+  </data>
+  <data name="NumberOfServings" xml:space="preserve">
+    <value>Брой порции</value>
+  </data>
   <data name="Password" xml:space="preserve">
     <value>Парола</value>
   </data>
   <data name="PasswordRules" xml:space="preserve">
     <value>Поне 6 символа, с малка и главна латинска буква, цифра и символ, например ! или #.</value>
+  </data>
+  <data name="Preparation" xml:space="preserve">
+    <value>Приготвяне</value>
+  </data>
+  <data name="Product" xml:space="preserve">
+    <value>Продукт</value>
+  </data>
+  <data name="ProductUnknown" xml:space="preserve">
+    <value>Все още няма продукт „{0}“. Изберете от списъка или го добавете.</value>
+  </data>
+  <data name="Quantity" xml:space="preserve">
+    <value>Количество</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Премахване</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Запазване</value>
   </data>
   <data name="SavePassword" xml:space="preserve">
     <value>Запазване и вход</value>
@@ -89,6 +152,9 @@
   </data>
   <data name="SignOut" xml:space="preserve">
     <value>Изход</value>
+  </data>
+  <data name="SuitableFor" xml:space="preserve">
+    <value>Подходящо за</value>
   </data>
   <data name="TryAgain" xml:space="preserve">
     <value>Опитайте отново</value>

@@ -1,0 +1,123 @@
+@* One row of ingredients. *@
+<div class="ingredient">
+    @* Blazor can only block all keys or none. This blocks the ones for the list, or Enter would save the dish. *@
+    <div class="combobox" onkeydown="if (['Enter', 'ArrowDown', 'ArrowUp'].includes(event.key)) event.preventDefault()" @onfocusout="LeaveAsync">
+        <input @ref="_product" name="product" autocomplete="off" placeholder="@Texts["Product"]" aria-label="@Texts["Product"]"
+               role="combobox" aria-autocomplete="list" aria-expanded="@(IsOpen ? "true" : "false")" aria-controls="@_listId"
+               aria-activedescendant="@(IsOpen ? $"{_listId}-{_active}" : null)"
+               @bind="Row.ProductName" @bind:event="oninput" @bind:after="ShowSuggestionsAsync" @onkeydown="UseList" />
+        @if (IsOpen)
+        {
+            <ul id="@_listId" role="listbox" aria-label="@Texts["Product"]">
+                @foreach (var (index, product) in Row.Suggestions.Index())
+                {
+                    @* Without mousedown, the field keeps the focus until the click arrives. *@
+                    <li @key="product.Id" id="@_listId-@index" role="option" aria-selected="@(index == _active ? "true" : "false")"
+                        @onmousedown:preventDefault @onclick="() => Choose(product)">@product.Name</li>
+                }
+            </ul>
+        }
+    </div>
+    <input type="number" name="quantity" step="any" min="0"
+           placeholder="@Texts["Quantity"]" aria-label="@Texts["Quantity"]" @bind="Row.Quantity" />
+    <select name="unit" aria-label="@Texts["MeasureUnit"]" @bind="Row.MeasureUnitId">
+        <option value="">@Texts["MeasureUnit"]</option>
+        @foreach (var unit in MeasureUnits)
+        {
+            <option value="@unit.Id">@unit.Name</option>
+        }
+    </select>
+    <button type="button" class="quiet" title="@Texts["Remove"]" aria-label="@Texts["Remove"] @Row.ProductName" @onclick="Remove">&times;</button>
+    @if (Row.SearchError is not null)
+    {
+        <p class="error" role="alert">@Row.SearchError</p>
+    }
+    else if (Row.IsProductUnknown && !IsOpen)
+    {
+        <p role="status">
+            @Texts["ProductUnknown", Row.ProductName.Trim()]
+            <button type="button" class="quiet" disabled="@IsAddingProduct" @onclick="AddProduct">@Texts["AddProduct"]</button>
+        </p>
+    }
+</div>
+
+@code {
+    private readonly string _listId = $"products-{Guid.NewGuid():N}";
+    private ElementReference _product;
+    private bool _isListWanted;
+    private int _active;
+
+    [Parameter, EditorRequired]
+    public required IngredientViewModel Row { get; set; }
+
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<MeasureUnitGetDto> MeasureUnits { get; set; }
+
+    [Parameter]
+    public bool IsAddingProduct { get; set; }
+
+    [Parameter]
+    public EventCallback AddProduct { get; set; }
+
+    [Parameter]
+    public EventCallback Remove { get; set; }
+
+    /// <summary>
+    /// For a row that was just added, so people can type at once.
+    /// </summary>
+    [Parameter]
+    public bool HasFocus { get; set; }
+
+    /// <summary>
+    /// Not when the only suggestion is what people typed already.
+    /// </summary>
+    private bool IsOpen => _isListWanted && Row.Suggestions.Any(x => x != Row.Product);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && HasFocus)
+            await _product.FocusAsync();
+    }
+
+    private async Task ShowSuggestionsAsync()
+    {
+        (_isListWanted, _active) = (true, 0);
+        await Row.Search;
+        _active = 0;
+    }
+
+    private void UseList(KeyboardEventArgs key)
+    {
+        var count = Row.Suggestions.Count;
+        switch (key.Key)
+        {
+            case "ArrowDown" or "ArrowUp" when !IsOpen:
+                (_isListWanted, _active) = (true, 0);
+                break;
+            case "ArrowDown":
+                _active = (_active + 1) % count;
+                break;
+            case "ArrowUp":
+                _active = (_active + count - 1) % count;
+                break;
+            case "Enter" when IsOpen:
+                Choose(Row.Suggestions[_active]);
+                break;
+            case "Escape":
+                _isListWanted = false;
+                break;
+        }
+    }
+
+    private void Choose(ProductGetDto product)
+    {
+        Row.Choose(product);
+        _isListWanted = false;
+    }
+
+    private Task LeaveAsync()
+    {
+        _isListWanted = false;
+        return Row.FindProductAsync();
+    }
+}

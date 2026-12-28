@@ -17,5 +17,7 @@ public static class ServiceCollectionExtensions
         .AddTransient<LoginViewModel>()
         .AddTransient<RegisterViewModel>()
         .AddTransient<ForgotPasswordViewModel>()
-        .AddTransient<DishListViewModel>();
+        .AddTransient<DishListViewModel>()
+        .AddTransient<DishViewModel>()
+        .AddTransient<DishFormViewModel>();
 }

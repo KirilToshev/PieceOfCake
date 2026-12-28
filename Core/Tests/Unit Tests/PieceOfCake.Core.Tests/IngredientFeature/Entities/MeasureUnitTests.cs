@@ -31,7 +31,7 @@ public class MeasureUnitTests : TestsBase
     {
         var measureUnit = await MeasureUnit.CreateAsync(measureUnitName, Resources, _uowMock, CancellationToken.None);
         Assert.True(measureUnit.IsFailure);
-        Assert.Equal("Measure Unit must have name.", measureUnit.Error);
+        Assert.Equal("Measure Unit must have a name.", measureUnit.Error);
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public class MeasureUnitTests : TestsBase
     {
         var measureUnit = await MeasureUnit.CreateAsync(Fixture.CreateStringOfLength(Constants.FIFTY + 1), Resources, _uowMock, CancellationToken.None);
         Assert.True(measureUnit.IsFailure);
-        Assert.Equal($"{Resources.CommonTerms.MeasureUnit} name should not exceed {Constants.FIFTY} symbols.", measureUnit.Error);
+        Assert.Equal($"{Resources.CommonTerms.MeasureUnit} name can't be longer than {Constants.FIFTY} characters.", measureUnit.Error);
     }
 
     [Fact]
@@ -56,7 +56,7 @@ public class MeasureUnitTests : TestsBase
 
         //Assert
         Assert.True(result.IsFailure);
-        Assert.Equal($"An entity with name {alreadyExistingName} already exist.", result.Error);
+        Assert.Equal($"The name {alreadyExistingName} is already in use.", result.Error);
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public class MeasureUnitTests : TestsBase
         var result = await measureUnit.UpdateAsync(measureUnitName, Resources, _uowMock, CancellationToken.None);
 
         Assert.True(result.IsFailure);
-        Assert.Equal("Measure Unit must have name.", result.Error);
+        Assert.Equal("Measure Unit must have a name.", result.Error);
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public class MeasureUnitTests : TestsBase
         var result = await measureUnit.Value.UpdateAsync(Fixture.CreateStringOfLength(Constants.FIFTY + 1), Resources, _uowMock, CancellationToken.None);
 
         Assert.True(result.IsFailure);
-        Assert.Equal($"{Resources.CommonTerms.MeasureUnit} name should not exceed {Constants.FIFTY} symbols.", result.Error);
+        Assert.Equal($"{Resources.CommonTerms.MeasureUnit} name can't be longer than {Constants.FIFTY} characters.", result.Error);
     }
 
     [Fact]
@@ -123,7 +123,7 @@ public class MeasureUnitTests : TestsBase
 
         //Assert
         Assert.True(result.IsFailure);
-        Assert.Equal($"An entity with name {name} already exist.", result.Error);
+        Assert.Equal($"The name {name} is already in use.", result.Error);
     }
 
     [Fact]

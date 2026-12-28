@@ -48,7 +48,7 @@ public class MealOfTheDayTypeServiceTests : TestsBase
         var result = await sut.GetByIdAsync(notExistingId, CancellationToken.None);
 
         Assert.True(result.IsFailure);
-        Assert.Equal(string.Format("Element with Id={0} does not exists.", notExistingId), result.Error);
+        Assert.Equal(string.Format("Element with Id={0} does not exist.", notExistingId), result.Error);
     }
 
     [Fact]
@@ -127,7 +127,7 @@ public class MealOfTheDayTypeServiceTests : TestsBase
         _mealOfTheDayTypeRepoMock.DidNotReceiveWithAnyArgs().Insert(default);
         await _uowMock.DidNotReceiveWithAnyArgs().SaveAsync(default);
         Assert.True(result.IsFailure);
-        Assert.Equal($"Element with Id={notExistingId} does not exists.", result.Error);
+        Assert.Equal($"Element with Id={notExistingId} does not exist.", result.Error);
     }
 
     [Fact]
@@ -167,7 +167,7 @@ public class MealOfTheDayTypeServiceTests : TestsBase
         _mealOfTheDayTypeRepoMock.DidNotReceiveWithAnyArgs().Delete(default);
         await _uowMock.DidNotReceiveWithAnyArgs().SaveAsync(default);
         Assert.True(result.IsFailure);
-        Assert.Equal(string.Format("Element with Id={0} does not exists.", notExistingId), result.Error);
+        Assert.Equal(string.Format("Element with Id={0} does not exist.", notExistingId), result.Error);
     }
 
     [Theory]

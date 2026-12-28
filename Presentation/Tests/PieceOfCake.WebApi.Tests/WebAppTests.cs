@@ -17,14 +17,14 @@ public class WebAppTests(ApiFixture api)
     /// <summary>
     /// What the web app registers in its own Program.cs.
     /// </summary>
-    private static ServiceProvider NewWebApp(HttpClient http) => new ServiceCollection()
+    internal static ServiceProvider NewWebApp(HttpClient http) => new ServiceCollection()
         .AddLogging()
         .AddSingleton(http)
         .AddSingleton<ILoginMethod, CookieLogin>()
         .AddClient()
         .BuildServiceProvider();
 
-    private static async Task<string?> SignIn(IServiceProvider app, string email, string password)
+    internal static async Task<string?> SignIn(IServiceProvider app, string email, string password)
     {
         var login = app.GetRequiredService<LoginViewModel>();
         (login.Email, login.Password) = (email, password);
@@ -36,6 +36,8 @@ public class WebAppTests(ApiFixture api)
     [Theory]
     [InlineData("/")]
     [InlineData("/dishes")]
+    [InlineData("/dishes/new")]
+    [InlineData("/dishes/7d9f3c1e-0b52-4a7e-9c55-2f6a1d0e8b34")]
     [InlineData("/register")]
     [InlineData("/an/unknown/page")]
     public async Task Page_And_Its_Files_Should_Be_Open(string url)

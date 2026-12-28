@@ -60,6 +60,13 @@ main {
     padding: 1rem;
 }
 
+h1,
+.cards,
+.ingredients,
+.preparation {
+    overflow-wrap: anywhere;
+}
+
 h1:focus {
     outline: none;
 }
@@ -75,6 +82,84 @@ form.card {
     display: grid;
     gap: 1rem;
     max-width: 24rem;
+}
+
+form.wide {
+    max-width: 40rem;
+}
+
+fieldset {
+    display: grid;
+    gap: 0.75rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+legend {
+    margin-bottom: 0.25rem;
+    padding: 0;
+}
+
+label.choice {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.ingredient {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 7rem 7rem auto;
+    gap: 0.5rem;
+}
+
+.ingredient > p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    grid-column: 1 / -1;
+}
+
+.combobox {
+    display: grid;
+    position: relative;
+}
+
+.combobox ul {
+    position: absolute;
+    inset: calc(100% + 0.25rem) 0 auto;
+    z-index: 1;
+    margin: 0;
+    padding: 0.25rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background: var(--card);
+    box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 30%);
+    list-style: none;
+}
+
+.combobox li {
+    padding: 0.5rem 0.6rem;
+    border-radius: 0.3rem;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.combobox li:hover,
+.combobox li[aria-selected=true] {
+    background: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+@media (max-width: 34rem) {
+    .ingredient {
+        grid-template-columns: 1fr 1fr auto;
+    }
+
+    .ingredient > .combobox {
+        grid-column: 1 / -1;
+    }
 }
 
 label {
@@ -110,29 +195,84 @@ form p {
     margin: 0.25rem 0 0;
 }
 
+/* The whole card opens the dish, not only its name. */
+.cards li {
+    position: relative;
+}
+
+.cards h2 a::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+}
+
+.ingredients {
+    max-width: 24rem;
+    margin: 0;
+    list-style: none;
+}
+
+.ingredients li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.25rem 0;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 1rem 0;
+}
+
+.actions > div,
+.actions > p {
+    flex-basis: 100%;
+}
+
+/* Keeps the lines as the owner typed them. */
+.preparation {
+    white-space: pre-line;
+}
+
 input,
-button {
+select,
+textarea,
+button,
+.button {
+    min-width: 0;
     padding: 0.6rem 0.8rem;
     border: 1px solid var(--border);
     border-radius: 0.5rem;
     font: inherit;
 }
 
+.button {
+    display: inline-block;
+}
+
 input[type=search] {
     width: 100%;
 }
 
-button {
+button,
+.button {
     border-color: transparent;
     background: var(--accent);
     color: var(--on-accent);
     cursor: pointer;
+    text-decoration: none;
 }
 
 button.quiet {
     border-color: var(--border);
     background: transparent;
     color: inherit;
+}
+
+button.danger {
+    background: var(--error);
 }
 
 button:disabled {

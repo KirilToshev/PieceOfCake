@@ -11,6 +11,10 @@ namespace PieceOfCake.WebApi.Controllers;
 public class ProductsController(IProductService service, IResources resources)
     : CrudController<ProductGetDto, ProductCreateDto, ProductUpdateDto>(service, resources)
 {
+    [HttpGet("search")]
+    public Task<IReadOnlyCollection<ProductGetDto>> Search (string? text, CancellationToken cancellationToken) =>
+        service.SearchAsync(text, cancellationToken);
+
     [Authorize(Policies.ManageProducts)]
     public override Task<ActionResult<ProductGetDto>> Update (Guid id, ProductUpdateDto updateDto, CancellationToken cancellationToken) =>
         base.Update(id, updateDto, cancellationToken);

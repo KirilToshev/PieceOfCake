@@ -47,7 +47,7 @@ public class ProductServiceTests : TestsBase
         var result = await sut.GetByIdAsync(notExistingId, CancellationToken.None);
 
         Assert.True(result.IsFailure);
-        Assert.Equal(string.Format("Element with Id={0} does not exists.", notExistingId), result.Error);
+        Assert.Equal(string.Format("Element with Id={0} does not exist.", notExistingId), result.Error);
     }
 
     [Fact]
@@ -123,7 +123,7 @@ public class ProductServiceTests : TestsBase
         _productRepoMock.DidNotReceiveWithAnyArgs().Update(default);
         await _uowMock.DidNotReceiveWithAnyArgs().SaveAsync(default);
         Assert.True(result.IsFailure);
-        Assert.Equal(string.Format("Element with Id={0} does not exists.", updateDto.Id), result.Error);
+        Assert.Equal(string.Format("Element with Id={0} does not exist.", updateDto.Id), result.Error);
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public class ProductServiceTests : TestsBase
 
         _productRepoMock.DidNotReceiveWithAnyArgs().Delete(default);
         Assert.True(result.IsFailure);
-        Assert.Equal(string.Format("Element with Id={0} does not exists.", notExistingId), result.Error);
+        Assert.Equal(string.Format("Element with Id={0} does not exist.", notExistingId), result.Error);
     }
 
 
@@ -197,5 +197,28 @@ public class ProductServiceTests : TestsBase
         _productRepoMock.ReceivedWithAnyArgs(1).Delete(default);
         await _uowMock.ReceivedWithAnyArgs().SaveAsync(default);
         Assert.True(result.IsSuccess);
+    }
+
+    [Fact]
+    public async Task Search_Should_Return_The_Ten_Best_Matches_First ()
+    {
+        var names = Enumerable.Range(1, 10).Select(x => $"Rice {x:00}").Concat(["Brown rice", "RICE"]);
+        var products = new List<Product>();
+        foreach (var name in names)
+            products.Add((await Product.CreateAsync(name, Resources, _uowMock, CancellationToken.None)).Value);
+        _productRepoMock.GetAsync(Arg.Any<Specification<Product>>(), Arg.Any<CancellationToken>()).Returns(products);
+
+        var result = await new ProductService(Resources, _uowMock).SearchAsync(" rice ", CancellationToken.None);
+
+        Assert.Equal(["RICE", .. Enumerable.Range(1, 9).Select(x => $"Rice {x:00}")], result.Select(x => x.Name));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(" ")]
+    public async Task Search_Without_A_Text_Should_Find_Nothing (string? text)
+    {
+        Assert.Empty(await new ProductService(Resources, _uowMock).SearchAsync(text, CancellationToken.None));
+        await _productRepoMock.DidNotReceiveWithAnyArgs().GetAsync(default!, default);
     }
 }
