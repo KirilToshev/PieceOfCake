@@ -1,0 +1,21 @@
+using Microsoft.Extensions.DependencyInjection;
+using PieceOfCake.Client.Accounts;
+using PieceOfCake.Client.Api;
+using PieceOfCake.Client.Dishes;
+
+namespace PieceOfCake.Client;
+
+public static class ServiceCollectionExtensions
+{
+    /// <summary>
+    /// Registers what both apps share. Each app adds its own <see cref="HttpClient"/> and <see cref="ILoginMethod"/>.
+    /// </summary>
+    public static IServiceCollection AddClient(this IServiceCollection services) => services
+        .AddLocalization()
+        .AddSingleton<ApiClient>()
+        .AddSingleton<Session>()
+        .AddTransient<LoginViewModel>()
+        .AddTransient<RegisterViewModel>()
+        .AddTransient<ForgotPasswordViewModel>()
+        .AddTransient<DishListViewModel>();
+}

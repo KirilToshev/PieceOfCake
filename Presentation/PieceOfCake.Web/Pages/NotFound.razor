@@ -1,0 +1,13 @@
+@page "/{*Path:nonfile}"
+@attribute [AllowAnonymous]
+@layout MainLayout
+
+<h1>@Texts["NotFound"]</h1>
+
+@code {
+    /// <summary>
+    /// Any address that no other page has. Blazor needs this property for the route.
+    /// </summary>
+    [Parameter]
+    public string? Path { get; set; }
+}

@@ -1,0 +1,16 @@
+<PageTitle>@Texts["ConfirmEmail"] - PieceOfCake</PageTitle>
+<h1>@Texts["ConfirmEmail"]</h1>
+
+<form class="card" @onsubmit="() => Model.ConfirmCommand.ExecuteAsync(null)">
+    <p>@Texts["CodeSent", Model.Email]</p>
+    <CodeInput @bind-Value="Model.Code" />
+    <FormStatus Error="@Model.Error" IsNewCodeSent="Model.IsNewCodeSent" />
+    <button type="submit" disabled="@Model.ConfirmCommand.IsRunning">@Texts["Confirm"]</button>
+    <button type="button" class="quiet" disabled="@Model.SendNewCodeCommand.IsRunning"
+            @onclick="() => Model.SendNewCodeCommand.ExecuteAsync(null)">@Texts["SendNewCode"]</button>
+</form>
+
+@code {
+    [Parameter, EditorRequired]
+    public required ConfirmEmailViewModel Model { get; set; }
+}

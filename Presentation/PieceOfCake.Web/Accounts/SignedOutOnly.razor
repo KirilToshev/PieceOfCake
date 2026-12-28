@@ -1,0 +1,25 @@
+@inject NavigationManager Navigation
+
+@* For pages such as registering. Whoever is signed in, or just became so there, goes to the first page. *@
+<AuthorizeView>
+    <Authorizing>
+        <p>@Texts["Loading"]</p>
+    </Authorizing>
+    <NotAuthorized>
+        @ChildContent
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState> State { get; set; } = default!;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if ((await State).User.Identity is { IsAuthenticated: true })
+            Navigation.NavigateTo("", replace: true);
+    }
+}

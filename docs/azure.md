@@ -72,7 +72,7 @@ They are the only GitHub secrets we enter by hand. `bootstrap` creates the other
 
 Records for Azure must be **DNS only** in Cloudflare (`proxied = false`), because Azure can't create or renew its free certificate through the proxy. The certificate also needs the API to be open to everyone.
 
-The API is at `https://api.piece-of-cake.app`, set up in `infra/main/api-address.tf`. The long address from Azure keeps working too. `piece-of-cake.app` itself is for the web app. The `azurerm` provider can create the free certificate but not connect it to the address, so `azapi` does that.
+The API is at `https://api.piece-of-cake.app`, set up in `infra/main/api-address.tf`. The long address from Azure keeps working too. The same container also serves the web app, so for now that is at this address too. `piece-of-cake.app` itself will be the address of the web app. The `azurerm` provider can create the free certificate but not connect it to the address, so `azapi` does that.
 
 ## Passwords
 

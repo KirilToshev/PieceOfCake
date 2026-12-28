@@ -1,8 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.DependencyInjection;
 using PieceOfCake.DAL.Identity;
 
 namespace PieceOfCake.WebApi.Tests;
@@ -13,8 +11,7 @@ namespace PieceOfCake.WebApi.Tests;
 [Collection(ApiCollection.Name)]
 public class LockedEndpointsTests(ApiFixture api)
 {
-    private readonly ILookup<bool, RouteEndpoint> _endpointsByOpen = api.Services.GetRequiredService<EndpointDataSource>()
-        .Endpoints.OfType<RouteEndpoint>().ToLookup(x => x.Metadata.GetMetadata<IAllowAnonymous>() is not null);
+    private readonly ILookup<bool, RouteEndpoint> _endpointsByOpen = api.Services.GetApiEndpoints().ToLookup(x => x.IsOpen());
 
     /// <summary>
     /// Everyone can call these. Think twice before adding one to the list.

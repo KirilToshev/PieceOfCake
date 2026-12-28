@@ -1,9 +1,7 @@
 using System.Net;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace PieceOfCake.WebApi.Tests;
@@ -140,7 +138,7 @@ public sealed class RateLimitTests(ApiFixture api) : IDisposable
     public void Only_These_Open_Endpoints_Should_Have_No_Limit() =>
         Assert.Equal(
             ["/api/account/refresh", "/health", "/openapi/{documentName}.json"],
-            api.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
-                .Where(x => x.Metadata.GetMetadata<IAllowAnonymous>() is not null && x.Metadata.GetMetadata<EnableRateLimitingAttribute>() is null)
+            api.Services.GetApiEndpoints()
+                .Where(x => x.IsOpen() && x.Metadata.GetMetadata<EnableRateLimitingAttribute>() is null)
                 .Select(x => $"/{x.RoutePattern.RawText!.TrimStart('/')}").Order(StringComparer.Ordinal));
 }

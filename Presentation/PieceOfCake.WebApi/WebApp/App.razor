@@ -1,0 +1,31 @@
+@using System.Globalization
+@using Microsoft.AspNetCore.Components.Web
+@using PieceOfCake.Web
+@* The page around the web app. It is the same for everyone, and the browser does the rest. *@
+<!DOCTYPE html>
+<html lang="@CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PieceOfCake</title>
+    <BasePath />
+    <ResourcePreloader />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    <link rel="icon" type="image/svg+xml" href="@Assets["favicon.svg"]" />
+    <ImportMap />
+    <HeadOutlet @rendermode="_inBrowser" />
+</head>
+
+<body>
+    <Routes @rendermode="_inBrowser" />
+    <p id="starting">PieceOfCake</p>
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+
+</html>
+
+@code {
+    // Without rendering on the server first, because the server doesn't know there who is signed in.
+    private static readonly InteractiveWebAssemblyRenderMode _inBrowser = new(prerender: false);
+}

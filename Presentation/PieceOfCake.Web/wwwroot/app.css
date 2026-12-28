@@ -1,0 +1,155 @@
+:root {
+    color-scheme: light dark;
+    --accent: light-dark(#a8325e, #f08cb0);
+    --on-accent: light-dark(#fff, #2b0a18);
+    --background: light-dark(#fdf8f5, #1c1719);
+    --card: light-dark(#fff, #2a2326);
+    --border: light-dark(#e6d9d3, #453a3e);
+    --error: light-dark(#b00020, #ff8a95);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--background);
+    font: 1rem/1.5 system-ui, sans-serif;
+}
+
+/* Until the browser has downloaded the app. */
+#starting {
+    margin-top: 30vh;
+    text-align: center;
+    font-size: 1.5rem;
+    color: var(--accent);
+}
+
+.app ~ #starting {
+    display: none;
+}
+
+header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--card);
+}
+
+.brand {
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.user {
+    margin-left: auto;
+    overflow-wrap: anywhere;
+}
+
+a {
+    color: var(--accent);
+}
+
+main {
+    max-width: 60rem;
+    margin: 0 auto;
+    padding: 1rem;
+}
+
+h1:focus {
+    outline: none;
+}
+
+.card {
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    background: var(--card);
+}
+
+form.card {
+    display: grid;
+    gap: 1rem;
+    max-width: 24rem;
+}
+
+label {
+    display: grid;
+    gap: 0.25rem;
+}
+
+form p {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: 1rem;
+    padding: 0;
+    list-style: none;
+}
+
+.cards h2 {
+    margin: 0;
+    font-size: 1.1rem;
+}
+
+.cards p {
+    margin: 0.25rem 0 0;
+}
+
+input,
+button {
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    font: inherit;
+}
+
+input[type=search] {
+    width: 100%;
+}
+
+button {
+    border-color: transparent;
+    background: var(--accent);
+    color: var(--on-accent);
+    cursor: pointer;
+}
+
+button.quiet {
+    border-color: var(--border);
+    background: transparent;
+    color: inherit;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.error {
+    margin: 0;
+    color: var(--error);
+}
+
+#blazor-error-ui {
+    display: none;
+    position: fixed;
+    inset: auto 0 0;
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--error);
+    background: var(--card);
+}

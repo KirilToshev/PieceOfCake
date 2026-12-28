@@ -68,12 +68,17 @@ Two apps in .NET that use the Web API. The web app comes first.
 
 - [x] Agree on how they share code
 - [x] Move the DTOs to their own project, `PieceOfCake.Contracts`, so the apps don't have to include the business logic
-- [ ] **This is the next step.** Decide where the web app runs, and whether its code runs in the browser or on the server. On the same address as the API, the login cookies are simplest
-- [ ] A shared library for both apps: the code that calls the API, signing in, and the logic behind the pages. Signing in differs, with a cookie for the web app and a token for the mobile app, so each app has to add its own part
+- [x] Decide where the web app runs. **Decided:** its code runs in the browser (WebAssembly), so it uses the API in the same way as the Android app. The Web API serves it, so there is one container and one deployment. Running it on the server would need a constant connection, which keeps the container awake
+- [x] A shared library for both apps, `PieceOfCake.Client`: the code that calls the API, signing in, the logic behind the pages, and the texts in English and Bulgarian
+- [x] The first version of the web app, `PieceOfCake.Web`: signing in and out, and the list of dishes
+- [ ] **This is the next step.** Give the web app its address, `piece-of-cake.app`, in `infra/main`. Until then it is at `api.piece-of-cake.app`, next to the API
+- [x] Web app: register, confirm the email address, and choose a new password
+- [ ] Web app: add, change and delete dishes
+- [ ] Web app: menus and their calendar, and what you eat today as the first page
+- [ ] Web app: change the password, delete the account, and the lists and roles for administrators
 - [ ] Give accounts a display name. In a menu, users show up with their email address now, and people without an account with a name. `GET /api/meals` shows the owner of each menu with their email address too
 - [ ] Give meal types an order, so the apps can show breakfast before lunch. They only have a name now, and the API returns them in any order
-- [ ] Web app
-- [ ] Android app. An iPhone app can come later from the same project, but needs a Mac to build it and a paid Apple developer account
+- [ ] Android app, with `PieceOfCake.Client`. It needs its own way to sign in, an `ILoginMethod` that keeps the token. An iPhone app can come later from the same project, but needs a Mac to build it and a paid Apple developer account
 - [ ] Invite someone to a menu with a link, also when they have no account yet
 - [ ] Turn a name in a menu into a user, for when they get an account. They keep their place and dishes. The invite link may do this already: whoever opens it takes the place. Never match names automatically, because a stranger with the same name would see the menu. Until then, the owner can remove the name and add the user by email address
 

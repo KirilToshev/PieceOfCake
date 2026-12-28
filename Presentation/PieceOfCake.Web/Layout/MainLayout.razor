@@ -1,0 +1,24 @@
+@inherits LayoutComponentBase
+@inject Session Session
+
+<div class="app">
+    <header>
+        <a href="" class="brand">PieceOfCake</a>
+        <AuthorizeView>
+            <nav>
+                <NavLink href="dishes">@Texts["Dishes"]</NavLink>
+            </nav>
+            <span class="user">@context.User.Identity?.Name</span>
+            <button type="button" class="quiet" @onclick="Session.SignOutAsync">@Texts["SignOut"]</button>
+        </AuthorizeView>
+    </header>
+    <main>
+        @Body
+    </main>
+</div>
+
+@* Blazor shows this when our code crashes. *@
+<div id="blazor-error-ui" data-nosnippet>
+    @Texts["UnknownError"]
+    <a href="." class="reload">@Texts["TryAgain"]</a>
+</div>
