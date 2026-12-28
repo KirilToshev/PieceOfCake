@@ -64,26 +64,32 @@ Not in the first version. It comes after the web and mobile apps, see section 5 
 - People can save **family members** without an account next to their friends, so they don't have to type the names for every menu.
 - When two people stop being friends, they keep their places in each other's menus. The owner can still remove someone, and everyone can leave.
 
-### Roles
+### Roles and claims
 
-A user can have a role. An administrator may do anything, also with what others added.
+What someone may do besides their own things comes from **claims**. An administrator gives them to a user, one by one:
 
-| | Everyone signed in | `reviewer` | `admin` |
-|---|---|---|---|
-| Add dishes, change and delete their own | Yes | Yes | Yes |
-| See all dishes that wait for approval | No | Yes | Yes |
-| Approve and reject dishes, also their own | No | Yes | Yes |
-| Change and delete dishes of others | No | No | Yes |
-| Add products | Yes | Yes | Yes |
-| Add measure units and meal types | No | No | Yes |
-| Change and delete products, measure units and meal types | No | No | Yes |
-| Give and take away roles | No | No | Yes |
+- **`canEdit`**: change and delete what everyone shares, and add measure units and meal types.
+- **`canReview`**: approve and reject dishes.
+
+There is one role, **`admin`**. It has both claims, and may also manage users. An administrator may do anything, also with what others added.
+
+| | Everyone signed in | `canEdit` | `canReview` | `admin` |
+|---|---|---|---|---|
+| Add dishes, change and delete their own | Yes | Yes | Yes | Yes |
+| See all dishes that wait for approval | No | No | Yes | Yes |
+| Approve and reject dishes, also their own | No | No | Yes | Yes |
+| Change and delete dishes of others | No | Yes | No | Yes |
+| See, search and add products | Yes | Yes | Yes | Yes |
+| Change and delete products | No | Yes | No | Yes |
+| Add, change and delete measure units and meal types | No | Yes | No | Yes |
+| See, change and delete menus of others | No | No | No | Yes |
+| Give and take away claims and the role | No | No | No | Yes |
 
 The first administrator registers normally. Then we give them the role with a SQL script, `infra/main/first-admin.sql`, run once by hand.
 
 Administrators can't take away their own `admin` role. So there is always at least one left.
 
-Measure units and meal types are short lists that rarely change, and duplicates would spoil the shopping list later. That is why only an administrator adds them.
+Measure units and meal types are short lists that rarely change, and duplicates would spoil the shopping list later. That is why adding them needs `canEdit`.
 
 Nobody can delete something that is still in use, not even an administrator, because that would break the dishes and menus of others. The message says how many use it, for example "Product can't be deleted, because it is used in 5 dishes". It also counts the private menus of others, but doesn't say whose they are.
 
@@ -108,8 +114,9 @@ A phone that is still signed in can use the app for up to an hour, because its t
 - The table `MenuPerson` stores who has which place in a menu, with either the id of a user or a name. Empty places are not stored.
 - Which user eats which dish follows from the menu: its calendar and the user's place. Dishes don't store it, because a dish is a shared recipe that many menus use, and the calendar can be generated again.
 - Whether someone may change a dish or a menu depends on its owner, so the services in Application check that. For someone else, a menu looks like it doesn't exist.
-- Each action has its own policy, which says which roles may do it. Controllers only name the policy, so a new role doesn't change them.
+- Each action has its own policy, which says which claim or role it needs. Controllers only name the policy.
+- The policies look at the claims, and never add "or an administrator". The role `admin` carries the claims itself, in the table `AspNetRoleClaims`. The claims of a user are in `AspNetUserClaims`.
 - ASP.NET Core Identity checks the codes, but `EmailCodeProvider` makes them. The codes that come with Identity can be guessed without a limit. Only a hash of a code is stored, in the table `AspNetUserTokens`.
 - The limits are in the folder `RateLimiting` of the Web API. An endpoint that everyone can use needs one, and a test fails when it is missing. The counts are in memory, which only works while one copy of the app is running (`max_replicas = 1`).
 - Emails go out over SMTP, with the settings in the `Email` section. On our own computer, a test mail server in Docker catches them.
-- The roles are part of the cookie and the token. A change counts after signing in again, or within an hour otherwise.
+- The claims and the role are part of the cookie and the token. A change counts after signing in again, or within an hour otherwise.

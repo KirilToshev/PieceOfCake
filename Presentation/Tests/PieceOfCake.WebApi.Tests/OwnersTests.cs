@@ -13,7 +13,7 @@ public class OwnersTests(ApiFixture api) : IAsyncLifetime
 {
     private readonly string _ownerEmail = $"{Guid.NewGuid():N}@example.com";
     private readonly HttpClient _owner = api.CreateClient();
-    private readonly HttpClient _someoneElse = api.CreateSignedInClient(ApiFixture.NoRole);
+    private readonly HttpClient _someoneElse = api.CreateSignedInClient(ApiFixture.NoClaims);
     private readonly HttpClient _admin = api.CreateSignedInClient(Roles.Admin);
     private Guid _ownerId;
 

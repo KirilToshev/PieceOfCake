@@ -52,8 +52,8 @@ Content-Type: application/json
 
 { "password": "Fill in your password. This can't be undone" }
 
-### Make someone a reviewer. Only for administrators: infra/main/first-admin.sql makes the first one
-POST {{host}}/api/roles/reviewer/users
+### Make someone an administrator. Only for administrators: infra/main/first-admin.sql makes the first one
+POST {{host}}/api/roles/admin/users
 Authorization: Bearer {{login.response.body.$.accessToken}}
 Content-Type: application/json
 

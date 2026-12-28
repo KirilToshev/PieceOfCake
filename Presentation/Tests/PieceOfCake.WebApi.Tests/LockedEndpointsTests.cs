@@ -36,9 +36,9 @@ public class LockedEndpointsTests(ApiFixture api)
     }
 
     [Theory]
-    [InlineData(ApiFixture.NoRole)]
-    [InlineData(Roles.Reviewer)]
-    public async Task Only_Administrators_Should_Use_These_Endpoints (string role) =>
+    [InlineData(ApiFixture.NoClaims)]
+    [InlineData(Claims.CanReview)]
+    public async Task These_Endpoints_Should_Need_A_Claim_Or_Role (string access) =>
         Assert.Equal(
             [
                 "DELETE /api/meal-of-the-day-types/{id:guid}", "DELETE /api/measure-units/{id:guid}", "DELETE /api/products/{id:guid}",
@@ -48,7 +48,13 @@ public class LockedEndpointsTests(ApiFixture api)
                 "POST /api/roles/{role}/users",
                 "PUT /api/meal-of-the-day-types/{id:guid}", "PUT /api/measure-units/{id:guid}", "PUT /api/products/{id:guid}"
             ],
-            await FindRefused(api.CreateSignedInClient(role), HttpStatusCode.Forbidden));
+            await FindRefused(api.CreateSignedInClient(access), HttpStatusCode.Forbidden));
+
+    [Fact]
+    public async Task Only_Administrators_Should_Use_These_Endpoints () =>
+        Assert.Equal(
+            ["DELETE /api/roles/{role}/users/{userId:guid}", "GET /api/roles/{role}/users", "POST /api/roles/{role}/users"],
+            await FindRefused(api.CreateSignedInClient(Claims.CanEdit), HttpStatusCode.Forbidden));
 
     [Fact]
     public async Task Administrators_Should_Use_All_Endpoints ()
@@ -72,7 +78,7 @@ public class LockedEndpointsTests(ApiFixture api)
         var refused = new List<string>();
         foreach (var endpoint in _endpointsByOpen[false])
         {
-            var url = endpoint.RoutePattern.RawText!.Replace("{role}", Roles.Reviewer);
+            var url = endpoint.RoutePattern.RawText!.Replace("{role}", Roles.Admin);
             url = Regex.Replace(url, @"\{\w+:guid\}", Guid.NewGuid().ToString()).Replace("{place:int}", "1");
             using var request = new HttpRequestMessage(new HttpMethod(Method(endpoint)), url);
             if (request.Method != HttpMethod.Get)

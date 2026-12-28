@@ -9,7 +9,7 @@ using PieceOfCake.WebApi.Accounts;
 namespace PieceOfCake.WebApi.Controllers;
 
 /// <summary>
-/// Who has the role "admin" or "reviewer". A change counts from the next sign-in or refresh of a user,
+/// Who has a role. The only one is "admin". A change counts from the next sign-in or refresh of a user,
 /// because the roles are part of the cookie and the token.
 /// </summary>
 [ApiController]

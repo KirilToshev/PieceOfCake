@@ -62,7 +62,7 @@ public class WebAppTests(ApiFixture api)
     public async Task Unknown_Address_Of_The_Api_Should_Not_Be_A_Page(string url)
     {
         Assert.Equal(HttpStatusCode.Unauthorized, (await api.CreateClient().GetAsync(url)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await api.CreateSignedInClient(ApiFixture.NoRole).GetAsync(url)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await api.CreateSignedInClient(ApiFixture.NoClaims).GetAsync(url)).StatusCode);
     }
 
     [Fact]

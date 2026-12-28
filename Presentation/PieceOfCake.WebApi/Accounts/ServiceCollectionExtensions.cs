@@ -53,10 +53,10 @@ public static class ServiceCollectionExtensions
         // [AllowAnonymous] opens one for everybody.
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
-            // Which roles may do what. The reasons are in docs/users.md.
-            .AddPolicy(Policies.ManageProducts, policy => policy.RequireRole(Roles.Admin))
-            .AddPolicy(Policies.ManageMeasureUnits, policy => policy.RequireRole(Roles.Admin))
-            .AddPolicy(Policies.ManageMealTypes, policy => policy.RequireRole(Roles.Admin))
+            // Who may do what. The reasons are in docs/users.md. Administrators have every claim through their role.
+            .AddPolicy(Policies.ManageProducts, policy => policy.RequireClaim(Claims.CanEdit, Claims.Yes))
+            .AddPolicy(Policies.ManageMeasureUnits, policy => policy.RequireClaim(Claims.CanEdit, Claims.Yes))
+            .AddPolicy(Policies.ManageMealTypes, policy => policy.RequireClaim(Claims.CanEdit, Claims.Yes))
             .AddPolicy(Policies.ManageRoles, policy => policy.RequireRole(Roles.Admin));
 
         return services;

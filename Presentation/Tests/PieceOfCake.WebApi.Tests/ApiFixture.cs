@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authentication.BearerToken;
@@ -31,22 +32,23 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     private readonly MailpitContainer _mail = new MailpitBuilder(MailImage).Build();
     private readonly Dictionary<string, string> _tokens = [];
 
-    public const string NoRole = "";
+    public const string NoClaims = "";
 
     /// <summary>
     /// A client for the endpoints that need a login. <see cref="WebApplicationFactory{T}.CreateClient()"/> isn't signed in.
     /// </summary>
-    public HttpClient CreateSignedInClient (string role)
+    /// <param name="access"><see cref="Roles.Admin"/>, one of the <see cref="Claims"/> or <see cref="NoClaims"/>.</param>
+    public HttpClient CreateSignedInClient (string access)
     {
         var client = CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _tokens[role]);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _tokens[access]);
         return client;
     }
 
     public static async Task<Guid> GetUserId (HttpClient client) =>
         (await client.GetFromJsonAsync<AccountGetDto>("/api/account"))!.Id;
 
-    public async Task<AccessTokenResponse> RegisterAndLogin (string email, string role = NoRole)
+    public async Task<AccessTokenResponse> RegisterAndLogin (string email, string access = NoClaims)
     {
         var client = CreateClient();
         var credentials = new { email, password = "Correct-horse-1" };
@@ -58,8 +60,10 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
             var user = (await userManager.FindByEmailAsync(email))!;
             user.EmailConfirmed = true;
             await userManager.UpdateAsync(user);
-            if (role != NoRole)
-                await userManager.AddToRoleAsync(user, role);
+            if (access == Roles.Admin)
+                await userManager.AddToRoleAsync(user, access);
+            else if (access != NoClaims)
+                await userManager.AddClaimAsync(user, new Claim(access, Claims.Yes));
         }
 
         var login = (await client.PostAsJsonAsync("/api/account/login", credentials)).EnsureSuccessStatusCode();
@@ -113,8 +117,8 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         await using var scope = Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<PocDbContext>().Database.MigrateAsync();
 
-        foreach (var role in new[] { NoRole, Roles.Reviewer, Roles.Admin })
-            _tokens[role] = (await RegisterAndLogin($"test-{role}@example.com", role)).AccessToken;
+        foreach (var access in new[] { NoClaims, Claims.CanEdit, Claims.CanReview, Roles.Admin })
+            _tokens[access] = (await RegisterAndLogin($"test-{access}@example.com", access)).AccessToken;
     }
 
     async Task IAsyncLifetime.DisposeAsync ()
