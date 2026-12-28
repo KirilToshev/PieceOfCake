@@ -140,12 +140,12 @@ jobs:
           exit 1
 
       # Everyone can reach the API, but without a login it must refuse to show anything.
-      # Our own address also needs its DNS records and certificate to work. The other one is from Azure.
+      # Our own addresses also need their DNS records and certificates to work. The first one is from Azure.
       - name: Check that the API asks for a login
         run: |
           host=$(az containerapp show --name ca-pieceofcake-webapi --resource-group rg-pieceofcake \
             --query properties.configuration.ingress.fqdn --output tsv)
-          for address in "$host" api.piece-of-cake.app; do
+          for address in "$host" api.piece-of-cake.app piece-of-cake.app; do
             code=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 60 "https://$address/api/products")
             echo "$address answered $code"
             [ "$code" = "401" ]

@@ -1,4 +1,5 @@
-﻿using PieceOfCake.Core.IngredientFeature.Entities;
+﻿using PieceOfCake.Contracts.IngredientFeature;
+using PieceOfCake.Core.IngredientFeature.Entities;
 
 namespace PieceOfCake.Application.IngredientFeature.Dtos.Mapping;
 

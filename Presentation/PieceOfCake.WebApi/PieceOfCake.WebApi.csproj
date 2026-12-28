@@ -15,6 +15,7 @@
     <PackageReference Include="Azure.Identity" Version="1.18.0" />
     <PackageReference Include="Azure.Security.KeyVault.Secrets" Version="4.9.0" />
     <PackageReference Include="MailKit" Version="5.2.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="11.0.1" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
     <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.21.0" />
     <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.1" />
@@ -23,6 +24,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Core\PieceOfCake.Application\PieceOfCake.Application.csproj" />
     <ProjectReference Include="..\..\Infrastructure\PieceOfCake.DAL\PieceOfCake.DAL.csproj" />
+    <ProjectReference Include="..\PieceOfCake.Web\PieceOfCake.Web.csproj" />
   </ItemGroup>
 
 </Project>

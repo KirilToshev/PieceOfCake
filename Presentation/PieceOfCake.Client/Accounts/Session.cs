@@ -1,0 +1,54 @@
+using CSharpFunctionalExtensions;
+using PieceOfCake.Client.Api;
+using PieceOfCake.Contracts.AccountFeature;
+
+namespace PieceOfCake.Client.Accounts;
+
+/// <summary>
+/// Who is signed in. There is one for the whole app.
+/// </summary>
+public class Session
+{
+    private readonly ApiClient _api;
+    private readonly ILoginMethod _loginMethod;
+
+    public Session(ApiClient api, ILoginMethod loginMethod)
+    {
+        _api = api;
+        _loginMethod = loginMethod;
+        _api.LoginRefused += () => SetUser(null);
+    }
+
+    /// <summary>
+    /// Empty when nobody is signed in.
+    /// </summary>
+    public AccountGetDto? User { get; private set; }
+
+    public event Action? Changed;
+
+    /// <summary>
+    /// Finds out whether the user is still signed in from an earlier visit.
+    /// </summary>
+    public async Task<UnitResult<ApiError>> LoadAsync()
+    {
+        var result = await _api.GetAsync<AccountGetDto>("api/account");
+        if (result.IsSuccess)
+            SetUser(result.Value);
+        return result;
+    }
+
+    public Task<UnitResult<ApiError>> SignInAsync(CredentialsDto credentials) =>
+        _loginMethod.SignInAsync(credentials).Bind(LoadAsync);
+
+    public Task<UnitResult<ApiError>> SignOutAsync() =>
+        _loginMethod.SignOutAsync().Tap(() => SetUser(null));
+
+    private void SetUser(AccountGetDto? user)
+    {
+        if (user is null && User is null)
+            return;
+
+        User = user;
+        Changed?.Invoke();
+    }
+}

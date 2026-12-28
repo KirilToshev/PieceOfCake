@@ -1,0 +1,29 @@
+@inject LoginViewModel Model
+
+@if (Model.Confirmation is not null)
+{
+    <ConfirmEmailForm Model="Model.Confirmation" />
+}
+else
+{
+    <PageTitle>@Texts["SignIn"] - PieceOfCake</PageTitle>
+    <h1>@Texts["SignIn"]</h1>
+
+    <form class="card" @onsubmit="() => Model.SignInCommand.ExecuteAsync(null)">
+        <label>
+            @Texts["Email"]
+            <input type="email" name="email" autocomplete="username" required @bind="Model.Email" />
+        </label>
+        <label>
+            @Texts["Password"]
+            <input type="password" name="password" autocomplete="current-password" required @bind="Model.Password" />
+        </label>
+        <FormStatus Error="@Model.Error" />
+        <button type="submit" disabled="@Model.SignInCommand.IsRunning">@Texts["SignIn"]</button>
+    </form>
+
+    <p class="links">
+        <a href="register">@Texts["CreateAccount"]</a>
+        <a href="forgot-password">@Texts["ForgotPassword"]</a>
+    </p>
+}

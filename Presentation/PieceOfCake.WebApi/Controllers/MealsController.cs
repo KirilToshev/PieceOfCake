@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
-using PieceOfCake.Application.MenuFeature.Dtos;
+using PieceOfCake.Contracts.MenuFeature;
 using PieceOfCake.Application.MenuFeature.Services;
 
 namespace PieceOfCake.WebApi.Controllers;

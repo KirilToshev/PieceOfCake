@@ -1,4 +1,5 @@
-﻿using PieceOfCake.Application.DishFeature.Dtos;
+﻿using PieceOfCake.Contracts.MenuFeature;
+using PieceOfCake.Contracts.DishFeature;
 using PieceOfCake.Core.DishFeature.Entities;
 using PieceOfCake.Core.MenuFeature.Calendar;
 

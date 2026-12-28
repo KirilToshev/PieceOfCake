@@ -2,8 +2,8 @@ using System.Net;
 using System.Net.Http.Headers;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Mvc;
+using PieceOfCake.Contracts.AccountFeature;
 using PieceOfCake.DAL.Identity;
-using PieceOfCake.WebApi.Accounts;
 
 namespace PieceOfCake.WebApi.Tests;
 

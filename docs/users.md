@@ -103,6 +103,7 @@ A phone that is still signed in can use the app for up to an hour, because its t
 ## How we build it
 
 - Accounts are kept in our own database with ASP.NET Core Identity. The web app signs in with a cookie and the mobile app with a token.
+- The pages and files of the web app are open to everyone, because they contain no data. The app asks people to sign in, and the API checks every request.
 - Dishes and menus only store the id of a user. Core knows nothing about passwords or how people sign in, so the login can be replaced later.
 - The table `MenuPerson` stores who has which place in a menu, with either the id of a user or a name. Empty places are not stored.
 - Which user eats which dish follows from the menu: its calendar and the user's place. Dishes don't store it, because a dish is a shared recipe that many menus use, and the calendar can be generated again.

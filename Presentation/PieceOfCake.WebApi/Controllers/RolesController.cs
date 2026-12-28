@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using PieceOfCake.Contracts.AccountFeature;
 using PieceOfCake.Core.Common.Resources;
 using PieceOfCake.DAL.Identity;
 using PieceOfCake.WebApi.Accounts;

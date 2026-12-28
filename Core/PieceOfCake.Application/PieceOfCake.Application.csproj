@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\PieceOfCake.Core\PieceOfCake.Core.csproj" />
+    <ProjectReference Include="..\PieceOfCake.Contracts\PieceOfCake.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

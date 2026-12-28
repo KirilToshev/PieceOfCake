@@ -32,6 +32,10 @@ public static class ServiceCollectionExtensions
             .AddErrorDescriber<AccountErrors>()
             .AddTokenProvider<EmailCodeProvider>(EmailCodeProvider.Name);
 
+        // The browser only sends the cookie to the API. Otherwise the pages and files of the web app would have to read it too,
+        // which needs the database, and people would look at an empty page until that wakes up.
+        services.ConfigureApplicationCookie(options => options.Cookie.Path = "/api");
+
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, CurrentUser>();
         services.AddScoped<AccountEmails>();

@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using PieceOfCake.Application.AccountFeature.Services;
-using PieceOfCake.Application.DishFeature.Dtos;
+using PieceOfCake.Contracts.DishFeature;
 using PieceOfCake.Application.DishFeature.Services;
-using PieceOfCake.Application.IngredientFeature.Dtos;
-using PieceOfCake.Application.MenuFeature.Dtos;
+using PieceOfCake.Contracts.IngredientFeature;
+using PieceOfCake.Contracts.MenuFeature;
 using PieceOfCake.Application.MenuFeature.Services;
 
 namespace PieceOfCake.DAL.Tests;

@@ -1,10 +1,7 @@
 using System.Net;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace PieceOfCake.WebApi.Tests;
@@ -19,18 +16,18 @@ public sealed class RateLimitTests(ApiFixture api) : IDisposable
     private readonly WebApplicationFactory<Program> _app =
         api.WithWebHostBuilder(builder => builder.UseSetting("FORWARDEDHEADERS_ENABLED", "true"));
 
-    public void Dispose () => _app.Dispose();
+    public void Dispose() => _app.Dispose();
 
-    private async Task<HttpResponseMessage> Post (string url, string address, object? body = null, HttpClient? client = null)
+    private async Task<HttpResponseMessage> Post(string url, string address, object? body = null, HttpClient? client = null)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(body ?? NewCredentials()) };
         request.Headers.Add("X-Forwarded-For", address);
         return await (client ?? _app.CreateClient()).SendAsync(request);
     }
 
-    private static object NewCredentials () => new { email = $"{Guid.NewGuid():N}@example.com", password = "Correct-horse-1" };
+    private static object NewCredentials() => new { email = $"{Guid.NewGuid():N}@example.com", password = "Correct-horse-1" };
 
-    private async Task UseUp (int times, HttpStatusCode expected, string url, string address, HttpClient? client = null)
+    private async Task UseUp(int times, HttpStatusCode expected, string url, string address, HttpClient? client = null)
     {
         for (var i = 0; i < times; i++)
             Assert.Equal(expected, (await Post(url, address, client: client)).StatusCode);
@@ -39,7 +36,7 @@ public sealed class RateLimitTests(ApiFixture api) : IDisposable
     [Theory]
     [InlineData("en-US", "Too many tries.")]
     [InlineData("bg-BG", "Твърде много опити.")]
-    public async Task Guessing_Should_Stop_After_20_Tries (string language, string expected)
+    public async Task Guessing_Should_Stop_After_20_Tries(string language, string expected)
     {
         await UseUp(20, HttpStatusCode.Unauthorized, "/api/account/login", "192.0.2.1");
 
@@ -57,7 +54,7 @@ public sealed class RateLimitTests(ApiFixture api) : IDisposable
     }
 
     [Fact]
-    public async Task Pretending_To_Have_Another_Address_Should_Not_Help ()
+    public async Task Pretending_To_Have_Another_Address_Should_Not_Help()
     {
         for (var i = 0; i < 20; i++)
             await Post("/api/account/login", $"198.51.100.{i}, 192.0.2.1");
@@ -66,7 +63,7 @@ public sealed class RateLimitTests(ApiFixture api) : IDisposable
     }
 
     [Fact]
-    public async Task All_Addresses_Of_One_IPv6_Connection_Should_Count_Together ()
+    public async Task All_Addresses_Of_One_IPv6_Connection_Should_Count_Together()
     {
         for (var i = 0; i < 20; i++)
             await Post("/api/account/login", $"2001:db8:1:2::{i:x}");
@@ -76,7 +73,7 @@ public sealed class RateLimitTests(ApiFixture api) : IDisposable
     }
 
     [Fact]
-    public async Task Emails_Should_Stop_After_10 ()
+    public async Task Emails_Should_Stop_After_10()
     {
         await UseUp(9, HttpStatusCode.NoContent, "/api/account/forgot-password", "192.0.2.1");
         await UseUp(1, HttpStatusCode.NoContent, "/api/account/register", "192.0.2.1");
@@ -91,7 +88,7 @@ public sealed class RateLimitTests(ApiFixture api) : IDisposable
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task One_Person_Should_Get_5_Codes_Wherever_They_Are_Asked_From (bool hasAccount)
+    public async Task One_Person_Should_Get_5_Codes_Wherever_They_Are_Asked_From(bool hasAccount)
     {
         var email = $"{Guid.NewGuid():N}@example.com";
         if (hasAccount)
@@ -114,7 +111,7 @@ public sealed class RateLimitTests(ApiFixture api) : IDisposable
     }
 
     [Fact]
-    public async Task Finding_People_Should_Stop_After_30_For_Each_User ()
+    public async Task Finding_People_Should_Stop_After_30_For_Each_User()
     {
         var url = $"/api/menus/{Guid.NewGuid()}/people";
         var clients = new List<HttpClient>();
@@ -138,10 +135,10 @@ public sealed class RateLimitTests(ApiFixture api) : IDisposable
     /// Think twice before adding an endpoint to this list. A token to refresh is too long to guess, and the others only show public things.
     /// </summary>
     [Fact]
-    public void Only_These_Open_Endpoints_Should_Have_No_Limit () =>
+    public void Only_These_Open_Endpoints_Should_Have_No_Limit() =>
         Assert.Equal(
             ["/api/account/refresh", "/health", "/openapi/{documentName}.json"],
-            api.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
-                .Where(x => x.Metadata.GetMetadata<IAllowAnonymous>() is not null && x.Metadata.GetMetadata<EnableRateLimitingAttribute>() is null)
+            api.Services.GetApiEndpoints()
+                .Where(x => x.IsOpen() && x.Metadata.GetMetadata<EnableRateLimitingAttribute>() is null)
                 .Select(x => $"/{x.RoutePattern.RawText!.TrimStart('/')}").Order(StringComparer.Ordinal));
 }

@@ -1,6 +1,6 @@
 using CSharpFunctionalExtensions;
 using Microsoft.AspNetCore.Mvc;
-using PieceOfCake.Application.Common.Dtos;
+using PieceOfCake.Contracts.Common;
 using PieceOfCake.Application.Common.Services;
 using PieceOfCake.Core.Common.Resources;
 

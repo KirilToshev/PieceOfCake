@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using PieceOfCake.Application.AccountFeature.Services;
+using PieceOfCake.Contracts.AccountFeature;
 using PieceOfCake.Core.Common.Resources;
 using PieceOfCake.DAL.Identity;
 using PieceOfCake.WebApi.Accounts;
