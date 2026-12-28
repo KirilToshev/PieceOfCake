@@ -5,24 +5,14 @@
 <PageTitle>@Texts["Dishes"] - PieceOfCake</PageTitle>
 <h1>@Texts["Dishes"]</h1>
 
-@if (Model.LoadCommand.IsRunning)
-{
-    <p>@Texts["Loading"]</p>
-}
-else if (Model.Error is not null)
-{
-    <p class="error" role="alert">@Model.Error</p>
-    <button type="button" @onclick="() => Model.LoadCommand.ExecuteAsync(null)">@Texts["TryAgain"]</button>
-}
-else
-{
+<LoadStatus Command="Model.LoadCommand" Error="@Model.Error" TryAgain="LoadAsync">
     <input type="search" placeholder="@Texts["Search"]" aria-label="@Texts["Search"]" @bind="Model.Search" @bind:event="oninput" />
 
     <ul class="cards">
         @foreach (var dish in Model.Dishes)
         {
             <li class="card" @key="dish.Id">
-                <h2>@dish.Name</h2>
+                <h2><a href="dishes/@dish.Id">@dish.Name</a></h2>
                 <p>@string.Join(", ", dish.MealOfTheDayTypes.Select(x => x.Name))</p>
                 <p>@Texts["Servings", dish.ServingSize]</p>
             </li>
@@ -32,8 +22,10 @@ else
     {
         <p>@Texts["NoDishes"]</p>
     }
-}
+</LoadStatus>
 
 @code {
-    protected override Task OnInitializedAsync() => Model.LoadCommand.ExecuteAsync(null);
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private Task LoadAsync() => Model.LoadCommand.ExecuteAsync(null);
 }

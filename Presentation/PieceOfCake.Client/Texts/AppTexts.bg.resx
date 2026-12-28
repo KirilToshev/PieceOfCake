@@ -33,6 +33,12 @@
   <data name="CreateAccount" xml:space="preserve">
     <value>Създаване на профил</value>
   </data>
+  <data name="Dish" xml:space="preserve">
+    <value>Ястие</value>
+  </data>
+  <data name="DishNotFound" xml:space="preserve">
+    <value>Това ястие не съществува. Може би някой го е изтрил.</value>
+  </data>
   <data name="Dishes" xml:space="preserve">
     <value>Ястия</value>
   </data>
@@ -41,6 +47,9 @@
   </data>
   <data name="ForgotPassword" xml:space="preserve">
     <value>Забравена парола?</value>
+  </data>
+  <data name="Ingredients" xml:space="preserve">
+    <value>Съставки</value>
   </data>
   <data name="Loading" xml:space="preserve">
     <value>Зареждане. След период без посещения това може да отнеме минута.</value>
@@ -65,6 +74,9 @@
   </data>
   <data name="PasswordRules" xml:space="preserve">
     <value>Поне 6 символа, с малка и главна латинска буква, цифра и символ, например ! или #.</value>
+  </data>
+  <data name="Preparation" xml:space="preserve">
+    <value>Приготвяне</value>
   </data>
   <data name="SavePassword" xml:space="preserve">
     <value>Запазване и вход</value>
