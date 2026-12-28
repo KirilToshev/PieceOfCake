@@ -15,7 +15,10 @@ WORKDIR /src
 COPY ["Presentation/PieceOfCake.WebApi/PieceOfCake.WebApi.csproj", "Presentation/PieceOfCake.WebApi/"]
 COPY ["Core/PieceOfCake.Application/PieceOfCake.Application.csproj", "Core/PieceOfCake.Application/"]
 COPY ["Core/PieceOfCake.Core/PieceOfCake.Core.csproj", "Core/PieceOfCake.Core/"]
+COPY ["Core/PieceOfCake.Contracts/PieceOfCake.Contracts.csproj", "Core/PieceOfCake.Contracts/"]
 COPY ["Infrastructure/PieceOfCake.DAL/PieceOfCake.DAL.csproj", "Infrastructure/PieceOfCake.DAL/"]
+COPY ["Presentation/PieceOfCake.Client/PieceOfCake.Client.csproj", "Presentation/PieceOfCake.Client/"]
+COPY ["Presentation/PieceOfCake.Web/PieceOfCake.Web.csproj", "Presentation/PieceOfCake.Web/"]
 RUN dotnet restore "./Presentation/PieceOfCake.WebApi/PieceOfCake.WebApi.csproj"
 COPY . .
 WORKDIR "/src/Presentation/PieceOfCake.WebApi"

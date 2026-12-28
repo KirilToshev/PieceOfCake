@@ -1,6 +1,6 @@
 ﻿using CSharpFunctionalExtensions;
 using PieceOfCake.Application.Common.Services;
-using PieceOfCake.Application.DishFeature.Dtos;
+using PieceOfCake.Contracts.DishFeature;
 using PieceOfCake.Application.DishFeature.Dtos.Mapping;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Resources;

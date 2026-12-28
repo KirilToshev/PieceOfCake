@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using PieceOfCake.Contracts.AccountFeature;
 using PieceOfCake.DAL;
 using PieceOfCake.DAL.Identity;
 using PieceOfCake.WebApi.Accounts;

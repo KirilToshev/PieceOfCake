@@ -1,5 +1,5 @@
 ﻿using PieceOfCake.Application.Common.Services;
-using PieceOfCake.Application.DishFeature.Dtos;
+using PieceOfCake.Contracts.DishFeature;
 
 namespace PieceOfCake.Application.DishFeature.Services;
 

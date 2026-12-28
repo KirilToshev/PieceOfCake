@@ -1,0 +1,22 @@
+<label>
+    @Texts["Code"]
+    <input @ref="_input" name="code" inputmode="numeric" autocomplete="one-time-code" required
+           value="@Value" @onchange="x => ValueChanged.InvokeAsync((string?)x.Value)" />
+</label>
+
+@code {
+    private ElementReference _input;
+
+    [Parameter]
+    public string? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<string> ValueChanged { get; set; }
+
+    // It appears after a click on a button, so people can type at once.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await _input.FocusAsync();
+    }
+}

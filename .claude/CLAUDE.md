@@ -21,7 +21,7 @@ Needs Docker, and the `ConnectionStrings:SqlDatabase` user secret in the Web API
 
 - `docker compose up -d --wait pieceofcake.database pieceofcake.mail`. The second one catches all emails: read them at http://localhost:8025
 - `dotnet run --project Infrastructure/PieceOfCake.DbMigrator`
-- `dotnet run --project Presentation/PieceOfCake.WebApi --launch-profile http`, then open `/swagger` or use `PieceOfCake.WebApi.http`
+- `dotnet run --project Presentation/PieceOfCake.WebApi --launch-profile http`, then open http://localhost:5283 for the web app, `/swagger`, or use `PieceOfCake.WebApi.http`
 - Everything in containers: `docker compose up --build`
 - Tests: `dotnet test PieceOfCake.sln`
 
@@ -30,17 +30,20 @@ Needs Docker, and the `ConnectionStrings:SqlDatabase` user secret in the Web API
 Dependencies point inwards, towards Core.
 
 - `Core/PieceOfCake.Core`: entities, value objects, business rules, repository interfaces. No EF Core or ASP.NET.
-- `Core/PieceOfCake.Application`: use-case services, DTOs, mapping. Depends only on Core.
+- `Core/PieceOfCake.Contracts`: the DTOs, which the Web API and the apps send each other. Depends on nothing, because the web and mobile apps include it.
+- `Core/PieceOfCake.Application`: use-case services, and mapping to the DTOs. Depends only on Core and Contracts.
 - `Infrastructure/PieceOfCake.DAL`: data access. Read `Infrastructure/PieceOfCake.DAL/CLAUDE.md` before changing it or its tests.
 - `Infrastructure/PieceOfCake.DbMigrator`: console app that applies the migrations and starting data. Runs before the Web API.
-- `Presentation/PieceOfCake.WebApi`: thin controllers, accounts, emails and dependency injection setup. No business logic.
+- `Presentation/PieceOfCake.WebApi`: thin controllers, accounts, emails and dependency injection setup. No business logic. Also serves the web app, see `WebApp/`.
+- `Presentation/PieceOfCake.Client`: what the web app and the coming Android app share: calling the API, signing in, the logic behind each page (`...ViewModel`), and the texts. No Blazor or MAUI, and it depends only on Contracts.
+- `Presentation/PieceOfCake.Web`: the web app, in Blazor WebAssembly. It runs in the browser and only draws the pages. Read "Web app" below before changing it.
 - `Infrastructure/Tests/PieceOfCake.DAL.Tests`: integration tests for the DAL. They need Docker.
 - `Presentation/Tests/PieceOfCake.WebApi.Tests`: sends HTTP requests to the whole app. They need Docker.
 - `Core/Tests/Unit Tests`: `PieceOfCake.Core.Tests`, `PieceOfCake.Application.Tests` and the shared `PieceOfCake.Tests.Common`.
 
 Folders on disk mirror the solution folders in `PieceOfCake.sln`. Keep them in step.
 
-Code is grouped by feature within Core and Application (`DishFeature`, `IngredientFeature`, `MenuFeature`).
+Code is grouped by feature within Core, Contracts and Application (`DishFeature`, `IngredientFeature`, `MenuFeature`).
 
 ## Branches and CI/CD
 
@@ -71,6 +74,15 @@ The plan and what we learned are in `docs/azure.md`.
 - Create and change entities through methods that return a `Result` (`Create`, `Update`), never public constructors or setters.
 - Chain with `Bind`, `Map` and `Tap`, or return early on `IsFailure`.
 - Controllers translate a `Result` into an HTTP response. `CrudController` has the shared endpoints and this translation: 404 for a missing item, 409 for one still in use, 400 for other failures.
+
+## Web app
+
+- A `.razor` file only draws and passes on clicks. What it shows and does goes in a view model in `PieceOfCake.Client`, so the Android app can use it too.
+- View models use `CommunityToolkit.Mvvm`: `[ObservableProperty]` for values and `[RelayCommand]` for actions. They get data through `ApiClient`, which returns a `Result` with a text for the user.
+- Every page needs a signed-in user, unless it has `[AllowAnonymous]`. That only decides what people see. The API does the real check.
+- Texts go in `AppTexts.resx` and `AppTexts.bg.resx`. The browser decides the language.
+- The pages and files must load without the database, because the free one sleeps. So the login cookie is only sent to `/api`.
+- Blazor removes unused code when it is published. After adding a package, also try the web app from the Docker image.
 
 ## Conventions
 

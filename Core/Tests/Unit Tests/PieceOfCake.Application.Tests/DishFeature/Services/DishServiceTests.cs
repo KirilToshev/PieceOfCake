@@ -1,9 +1,9 @@
 using AutoFixture;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
-using PieceOfCake.Application.DishFeature.Dtos;
+using PieceOfCake.Contracts.DishFeature;
 using PieceOfCake.Application.DishFeature.Services;
-using PieceOfCake.Application.IngredientFeature.Dtos;
+using PieceOfCake.Contracts.IngredientFeature;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Specifications;
 using PieceOfCake.Core.DishFeature.Entities;

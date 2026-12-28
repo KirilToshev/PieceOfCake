@@ -1,6 +1,6 @@
 using CSharpFunctionalExtensions;
 using NSubstitute;
-using PieceOfCake.Application.MenuFeature.Dtos;
+using PieceOfCake.Contracts.MenuFeature;
 using PieceOfCake.Application.MenuFeature.Services;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Specifications;

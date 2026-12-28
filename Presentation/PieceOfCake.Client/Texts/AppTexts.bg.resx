@@ -1,0 +1,99 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ChoosePassword" xml:space="preserve">
+    <value>Изберете нова парола</value>
+  </data>
+  <data name="Code" xml:space="preserve">
+    <value>Код</value>
+  </data>
+  <data name="CodeSent" xml:space="preserve">
+    <value>Въведете 6-цифрения код, който изпратихме на {0}. Ако не го виждате, проверете и папката за спам.</value>
+  </data>
+  <data name="CodeSentToAccount" xml:space="preserve">
+    <value>Ако има профил с адрес {0}, изпратихме там 6-цифрен код. Ако не го виждате, проверете и папката за спам.</value>
+  </data>
+  <data name="Confirm" xml:space="preserve">
+    <value>Потвърждаване</value>
+  </data>
+  <data name="ConfirmEmail" xml:space="preserve">
+    <value>Потвърдете имейл адреса си</value>
+  </data>
+  <data name="CreateAccount" xml:space="preserve">
+    <value>Създаване на профил</value>
+  </data>
+  <data name="Dishes" xml:space="preserve">
+    <value>Ястия</value>
+  </data>
+  <data name="Email" xml:space="preserve">
+    <value>Имейл адрес</value>
+  </data>
+  <data name="ForgotPassword" xml:space="preserve">
+    <value>Забравена парола?</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Зареждане. След период без посещения това може да отнеме минута.</value>
+  </data>
+  <data name="NewCodeSent" xml:space="preserve">
+    <value>Изпратихме нов код. Предишният вече не е валиден.</value>
+  </data>
+  <data name="NewPassword" xml:space="preserve">
+    <value>Нова парола</value>
+  </data>
+  <data name="NoConnection" xml:space="preserve">
+    <value>Няма връзка със сървъра. Проверете интернет връзката си и опитайте отново.</value>
+  </data>
+  <data name="NoDishes" xml:space="preserve">
+    <value>Няма намерени ястия.</value>
+  </data>
+  <data name="NotFound" xml:space="preserve">
+    <value>Тази страница не съществува.</value>
+  </data>
+  <data name="Password" xml:space="preserve">
+    <value>Парола</value>
+  </data>
+  <data name="PasswordRules" xml:space="preserve">
+    <value>Поне 6 символа, с малка и главна латинска буква, цифра и символ, например ! или #.</value>
+  </data>
+  <data name="SavePassword" xml:space="preserve">
+    <value>Запазване и вход</value>
+  </data>
+  <data name="Search" xml:space="preserve">
+    <value>Търсене</value>
+  </data>
+  <data name="SendCode" xml:space="preserve">
+    <value>Изпратете ми код</value>
+  </data>
+  <data name="SendNewCode" xml:space="preserve">
+    <value>Изпратете ми нов код</value>
+  </data>
+  <data name="Servings" xml:space="preserve">
+    <value>Порции: {0}</value>
+  </data>
+  <data name="SignIn" xml:space="preserve">
+    <value>Вход</value>
+  </data>
+  <data name="SignInFirst" xml:space="preserve">
+    <value>Първо влезте в профила си.</value>
+  </data>
+  <data name="SignOut" xml:space="preserve">
+    <value>Изход</value>
+  </data>
+  <data name="TryAgain" xml:space="preserve">
+    <value>Опитайте отново</value>
+  </data>
+  <data name="UnknownError" xml:space="preserve">
+    <value>Възникна грешка. Опитайте отново по-късно.</value>
+  </data>
+</root>

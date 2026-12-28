@@ -1,4 +1,5 @@
-﻿using PieceOfCake.Core.IngredientFeature.ValueObjects;
+﻿using PieceOfCake.Contracts.IngredientFeature;
+using PieceOfCake.Core.IngredientFeature.ValueObjects;
 
 namespace PieceOfCake.Application.IngredientFeature.Dtos.Mapping;
 

@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using PieceOfCake.Application.DishFeature.Dtos;
+using PieceOfCake.Contracts.DishFeature;
 using PieceOfCake.Application.DishFeature.Services;
 using PieceOfCake.Core.Common.Resources;
 using PieceOfCake.WebApi.Accounts;

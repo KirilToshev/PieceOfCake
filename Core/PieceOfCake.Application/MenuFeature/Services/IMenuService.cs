@@ -1,6 +1,6 @@
 ﻿using CSharpFunctionalExtensions;
 using PieceOfCake.Application.Common.Services;
-using PieceOfCake.Application.MenuFeature.Dtos;
+using PieceOfCake.Contracts.MenuFeature;
 
 namespace PieceOfCake.Application.MenuFeature.Services;
 

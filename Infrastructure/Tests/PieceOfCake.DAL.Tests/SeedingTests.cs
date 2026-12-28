@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using PieceOfCake.Application.MenuFeature.Dtos;
+using PieceOfCake.Contracts.MenuFeature;
 using PieceOfCake.Application.MenuFeature.Services;
 using PieceOfCake.Core.DishFeature.Enumerations;
 

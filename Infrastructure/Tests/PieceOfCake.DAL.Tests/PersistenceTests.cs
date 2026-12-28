@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
-using PieceOfCake.Application.DishFeature.Dtos;
+using PieceOfCake.Contracts.DishFeature;
 using PieceOfCake.Application.DishFeature.Services;
-using PieceOfCake.Application.IngredientFeature.Dtos;
+using PieceOfCake.Contracts.IngredientFeature;
 using PieceOfCake.Application.IngredientFeature.Services;
-using PieceOfCake.Application.MenuFeature.Dtos;
+using PieceOfCake.Contracts.MenuFeature;
 using PieceOfCake.Application.MenuFeature.Services;
 using PieceOfCake.Core.DishFeature.Specifications;
 using PieceOfCake.Core.IngredientFeature.Entities;

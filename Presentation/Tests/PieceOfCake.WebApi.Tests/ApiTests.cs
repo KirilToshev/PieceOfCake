@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
-using PieceOfCake.Application.DishFeature.Dtos;
-using PieceOfCake.Application.IngredientFeature.Dtos;
-using PieceOfCake.Application.MenuFeature.Dtos;
+using PieceOfCake.Contracts.DishFeature;
+using PieceOfCake.Contracts.IngredientFeature;
+using PieceOfCake.Contracts.MenuFeature;
 using PieceOfCake.DAL.Identity;
 using System.Net;
 

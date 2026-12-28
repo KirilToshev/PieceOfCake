@@ -1,0 +1,30 @@
+@page "/register"
+@attribute [AllowAnonymous]
+@inject RegisterViewModel Model
+
+<SignedOutOnly>
+    @if (Model.Confirmation is not null)
+    {
+        <ConfirmEmailForm Model="Model.Confirmation" />
+    }
+    else
+    {
+        <PageTitle>@Texts["CreateAccount"] - PieceOfCake</PageTitle>
+        <h1>@Texts["CreateAccount"]</h1>
+
+        <form class="card" @onsubmit="() => Model.RegisterCommand.ExecuteAsync(null)">
+            <label>
+                @Texts["Email"]
+                <input type="email" name="email" autocomplete="username" required @bind="Model.Email" />
+            </label>
+            <NewPasswordInput Label="@Texts["Password"]" @bind-Value="Model.Password" />
+            <FormStatus Error="@Model.Error" />
+            <button type="submit" disabled="@Model.RegisterCommand.IsRunning">@Texts["CreateAccount"]</button>
+        </form>
+
+        <p class="links">
+            <a href="">@Texts["SignIn"]</a>
+            <a href="forgot-password">@Texts["ForgotPassword"]</a>
+        </p>
+    }
+</SignedOutOnly>

@@ -7,6 +7,7 @@ using PieceOfCake.DAL;
 using PieceOfCake.WebApi.Accounts;
 using PieceOfCake.WebApi.Emails;
 using PieceOfCake.WebApi.RateLimiting;
+using PieceOfCake.WebApi.WebApp;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,6 +19,8 @@ var sqlConnectionString =
 builder.Services.AddLocalization();
 builder.Services.AddSingleton<IResources, Resources>();
 builder.Services.AddDataAccess(sqlConnectionString);
+// Before AddAccounts, which removes a service that Blazor also adds. That one would use the database while the app starts.
+builder.Services.AddRazorComponents().AddInteractiveWebAssemblyComponents();
 builder.Services.AddAccounts();
 builder.Services.AddEmails(builder.Configuration);
 builder.Services.AddRateLimits();
@@ -64,6 +67,7 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapControllers();
+app.MapWebApp();
 // Open, because Swagger needs it before anyone can sign in there.
 app.MapOpenApi().AllowAnonymous();
 // Tells Azure that the app is up. Azure can't sign in, and would restart the app if this were locked.

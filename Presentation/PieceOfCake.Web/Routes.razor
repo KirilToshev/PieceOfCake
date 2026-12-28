@@ -1,0 +1,14 @@
+<Router AppAssembly="typeof(Routes).Assembly" NotFoundPage="typeof(Pages.NotFound)">
+    <Found Context="routeData">
+        <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)">
+            <Authorizing>
+                <p>@Texts["Loading"]</p>
+            </Authorizing>
+            <NotAuthorized>
+                @* In place of the page, so people get the page they asked for after signing in. *@
+                <LoginForm />
+            </NotAuthorized>
+        </AuthorizeRouteView>
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+</Router>
