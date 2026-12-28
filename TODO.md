@@ -71,9 +71,9 @@ Two apps in .NET that use the Web API. The web app comes first.
 - [x] Decide where the web app runs. **Decided:** its code runs in the browser (WebAssembly), so it uses the API in the same way as the Android app. The Web API serves it, so there is one container and one deployment. Running it on the server would need a constant connection, which keeps the container awake
 - [x] A shared library for both apps, `PieceOfCake.Client`: the code that calls the API, signing in, the logic behind the pages, and the texts in English and Bulgarian
 - [x] The first version of the web app, `PieceOfCake.Web`: signing in and out, and the list of dishes
-- [ ] **This is the next step.** Give the web app its address, `piece-of-cake.app`, in `infra/main`. Until then it is at `api.piece-of-cake.app`, next to the API
+- [x] Give the web app its address, `piece-of-cake.app`, in `infra/main/addresses.tf`. It works after the next release. `api.piece-of-cake.app` leads to the same container
 - [x] Web app: register, confirm the email address, and choose a new password
-- [ ] Web app: add, change and delete dishes
+- [ ] **This is the next step.** Web app: add, change and delete dishes
 - [ ] Web app: menus and their calendar, and what you eat today as the first page
 - [ ] Web app: change the password, delete the account, and the lists and roles for administrators
 - [ ] Give accounts a display name. In a menu, users show up with their email address now, and people without an account with a name. `GET /api/meals` shows the owner of each menu with their email address too
