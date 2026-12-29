@@ -5,6 +5,7 @@ using PieceOfCake.Application.DishFeature.Services;
 using PieceOfCake.Contracts.IngredientFeature;
 using PieceOfCake.Contracts.MenuFeature;
 using PieceOfCake.Application.MenuFeature.Services;
+using PieceOfCake.Core.DishFeature.Enumerations;
 
 namespace PieceOfCake.DAL.Tests;
 
@@ -55,18 +56,16 @@ public class AccountServiceTests(SqlServerFixture sqlServer) : DatabaseTests(sql
     public async Task Deleting_An_Account_Should_Only_Keep_What_Others_Use ()
     {
         var anna = await AddUser("anna@example.com");
-        foreach (var name in new[] { "Unused", "In own menu", "In menu of others", "In menu without owner", "Approved" })
+        foreach (var name in new[] { "Unused", "In own menu", "In menu of others", "In menu without owner", "Public" })
             await AddDish(anna, name);
         await AddDish(CurrentUser, "Of someone else");
+        // Like after a change by an editor: a draft again, but still public.
         await using (var context = NewContext())
-        {
-            var approved = await context.Dishes.SingleAsync(x => x.Name == "Approved");
-            Assert.True(approved.SubmitForApproval().IsSuccess && approved.Appove().IsSuccess);
-            await context.SaveChangesAsync();
-        }
+            await context.Dishes.Where(x => x.Name == "Public")
+                .ExecuteUpdateAsync(x => x.SetProperty(dish => dish.Visibility, DishVisibility.Public));
 
         await AddMenu(anna, "In own menu", anna, CurrentUser);
-        await AddMenu(anna, "Approved", CurrentUser);
+        await AddMenu(anna, "Public", CurrentUser);
         // Older menus can contain private dishes of others. New ones can't, so these change their owner afterwards.
         var menuOfOthers = await AddMenu(anna, "In menu of others", CurrentUser, anna);
         var menuWithoutOwner = await AddMenu(anna, "In menu without owner", anna);
@@ -82,8 +81,11 @@ public class AccountServiceTests(SqlServerFixture sqlServer) : DatabaseTests(sql
 
         var dishes = await newContext.Dishes.Where(x => x.Description == "Description").ToListAsync();
         Assert.Equal(
-            [("Approved", null), ("In menu of others", null), ("In menu without owner", null), ("Of someone else", CurrentUser.Id)],
-            dishes.Select(x => (x.Name.Value, x.OwnerId)).OrderBy(x => x.Value));
+            [
+                ("In menu of others", null, DishVisibility.Private), ("In menu without owner", null, DishVisibility.Private),
+                ("Of someone else", CurrentUser.Id, DishVisibility.Private), ("Public", null, DishVisibility.Public)
+            ],
+            dishes.Select(x => (x.Name.Value, x.OwnerId, x.Visibility)).OrderBy(x => x.Value));
 
         // The others keep their place, and the calendar stays.
         var menus = await newContext.Menus.ToDictionaryAsync(x => x.Id);

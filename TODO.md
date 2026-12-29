@@ -94,10 +94,10 @@ Two apps in .NET that use the Web API. The web app comes first.
   - [x] Write the rules in [docs/users.md](docs/users.md)
   - [x] The enumeration `DishVisibility`, with `Private` and `Public`, stored with each dish as text (new migration). It says who can see a dish, and `DishState` still says where it is in the review. Existing dishes without an owner become public, or only administrators would see them. The others become private, because nobody has reviewed them. Menus that already contain them keep them
   - [x] The API follows these rules: `GET /api/dishes` returns your own dishes, and a new `GET /api/dishes/search?text=` finds public ones too, with a maximum like the one for products. Changing or deleting a private dish of someone else gives a 404, and so does opening it. People who own a menu with that dish or eat from it can open it, and get a 403 when they try to change it. `canEdit` only counts for public dishes
-  - Don't release before the other steps are done. The web app only lists your own dishes now, so nobody finds the public ones
+  - Don't release before the step for the web app is done. It only lists your own dishes now, so nobody finds the public ones
   - [x] Let administrators include private dishes of others in a search, but only when they ask for it, with `includePrivate=true`. Without that, they get the same results as everyone else. The rule for it is its own `Specification`, and only administrators may use it. Others get a 403
   - [x] Plan menus from the right dishes: `Menu.GenerateCalendar` takes the public ones and the private ones of the menu's owner. Calendars that are already there don't change
-  - [ ] Deleting an account removes the private dishes and keeps the public ones, except that dishes in menus of others always stay. It looks at `DishState` now
+  - [x] Deleting an account removes the private dishes and keeps the public ones, except that dishes in menus of others always stay
   - [ ] Web app: the list with your own dishes, a search that also shows public ones, and a mark that says which dishes are private. Someone new has no dishes yet and starts on this page, so it then suggests to search or to add the first one
 - [ ] Web app: the list of menus, and a page for each menu
   - `/menus` shows the menus from `GET /api/menus`, the newest period first: the name, or the period when it has none, the number of people and the meal types. It also says when the menu belongs to someone else

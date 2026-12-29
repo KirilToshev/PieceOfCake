@@ -6,7 +6,7 @@ using PieceOfCake.Core.DishFeature.Enumerations;
 namespace PieceOfCake.Core.DishFeature.Specifications;
 
 /// <summary>
-/// The private dishes of everyone, so only for administrators.
+/// The private dishes of everyone. Combine it with their owner, unless an administrator asks for them.
 /// </summary>
 public class DishIsPrivateSpecification : Specification<Dish>
 {
