@@ -28,11 +28,17 @@ A family or an office often shares one internet address, so these limits are hig
 ### Dishes
 
 - A dish has an **owner**: the user who added it. The starting dishes have no owner, so changing them needs `canEdit`.
+- A dish is **private** or **public**. A new one is private.
+- Only the owner and administrators can see, change and delete a **private** dish. For everyone else it looks like it doesn't exist. There are two exceptions, who can only read it: people who eat from a menu with that dish, and people with `canReview` while it waits for a review.
+- Everyone can see a **public** dish. The owner and people with `canEdit` can change and delete it.
+- The list of dishes shows your own ones. A search looks through your own and all public ones. This is the same for administrators, so their own dishes don't get lost. They open a private dish of someone else by its address, or ask the search explicitly to include private dishes.
+- A menu is planned from the public dishes and the private ones of its owner. Everyone who eats from the menu can open the recipe of such a private dish. They can't change it, and don't find it in their own list or search.
+- The owner can ask to make a dish public. Then someone with `canReview` **approves** or **rejects** it. It stays private while it waits, and also after a rejection. This review comes after the first version of the apps. Until then every new dish stays private, and only the starting dishes are public.
 - An approved dish also stores **who approved it and when**.
 - A rejected dish stores **who rejected it, when and why**. The reason is required, and the owner can see it.
-- Approval is for sharing a dish with others. The planner uses approved dishes, plus the menu owner's own dishes in any state.
-- In the library, people see approved dishes and their own. A dish that isn't approved is also visible in the menus that contain it.
-- Editing an approved dish returns it to Draft, so it needs approval again. Who approved it and when is cleared. Editing a rejected dish clears the rejection in the same way. Menus that already contain the dish keep it, and show the new recipe. Keeping the old version for others until the new one is approved comes later.
+- When the owner changes a public dish, it becomes private and needs a new review. Who approved it and when is cleared. When someone with `canEdit` or an administrator changes it, it stays public, because we trust them.
+- Editing a rejected dish clears the rejection.
+- Menus that already contain a dish keep it after a change, also when it became private, and show the new recipe. Keeping the old version for others until the new one is approved comes later.
 
 ### Menus
 
@@ -50,6 +56,7 @@ A family or an office often shares one internet address, so these limits are hig
 - A user, and also a name, can only be in a menu once. Two people called Maria need different names, such as "Maria B."
 - Someone with only a name can't sign in, so they don't see the menu. The others see their dishes in the calendar.
 - Menus are private. Only the owner, the users in it and an administrator can see one. They all see who is in it: users with their email address, others with their name.
+- The list of menus shows your own ones and the ones you eat from, also for administrators. They open a menu of someone else by its address.
 - Users can't change a menu of someone else, but they can always remove themselves from it.
 - A user can ask **what they eat on a given date**, in all menus they are in: `GET /api/meals?date=2026-01-31`. They only get their own dishes, not those of the other people. This also counts for administrators. Menus without a calendar have no meals yet.
 - These dishes are grouped by menu. Each menu comes with its owner, period and name, so people know which one it is. The owner is shown with their email address, until accounts have a display name.
@@ -69,7 +76,7 @@ Not in the first version. It comes after the web and mobile apps, see section 5 
 
 What someone may do besides their own things comes from **claims**. An administrator gives them to a user, one by one:
 
-- **`canEdit`**: change and delete what everyone shares, and add measure units and meal types.
+- **`canEdit`**: change and delete what everyone shares, and add measure units and meal types. Private dishes and menus of others are not shared, so it doesn't count there.
 - **`canReview`**: approve and reject dishes.
 
 There is one role, **`admin`**. It has both claims, and may also manage users. An administrator may do anything, also with what others added.
@@ -79,7 +86,8 @@ There is one role, **`admin`**. It has both claims, and may also manage users. A
 | Add dishes, change and delete their own | Yes | Yes | Yes | Yes |
 | See all dishes that wait for approval | No | No | Yes | Yes |
 | Approve and reject dishes, also their own | No | No | Yes | Yes |
-| Change and delete dishes of others | No | Yes | No | Yes |
+| Change and delete public dishes of others | No | Yes | No | Yes |
+| See, change and delete private dishes of others | No | No | No | Yes |
 | See, search and add products | Yes | Yes | Yes | Yes |
 | Change and delete products | No | Yes | No | Yes |
 | Add, change and delete measure units and meal types, and put meal types in order | No | Yes | No | Yes |
@@ -99,7 +107,7 @@ Nobody can delete something that is still in use, not even an administrator, bec
 People can delete their own account, which the app stores require too. They have to type their password, because it can't be undone. Private things go, and shared things stay:
 
 - Their menus are deleted, also for the people linked to them.
-- Their approved dishes stay without an owner, and so do dishes that menus of others contain. Changing those needs `canEdit`. Their other dishes are deleted.
+- Their public dishes stay without an owner, and so do the private ones that menus of others contain. Changing the public ones needs `canEdit`, and only an administrator can change the private ones. Their other dishes are deleted.
 - Their places in menus of others become empty.
 - Where they approved or rejected a dish, the date stays and the user is removed.
 
@@ -113,8 +121,8 @@ A phone that is still signed in can use the app for up to an hour, because its t
 - The pages and files of the web app are open to everyone, because they contain no data. The app asks people to sign in, and the API checks every request.
 - Dishes and menus only store the id of a user. Core knows nothing about passwords or how people sign in, so the login can be replaced later.
 - The table `MenuPerson` stores who has which place in a menu, with either the id of a user or a name. Empty places are not stored.
-- Which user eats which dish follows from the menu: its calendar and the user's place. Dishes don't store it, because a dish is a shared recipe that many menus use, and the calendar can be generated again.
-- Whether someone may change a dish or a menu depends on its owner, so the services in Application check that. For someone else, a menu looks like it doesn't exist.
+- Which user eats which dish follows from the menu: its calendar and the user's place. Dishes don't store it, because a dish is a recipe that many menus can use, and the calendar can be generated again.
+- Whether someone may change a dish or a menu depends on its owner, so the services in Application check that. For someone else, a menu or a private dish looks like it doesn't exist.
 - Each action has its own policy, which says which claim or role it needs. Controllers only name the policy.
 - The policies look at the claims, and never add "or an administrator". The role `admin` carries the claims itself, in the table `AspNetRoleClaims`. The claims of a user are in `AspNetUserClaims`.
 - ASP.NET Core Identity checks the codes, but `EmailCodeProvider` makes them. The codes that come with Identity can be guessed without a limit. Only a hash of a code is stored, in the table `AspNetUserTokens`.
