@@ -53,7 +53,7 @@ public class UserErrors : IUserErrors
 
     public string EndDateIsMandatory => GetString(nameof(EndDateIsMandatory));
 
-    public string NotEnoughDishesOfMenuType => GetString(nameof(NotEnoughDishesOfMenuType));
+    public string MealsWithoutDishes => GetString(nameof(MealsWithoutDishes));
 
     public string DishMustHaveIngredients => GetString(nameof(DishMustHaveIngredients));
 

@@ -207,8 +207,8 @@
   <data name="NameIsMandatory" xml:space="preserve">
     <value>{0} трябва да има име.</value>
   </data>
-  <data name="NotEnoughDishesOfMenuType" xml:space="preserve">
-    <value>Не съществуват достатъчен брой ястия от тип {0} за създаването на вашето меню.</value>
+  <data name="MealsWithoutDishes" xml:space="preserve">
+    <value>Първо добавете ястие за тези хранения: {0}.</value>
   </data>
   <data name="OnlyAdminCanSearchPrivateDishes" xml:space="preserve">
     <value>Само администратор може да търси в личните ястия на другите.</value>

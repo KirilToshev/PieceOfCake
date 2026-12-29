@@ -191,7 +191,7 @@ public class OwnersTests(ApiFixture api) : IAsyncLifetime
 
         // Neither because its owner eats from the menu, nor because an administrator can see the dish.
         foreach (var client in new[] { _someoneElse, _admin })
-            Assert.Contains("not enough dishes", (await Read<ProblemDetails>(await client.PostAsync(url, null), HttpStatusCode.BadRequest)).Detail);
+            Assert.Contains("Add a dish for these meals first: Meal", (await Read<ProblemDetails>(await client.PostAsync(url, null), HttpStatusCode.BadRequest)).Detail);
 
         await MakePublic(dish.Id);
         var planned = await Read<MenuGetDto>(await _someoneElse.PostAsync(url, null), HttpStatusCode.OK);

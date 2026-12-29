@@ -24,7 +24,7 @@ public interface IUserErrors
     public string MenuMustHaveAtLeastOneServing { get; }
     public string StartDateIsMandatory { get; }
     public string EndDateIsMandatory { get; }
-    public string NotEnoughDishesOfMenuType { get; }
+    public string MealsWithoutDishes { get; }
     public string DishMustHaveIngredients { get; }
     public string DishMustHaveMenuOfTheDayType { get; }
     public string MealOfTheDayTypeAlreadyExists { get; }
