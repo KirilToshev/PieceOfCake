@@ -24,7 +24,7 @@ public partial class DeleteViewModel(ApiClient api, string url, Func<ApiError, s
     private void Ask() => (IsConfirming, Error) = (true, null);
 
     [RelayCommand]
-    private void Cancel() => IsConfirming = false;
+    private void Cancel() => (IsConfirming, Error) = (false, null);
 
     [RelayCommand]
     private async Task DeleteAsync()

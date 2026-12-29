@@ -84,7 +84,7 @@ Two apps in .NET that use the Web API. The web app comes first.
   - [x] `GET /api/account` also returns `canEdit`, so the app knows which buttons to show
   - [x] Someone signed in who may not open a page sees "You don't have access to this page" instead of the login form. A page needs `[Authorize(Policy = Policies.CanEdit)]` for that
   - [x] One delete question for all pages: `DeleteViewModel` and `DeleteButton.razor`
-  - [ ] `/products`, for everyone signed in: the whole list, a search box and adding a product. "Change" and "Delete" need `canEdit`. "Change" turns the row into a text field and says that the new name shows up in all dishes. A name that is taken shows the error next to the field. One view model and one list component for everything that only has a name
+  - [x] `/products`, for everyone signed in: the whole list, and one box to search and to add a product, so people see what is already there first. "Change" and "Delete" need `canEdit`. "Change" turns the row into a text field and says that the new name shows up in all dishes. A name that is taken shows the error next to the field. One view model and one list component for everything that only has a name
   - [ ] `/meal-types` and `/measure-units`, with the same two parts, only with `canEdit`. Links in the header, also on a phone
   - [ ] Check it in Chrome: both languages, phone width, only the keyboard, and the production Docker image
   - [ ] When it is released: administrators have to sign in again, or wait up to an hour, before they can edit
