@@ -208,4 +208,54 @@ public class MealOfTheDayTypeServiceTests : TestsBase
         await _uowMock.Received(1).SaveAsync(Arg.Any<CancellationToken>());
         Assert.True(result.IsSuccess);
     }
+
+    private MealOfTheDayType[] ArrangeThreeMeals()
+    {
+        MealOfTheDayType[] meals = [_mealOfTheDayTypeFakes.Breakfast, _mealOfTheDayTypeFakes.Lunch, _mealOfTheDayTypeFakes.Dinner];
+        MealOfTheDayType.Arrange(meals);
+        _mealOfTheDayTypeRepoMock.GetAsync(Arg.Any<CancellationToken>()).Returns(meals.Reverse().ToArray());
+        return meals;
+    }
+
+    [Theory]
+    [InlineData(1, "Lunch, Breakfast, Dinner")]
+    [InlineData(2, "Breakfast, Lunch, Dinner")]
+    [InlineData(3, "Breakfast, Dinner, Lunch")]
+    [InlineData(int.MinValue + 1, "Lunch, Breakfast, Dinner")]
+    [InlineData(int.MaxValue, "Breakfast, Dinner, Lunch")]
+    public async Task Move_Should_Return_The_New_Order(int position, string expected)
+    {
+        var meals = ArrangeThreeMeals();
+        var sut = new MealOfTheDayTypeService(Resources, _uowMock);
+
+        var result = await sut.MoveAsync(meals[1].Id, position, CancellationToken.None);
+
+        Assert.Equal(expected, string.Join(", ", result.Value.Select(x => x.Name)));
+        Assert.Equal([1, 2, 3], meals.Select(x => x.Position).Order());
+        await _uowMock.Received(1).SaveAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Move_Should_Fail_If_Id_Is_Not_Found()
+    {
+        ArrangeThreeMeals();
+        var notExistingId = Fixture.Create<Guid>();
+
+        var result = await new MealOfTheDayTypeService(Resources, _uowMock).MoveAsync(notExistingId, 1, CancellationToken.None);
+
+        Assert.Equal($"Element with Id={notExistingId} does not exist.", result.Error);
+        await _uowMock.DidNotReceiveWithAnyArgs().SaveAsync(default);
+    }
+
+    [Fact]
+    public async Task New_MealOfTheDayType_Should_Come_Last()
+    {
+        ArrangeThreeMeals();
+        MealOfTheDayType? created = null;
+        _mealOfTheDayTypeRepoMock.Insert(Arg.Do<MealOfTheDayType>(x => created = x));
+
+        await new MealOfTheDayTypeService(Resources, _uowMock).CreateAsync(new MealOfTheDayTypeCreateDto { Name = "A snack" }, CancellationToken.None);
+
+        Assert.Equal(4, created?.Position);
+    }
 }

@@ -23,7 +23,7 @@ public static class MenuMapping
             NumberOfPeople = menu.NumberOfPeople,
             People = people,
             CanChange = canChange,
-            MealOfTheDayTypes = menu.MealOfTheDayTypes.Select(mt => mt.MapToGetDto()),
+            MealOfTheDayTypes = menu.MealOfTheDayTypes.InOrder().Select(mt => mt.MapToGetDto()),
             CalendarItems = menu.Calendar.Select(c => c.MapToDto(mealOfTheDayTypesList, dishesList))
         };
     }

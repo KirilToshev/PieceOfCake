@@ -21,6 +21,21 @@ public class MealOfTheDayType : GuidEntity
 
     public virtual Name Name { get; private set; }
 
+    /// <summary>
+    /// When people eat it during the day: 1 is the first meal. Read them with <see cref="MealOfTheDayTypeExtensions.InOrder"/>.
+    /// </summary>
+    public int Position { get; private set; }
+
+    /// <summary>
+    /// Gives all meal types a new position. Always all of them, so there are no gaps or doubles left.
+    /// </summary>
+    /// <param name="allInOrder">Every meal type there is, the first of the day first.</param>
+    public static void Arrange (IEnumerable<MealOfTheDayType> allInOrder)
+    {
+        foreach (var (index, mealOfTheDayType) in allInOrder.Index())
+            mealOfTheDayType.Position = index + 1;
+    }
+
     public static async Task<Result<MealOfTheDayType>> Create (string? name, IResources resources, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
         var nameResult = await ValidateNameAsync(name, null, resources, unitOfWork, cancellationToken);

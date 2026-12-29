@@ -105,6 +105,15 @@
   <data name="MeasureUnits" xml:space="preserve">
     <value>Units</value>
   </data>
+  <data name="MoveDown" xml:space="preserve">
+    <value>Move down</value>
+  </data>
+  <data name="Moved" xml:space="preserve">
+    <value>“{0}” is now number {1} of {2}.</value>
+  </data>
+  <data name="MoveUp" xml:space="preserve">
+    <value>Move up</value>
+  </data>
   <data name="Name" xml:space="preserve">
     <value>Name</value>
   </data>

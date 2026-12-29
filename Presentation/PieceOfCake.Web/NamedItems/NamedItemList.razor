@@ -1,4 +1,4 @@
-@* The page for everything that only has a name: search, add, change and delete. *@
+@* The page for everything that only has a name: search, add, change, move and delete. *@
 <PageTitle>@Title - PieceOfCake</PageTitle>
 <h1>@Title</h1>
 
@@ -9,18 +9,21 @@
     {
         <p><button type="button" disabled="@Model.AddCommand.IsRunning" @onclick="AddAsync">@Texts["AddNew", Model.NewName]</button></p>
     }
-    @if (Model.AddError is not null)
+    @if (Model.ActionError is not null)
     {
-        <p class="error" role="alert">@Model.AddError</p>
+        <p class="error" role="alert">@Model.ActionError</p>
     }
     <p @ref="_status" role="status" tabindex="-1">@Model.Status</p>
 
     @if (Model.Items.Count > 0)
     {
         <ul class="card items">
-            @foreach (var item in Model.Items)
+            @foreach (var (index, item) in Model.Items.Index())
             {
-                <NamedItemRow @key="item" Item="item" CanEdit="Model.CanEdit" Deleted="() => RemoveAsync(item)" />
+                <NamedItemRow @key="item" Item="item" CanEdit="Model.CanEdit" CanMove="Model.CanMove"
+                              CanMoveUp="index > 0 && !Model.IsMoving" CanMoveDown="index < Model.Items.Count - 1 && !Model.IsMoving"
+                              MoveUp="() => Model.MoveUpCommand.ExecuteAsync(item)" MoveDown="() => Model.MoveDownCommand.ExecuteAsync(item)"
+                              Deleted="() => RemoveAsync(item)" />
             }
         </ul>
     }

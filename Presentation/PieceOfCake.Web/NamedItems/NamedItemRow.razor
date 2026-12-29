@@ -15,6 +15,15 @@
     else
     {
         <span>@Item.Name</span>
+        @if (CanMove)
+        {
+            <div class="move">
+                <button @ref="_up" type="button" class="quiet" title="@Texts["MoveUp"]" aria-label="@Texts["MoveUp"]: @Item.Name"
+                        disabled="@(!CanMoveUp)" @onclick="() => MoveAsync(MoveUp, isUp: true)">&uarr;</button>
+                <button @ref="_down" type="button" class="quiet" title="@Texts["MoveDown"]" aria-label="@Texts["MoveDown"]: @Item.Name"
+                        disabled="@(!CanMoveDown)" @onclick="() => MoveAsync(MoveDown, isUp: false)">&darr;</button>
+            </div>
+        }
         @if (CanEdit)
         {
             <button @ref="_change" type="button" class="quiet" aria-label="@Texts["Change"] @Item.Name"
@@ -28,6 +37,8 @@
     private readonly string _helpId = $"help-{Guid.NewGuid():N}";
     private ElementReference _name;
     private ElementReference _change;
+    private ElementReference _up;
+    private ElementReference _down;
     private bool _isFormShown;
 
     [Parameter, EditorRequired]
@@ -35,6 +46,24 @@
 
     [Parameter]
     public bool CanEdit { get; set; }
+
+    /// <summary>
+    /// Shows the buttons to move it. The next two say which of them work, because the first one can't go up.
+    /// </summary>
+    [Parameter]
+    public bool CanMove { get; set; }
+
+    [Parameter]
+    public bool CanMoveUp { get; set; }
+
+    [Parameter]
+    public bool CanMoveDown { get; set; }
+
+    [Parameter]
+    public EventCallback MoveUp { get; set; }
+
+    [Parameter]
+    public EventCallback MoveDown { get; set; }
 
     [Parameter]
     public EventCallback Deleted { get; set; }
@@ -50,5 +79,12 @@
         // The button with the focus is gone.
         _isFormShown = Item.IsChanging;
         await (_isFormShown ? _name : _change).FocusAsync();
+    }
+
+    private async Task MoveAsync(EventCallback move, bool isUp)
+    {
+        await move.InvokeAsync();
+        // The row is in another place now, and that takes the focus away. At the end of the list, only the other button works.
+        await ((isUp ? CanMoveUp : !CanMoveDown) ? _up : _down).FocusAsync();
     }
 }

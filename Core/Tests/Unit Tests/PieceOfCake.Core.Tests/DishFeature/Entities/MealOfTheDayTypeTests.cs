@@ -158,4 +158,20 @@ public class MealOfTheDayTypeTests : TestsBase
         Assert.True(result.IsSuccess);
         Assert.Equal(updatedName, entity.Name.Value);
     }
+
+    [Fact]
+    public async Task InOrder_Should_Use_The_Position_And_Then_The_Name ()
+    {
+        async Task<MealOfTheDayType> New (string name) =>
+            (await MealOfTheDayType.Create(name, Resources, _uowMock, CancellationToken.None)).Value;
+        var (breakfast, lunch, dinner) = (await New("Breakfast"), await New("Lunch"), await New("Dinner"));
+        MealOfTheDayType[] all = [dinner, lunch, breakfast];
+
+        // Without a position yet.
+        Assert.Equal([breakfast, dinner, lunch], all.InOrder());
+
+        MealOfTheDayType.Arrange([breakfast, lunch, dinner]);
+        Assert.Equal([1, 2, 3], new[] { breakfast, lunch, dinner }.Select(x => x.Position));
+        Assert.Equal([breakfast, lunch, dinner], all.InOrder());
+    }
 }

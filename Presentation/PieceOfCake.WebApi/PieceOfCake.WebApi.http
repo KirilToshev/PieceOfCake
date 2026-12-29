@@ -104,6 +104,13 @@ Authorization: Bearer {{login.response.body.$.accessToken}}
 GET {{host}}/api/meal-of-the-day-types
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
+### Make this meal type the second one of the day. Needs canEdit
+PUT {{host}}/api/meal-of-the-day-types/{{mealTypeId}}/position
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "position": 2 }
+
 ###
 POST {{host}}/api/menus
 Authorization: Bearer {{login.response.body.$.accessToken}}

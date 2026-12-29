@@ -88,8 +88,8 @@ Two apps in .NET that use the Web API. The web app comes first.
   - [x] `/meal-types` and `/measure-units`, with the same two parts, only with `canEdit`. Links in the header, also on a phone
   - [x] Check it in Chrome: both languages, phone width, only the keyboard, and the production Docker image
   - [ ] When it is released: administrators have to sign in again, or wait up to an hour, before they can edit
-- [ ] **This is the next step.** Give meal types an order, so the apps can show breakfast before lunch. They only have a name now, and the API returns them in any order. Needs a new column. Do it before the menus, because the calendar needs it
-- [ ] Web app: the list of menus, and a page for each menu
+- [x] Give meal types an order (new migration), with buttons to move them up and down. The API returns them in this order everywhere, and menus are planned in it. Before, dinner could be planned before lunch
+- [ ] **This is the next step.** Web app: the list of menus, and a page for each menu
   - `/menus` shows the menus from `GET /api/menus`, the newest period first: the name, or the period when it has none, the number of people and the meal types. It also says when the menu belongs to someone else
   - `/menus/{id}` shows the calendar: a card for each day, with its meals, and who eats which dish. The dishes are links. On a phone the days are below each other, starting with today
   - A menu without a calendar says so. Its owner gets a button to fill it, `POST /api/menus/{id}/calendar`
