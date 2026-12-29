@@ -302,6 +302,17 @@ main > [role=status] {
     }
 }
 
+.mark {
+    padding: 0.1rem 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    font-size: 0.85rem;
+}
+
+input[type=search] + .choice {
+    margin-top: 0.5rem;
+}
+
 /* Keeps the lines as the owner typed them. */
 .preparation {
     white-space: pre-line;

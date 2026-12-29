@@ -84,6 +84,9 @@
   <data name="ForgotPassword" xml:space="preserve">
     <value>Forgot your password?</value>
   </data>
+  <data name="IncludePrivate" xml:space="preserve">
+    <value>Also search the private dishes of others</value>
+  </data>
   <data name="IngredientIncomplete" xml:space="preserve">
     <value>Fill in the product, quantity and unit of every ingredient.</value>
   </data>
@@ -138,6 +141,9 @@
   <data name="NoDishes" xml:space="preserve">
     <value>No dishes found.</value>
   </data>
+  <data name="NoOwnDishes" xml:space="preserve">
+    <value>You don't have any dishes of your own yet. Search for a public one, or add your first.</value>
+  </data>
   <data name="NotFound" xml:space="preserve">
     <value>This page doesn't exist.</value>
   </data>
@@ -155,6 +161,9 @@
   </data>
   <data name="Preparation" xml:space="preserve">
     <value>Preparation</value>
+  </data>
+  <data name="Private" xml:space="preserve">
+    <value>Private</value>
   </data>
   <data name="Product" xml:space="preserve">
     <value>Product</value>
@@ -177,8 +186,8 @@
   <data name="SavePassword" xml:space="preserve">
     <value>Save and sign in</value>
   </data>
-  <data name="Search" xml:space="preserve">
-    <value>Search</value>
+  <data name="SearchDishes" xml:space="preserve">
+    <value>Search own and public dishes</value>
   </data>
   <data name="SearchOrAdd" xml:space="preserve">
     <value>Search or add</value>
