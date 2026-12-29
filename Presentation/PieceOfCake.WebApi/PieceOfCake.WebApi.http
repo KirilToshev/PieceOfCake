@@ -152,4 +152,8 @@ Accept: application/json
 GET {{host}}/api/dishes/search?text=soup
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
+### Also the private dishes of others. Only for administrators
+GET {{host}}/api/dishes/search?text=soup&includePrivate=true
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
 ###

@@ -155,11 +155,26 @@ public class DishServiceTests : TestsBase
         StoreDishes([
             .. Enumerable.Range(1, 10).Select(x => NewDish($"soup {x:00}", isPublic: true)),
             NewDish("Lentil soup", isPublic: true), NewDish("soup", CurrentUser.Id), NewDish("soup 00"), NewDish("Salad", CurrentUser.Id)]);
+        var sut = new DishService(Resources, _uowMock, CurrentUser);
 
         // Also for an administrator, who has to ask for the private dishes of others.
-        var result = await new DishService(Resources, _uowMock, CurrentUser).SearchAsync(" soup ", CancellationToken.None);
+        var result = await sut.SearchAsync(" soup ", includePrivate: false, CancellationToken.None);
+        var withPrivate = await sut.SearchAsync(" soup ", includePrivate: true, CancellationToken.None);
 
-        Assert.Equal(["soup", .. Enumerable.Range(1, 9).Select(x => $"soup {x:00}")], result.Select(x => x.Name));
+        Assert.Equal(["soup", .. Enumerable.Range(1, 9).Select(x => $"soup {x:00}")], result.Value.Select(x => x.Name));
+        Assert.Equal(["soup", .. Enumerable.Range(0, 9).Select(x => $"soup {x:00}")], withPrivate.Value.Select(x => x.Name));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Search_Of_Private_Dishes_Should_Be_Refused_Without_The_Role(bool canEdit)
+    {
+        var sut = new DishService(Resources, _uowMock, new TestUser(Guid.NewGuid(), CanEdit: canEdit));
+        var result = await sut.SearchAsync("soup", includePrivate: true, CancellationToken.None);
+
+        Assert.Equal("Only an administrator can search the private dishes of others.", result.Error);
+        await _dishRepoMock.DidNotReceiveWithAnyArgs().GetAsync(default!, default);
     }
 
     [Theory]
@@ -167,7 +182,7 @@ public class DishServiceTests : TestsBase
     [InlineData(" ")]
     public async Task Search_Without_A_Text_Should_Find_Nothing(string? text)
     {
-        Assert.Empty(await new DishService(Resources, _uowMock, CurrentUser).SearchAsync(text, CancellationToken.None));
+        Assert.Empty((await new DishService(Resources, _uowMock, CurrentUser).SearchAsync(text, includePrivate: false, CancellationToken.None)).Value);
         await _dishRepoMock.DidNotReceiveWithAnyArgs().GetAsync(default!, default);
     }
 

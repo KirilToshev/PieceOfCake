@@ -95,13 +95,17 @@ public class OwnersTests(ApiFixture api) : IAsyncLifetime
         })
             Assert.Contains("does not exist", (await Read<ProblemDetails>(refused, HttpStatusCode.NotFound)).Detail);
         Assert.Equal((false, false), await Find(someoneElse, dish));
+        var search = $"/api/dishes/search?text={dish.Name}&includePrivate=true";
+        foreach (var client in new[] { someoneElse, _owner })
+            Assert.Contains("Only an administrator", (await Read<ProblemDetails>(await client.GetAsync(search), HttpStatusCode.Forbidden)).Detail);
 
         Assert.Equal((true, true), await Find(_owner, dish));
         Assert.True((await _owner.GetFromJsonAsync<DishDto>(url))!.CanChange);
         await Read<DishDto>(await _owner.PutAsJsonAsync(url, update), HttpStatusCode.OK);
 
-        // Administrators can open it by its address, but don't find it between their own.
+        // Administrators can open it by its address, but only find it when they ask for private dishes.
         Assert.Equal((false, false), await Find(_admin, dish));
+        Assert.Equal([dish.Id], (await _admin.GetFromJsonAsync<DishDto[]>(search))!.Select(x => x.Id));
         Assert.True((await _admin.GetFromJsonAsync<DishDto>(url))!.CanChange);
         await Read<DishDto>(await _admin.PutAsJsonAsync(url, update), HttpStatusCode.OK);
         // The owner stays the same when someone else changes the dish.

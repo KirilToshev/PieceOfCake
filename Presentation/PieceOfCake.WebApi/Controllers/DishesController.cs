@@ -9,7 +9,18 @@ namespace PieceOfCake.WebApi.Controllers;
 public class DishesController(IDishService service, IResources resources)
     : CrudController<DishDto, DishCreateDto, DishUpdateDto>(service, resources)
 {
+    /// <summary>
+    /// Finds your own and all public dishes. Administrators can also ask for the private dishes of others.
+    /// </summary>
     [HttpGet("search")]
-    public Task<IReadOnlyCollection<DishDto>> Search (string? text, CancellationToken cancellationToken) =>
-        service.SearchAsync(text, cancellationToken);
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<IReadOnlyCollection<DishDto>>> Search (
+        string? text, CancellationToken cancellationToken, bool includePrivate = false)
+    {
+        var result = await service.SearchAsync(text, includePrivate, cancellationToken);
+        return result.IsSuccess
+            ? Ok(result.Value)
+            : Problem(result.Error, statusCode: StatusCodes.Status403Forbidden);
+    }
 }

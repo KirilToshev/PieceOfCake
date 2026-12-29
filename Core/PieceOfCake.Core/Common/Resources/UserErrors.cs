@@ -39,6 +39,8 @@ public class UserErrors : IUserErrors
 
     public string ItemIsInUse => GetString(nameof(ItemIsInUse));
 
+    public string OnlyAdminCanSearchPrivateDishes => GetString(nameof(OnlyAdminCanSearchPrivateDishes));
+
     public string OnlyOwnerCanChange => GetString(nameof(OnlyOwnerCanChange));
 
     public string OnlyOwnerOrEditorCanChange => GetString(nameof(OnlyOwnerOrEditorCanChange));

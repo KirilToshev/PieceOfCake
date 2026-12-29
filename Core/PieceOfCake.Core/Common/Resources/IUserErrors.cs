@@ -17,6 +17,7 @@ public interface IUserErrors
     public string InvalidStateTransition { get; }
     public string IngredientAlreadyExists { get; }
     public string ItemIsInUse { get; }
+    public string OnlyAdminCanSearchPrivateDishes { get; }
     public string OnlyOwnerCanChange { get; }
     public string OnlyOwnerOrEditorCanChange { get; }
     public string PeriodStartDateLaterThanEndDate { get; }
