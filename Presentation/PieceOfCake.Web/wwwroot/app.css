@@ -45,6 +45,12 @@ header {
     text-decoration: none;
 }
 
+nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+}
+
 .user {
     margin-left: auto;
     overflow-wrap: anywhere;
@@ -61,13 +67,16 @@ main {
 }
 
 h1,
+main > p,
 .cards,
+.items,
 .ingredients,
 .preparation {
     overflow-wrap: anywhere;
 }
 
-h1:focus {
+h1:focus,
+[role=status]:focus {
     outline: none;
 }
 
@@ -228,6 +237,41 @@ form p {
 
 .actions > div,
 .actions > p {
+    flex-basis: 100%;
+}
+
+.items {
+    margin: 0;
+    padding-block: 0;
+    list-style: none;
+}
+
+.items li,
+.items form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.items li {
+    padding: 0.5rem 0;
+}
+
+.items li + li {
+    border-top: 1px solid var(--border);
+}
+
+.items span,
+.items input {
+    flex: 1 1 12rem;
+}
+
+.items form,
+.items li > div,
+.items li > p,
+.items small,
+.items form > p {
     flex-basis: 100%;
 }
 

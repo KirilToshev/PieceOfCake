@@ -1,0 +1,5 @@
+@page "/measure-units"
+@attribute [Authorize(Policy = Policies.CanEdit)]
+@inject MeasureUnitListViewModel Model
+
+<NamedItemList Model="Model" Title="@Texts["MeasureUnits"]" />

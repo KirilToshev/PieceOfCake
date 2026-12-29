@@ -18,6 +18,8 @@ IF @userId IS NULL
     THROW 50000, N'There is no account with this email address. Register in the app first.', 1;
 IF @roleId IS NULL
     THROW 50000, N'The admin role is missing. Run the migrator first.', 1;
+IF NOT EXISTS (SELECT 1 FROM AspNetRoleClaims WHERE RoleId = @roleId)
+    THROW 50000, N'The admin role has no claims yet, so it could not change anything. Run the migrator first.', 1;
 
 INSERT INTO AspNetUserRoles (UserId, RoleId)
 SELECT @userId, @roleId
