@@ -371,4 +371,34 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
 
         Assert.Equal(expected, products.Select(x => x.Name.Value).Where(x => x.EndsWith(" test")).Order());
     }
+
+    [Fact]
+    public async Task Meals_Should_Have_The_Same_Order_Everywhere ()
+    {
+        var (first, second, third) = (await AddMealType("C"), await AddMealType("B"), await AddMealType("A"));
+        var dishId = await AddDish("Soup", await AddProduct("Leek"), await AddMeasureUnit("bunch"), third, first, second);
+        var menuId = await AddMenu(second, third, first);
+        using (var service = new MenuService(Resources, NewUnitOfWork(), CurrentUser))
+            Assert.True((await service.GenerateDishesListAsync(menuId, None)).IsSuccess);
+        await AssertOrder("C", "B", "A");
+
+        // After breakfast, lunch and dinner of the starting data. The calendar was made before the move.
+        using (var service = new MealOfTheDayTypeService(Resources, NewUnitOfWork()))
+            Assert.Equal(["Breakfast", "Lunch", "Dinner", "A", "C", "B"], (await service.MoveAsync(third, 4, None)).Value.Select(x => x.Name));
+        await AssertOrder("A", "C", "B");
+
+        async Task AssertOrder (params string[] expected)
+        {
+            using var mealTypes = new MealOfTheDayTypeService(Resources, NewUnitOfWork());
+            using var dishes = new DishService(Resources, NewUnitOfWork(), CurrentUser);
+            using var menus = new MenuService(Resources, NewUnitOfWork(), CurrentUser);
+            var menu = (await menus.GetByIdAsync(menuId, None)).Value;
+
+            Assert.Equal(expected, (await mealTypes.GetAllAsync(None)).Skip(3).Select(x => x.Name));
+            Assert.Equal(expected, (await dishes.GetByIdAsync(dishId, None)).Value.MealOfTheDayTypes.Select(x => x.Name));
+            Assert.Equal(expected, menu.MealOfTheDayTypes.Select(x => x.Name));
+            Assert.All(menu.CalendarItems, day => Assert.Equal(expected, day.MealOfTheDayTypeDtos.Select(x => x.Name)));
+            Assert.Equal(expected, Assert.Single(await menus.GetMyMealsAsync(new DateOnly(2026, 1, 1), None)).Meals.Select(x => x.MealOfTheDayType.Name));
+        }
+    }
 }

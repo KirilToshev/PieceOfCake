@@ -85,7 +85,7 @@ public partial class DishFormViewModel(ApiClient api, IStringLocalizer<AppTexts>
         }
 
         MeasureUnits = [.. measureUnits.Value.OrderBy(x => x.Name, StringComparer.CurrentCulture)];
-        MealTypes = [.. mealTypes.Value.OrderBy(x => x.Name, StringComparer.CurrentCulture).Select(x => new MealTypeChoice(x.Id, x.Name)
+        MealTypes = [.. mealTypes.Value.Select(x => new MealTypeChoice(x.Id, x.Name)
         {
             IsChosen = dish?.MealOfTheDayTypes.Any(chosen => chosen.Id == x.Id) ?? false
         })];

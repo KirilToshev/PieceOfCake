@@ -97,6 +97,7 @@ internal static class DatabaseSeeder
             mealTypes[name] = (await MealOfTheDayType.Create(name, resources, unitOfWork, cancellationToken)).Value;
             unitOfWork.MealOfTheDayTypeRepository.Insert(mealTypes[name]);
         }
+        MealOfTheDayType.Arrange(_mealOfTheDayTypes.Select(x => mealTypes[x]));
 
         var products = new Dictionary<string, Product>();
         foreach (var name in _dishes.SelectMany(x => x.Ingredients).Select(x => x.Product).Distinct())

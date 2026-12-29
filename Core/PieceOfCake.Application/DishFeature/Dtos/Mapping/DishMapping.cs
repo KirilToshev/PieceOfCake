@@ -15,7 +15,7 @@ public static class DishMapping
             ServingSize = entity.ServingSize,
             DishState = entity.DishState.State.ToString(),
             CanChange = canChange,
-            MealOfTheDayTypes = entity.MealOfTheDayTypes.Select(mt => mt.MapToGetDto()),
+            MealOfTheDayTypes = entity.MealOfTheDayTypes.InOrder().Select(mt => mt.MapToGetDto()),
             Ingredients = entity.Ingredients.Select(i => i.MapToGetDto())
         };
     }

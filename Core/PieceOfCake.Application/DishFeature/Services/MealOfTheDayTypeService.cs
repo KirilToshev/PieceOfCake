@@ -27,8 +27,11 @@ public class MealOfTheDayTypeService :
     public async Task<IReadOnlyCollection<MealOfTheDayTypeDto>> GetAllAsync (CancellationToken cancellationToken)
     {
         var mealTypes = await Repository.GetAsync(cancellationToken);
-        return mealTypes.Select(x => x.MapToGetDto()).ToArray().AsReadOnly();
+        return MapToGetDtos(mealTypes.InOrder());
     }
+
+    private static IReadOnlyCollection<MealOfTheDayTypeDto> MapToGetDtos (IEnumerable<MealOfTheDayType> mealTypes) =>
+        mealTypes.Select(x => x.MapToGetDto()).ToArray().AsReadOnly();
 
     public Task<Result<MealOfTheDayTypeDto>> GetByIdAsync (Guid id, CancellationToken cancellationToken)
     {
@@ -51,10 +54,26 @@ public class MealOfTheDayTypeService :
         return MealOfTheDayType.Create(mealOfTheDayTypeCreateDto.Name, I18N, UnitOfWork, cancellationToken)
             .Map(async x =>
             {
+                var others = await Repository.GetAsync(cancellationToken);
+                MealOfTheDayType.Arrange([.. others.InOrder(), x]);
                 Repository.Insert(x);
                 await SaveAsync(cancellationToken);
                 return x.MapToGetDto();
             });
+    }
+
+    public async Task<Result<IReadOnlyCollection<MealOfTheDayTypeDto>>> MoveAsync (Guid id, int position, CancellationToken cancellationToken)
+    {
+        var mealTypes = (await Repository.GetAsync(cancellationToken)).InOrder().ToList();
+        if (mealTypes.Find(x => x.Id == id) is not { } moved)
+            return NotFound(id).ConvertFailure<IReadOnlyCollection<MealOfTheDayTypeDto>>();
+
+        mealTypes.Remove(moved);
+        mealTypes.Insert(Math.Clamp(position - 1, 0, mealTypes.Count), moved);
+        MealOfTheDayType.Arrange(mealTypes);
+        mealTypes.ForEach(Repository.Update);
+        await SaveAsync(cancellationToken);
+        return Result.Success(MapToGetDtos(mealTypes));
     }
 
     public Task<Result> DeleteAsync (Guid id, CancellationToken cancellationToken)

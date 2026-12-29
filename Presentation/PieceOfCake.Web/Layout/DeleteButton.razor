@@ -10,8 +10,8 @@
 }
 else
 {
-    <button @ref="_delete" type="button" class="quiet" aria-label="@(ItemName is null ? null : $"{Texts["Delete"]} {ItemName}")"
-            @onclick="() => Model.AskCommand.Execute(null)">@Texts["Delete"]</button>
+    <button @ref="_delete" type="button" class="danger" title="@Texts["Delete"]" aria-label="@($"{Texts["Delete"]} {ItemName}".Trim())"
+            @onclick="() => Model.AskCommand.Execute(null)"><TrashIcon /></button>
     @if (Model.Error is not null)
     {
         <p class="error" role="alert">@Model.Error</p>

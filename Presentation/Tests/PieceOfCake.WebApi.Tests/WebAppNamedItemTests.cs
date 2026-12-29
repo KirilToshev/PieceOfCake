@@ -34,7 +34,7 @@ public class WebAppNamedItemTests(ApiFixture api) : IAsyncLifetime
     {
         list.Search = name;
         await list.AddCommand.ExecuteAsync(null);
-        Assert.Null(list.AddError);
+        Assert.Null(list.ActionError);
         return Assert.Single(list.Items);
     }
 
@@ -92,16 +92,16 @@ public class WebAppNamedItemTests(ApiFixture api) : IAsyncLifetime
         var list = await OpenList(_app);
         list.Search = new string('x', 51);
         await list.AddCommand.ExecuteAsync(null);
-        Assert.Contains("50", list.AddError);
+        Assert.Contains("50", list.ActionError);
         Assert.Null(list.Status);
 
         // Someone else adds the same product, after this list was loaded.
         var name = UniqueName("Product");
         await Add(await OpenList(_app), name);
         list.Search = name;
-        Assert.Null(list.AddError);
+        Assert.Null(list.ActionError);
         await list.AddCommand.ExecuteAsync(null);
-        Assert.Contains("already in use", list.AddError);
+        Assert.Contains("already in use", list.ActionError);
         Assert.Empty(list.Items);
     }
 
@@ -216,4 +216,41 @@ public class WebAppNamedItemTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal("Sign in first.", list.Error);
         Assert.False(list.CanEdit);
     }
+
+    [Fact]
+    public async Task Editor_Should_Move_Meal_Types()
+    {
+        var list = await OpenList(_app, typeof(MealTypeListViewModel));
+        Assert.Equal(["Breakfast", "Lunch", "Dinner"], list.Items.Take(3).Select(x => x.Name));
+        var name = UniqueName("A snack");
+        var item = await Add(list, name);
+        Assert.False(list.CanMove);
+        list.Search = "";
+        Assert.True(list.CanMove);
+        Assert.Same(item, list.Items[^1]);
+        var count = list.Items.Count;
+
+        // Someone else adds one meanwhile.
+        var otherList = await OpenList(_app, typeof(MealTypeListViewModel));
+        await Add(otherList, UniqueName("Late"));
+
+        await list.MoveUpCommand.ExecuteAsync(item);
+        Assert.Null(list.ActionError);
+        Assert.Equal($"“{name}” is now number {count - 1} of {count + 1}.", list.Status);
+        Assert.Equal((item, count + 1), (list.Items[count - 2], list.Items.Count));
+        Assert.Equal(list.Items.Select(x => x.Id), (await OpenList(_app, typeof(MealTypeListViewModel))).Items.Select(x => x.Id));
+
+        await list.MoveDownCommand.ExecuteAsync(item);
+        Assert.Same(item, list.Items[count - 1]);
+
+        // Deleted in another tab.
+        await Delete(otherList.Items.Single(x => x.Name.StartsWith("Late")));
+        var gone = list.Items.Single(x => x.Name.StartsWith("Late"));
+        await list.MoveUpCommand.ExecuteAsync(gone);
+        Assert.StartsWith($"“{gone.Name}” no longer exists.", list.ActionError);
+        Assert.Null(list.Status);
+    }
+
+    [Fact]
+    public async Task Products_Should_Be_Sorted_By_Name() => Assert.False((await OpenList(_app)).CanMove);
 }

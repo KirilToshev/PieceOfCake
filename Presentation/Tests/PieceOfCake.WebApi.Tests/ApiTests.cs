@@ -196,4 +196,20 @@ public class ApiTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(contentType, response.Content.Headers.ContentType?.MediaType);
     }
+
+    [Fact]
+    public async Task Moving_A_Meal_Type_Should_Return_The_Whole_List ()
+    {
+        const string url = "/api/meal-of-the-day-types";
+        var item = await Create<MealOfTheDayTypeDto>(url, new { name = NewName() });
+        var before = await _client.GetFromJsonAsync<MealOfTheDayTypeDto[]>(url);
+        Assert.Equal(item, before![^1]);
+
+        var moved = await Read<MealOfTheDayTypeDto[]>(await _client.PutAsJsonAsync($"{url}/{item.Id}/position", new { position = before.Length - 1 }), HttpStatusCode.OK);
+
+        Assert.Equal([.. before[..^2], item, before[^2]], moved);
+        Assert.Equal(moved, await _client.GetFromJsonAsync<MealOfTheDayTypeDto[]>(url));
+        await Read<ProblemDetails>(await _client.PutAsJsonAsync($"{url}/{item.Id}/position", new { }), HttpStatusCode.BadRequest);
+        await ReadError(await _client.PutAsJsonAsync($"{url}/{Guid.NewGuid()}/position", new { position = 1 }), HttpStatusCode.NotFound);
+    }
 }

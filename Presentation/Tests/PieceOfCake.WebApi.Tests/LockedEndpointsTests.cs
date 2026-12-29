@@ -48,7 +48,8 @@ public class LockedEndpointsTests(ApiFixture api)
                 "POST /api/claims/{claim}/users",
                 "POST /api/meal-of-the-day-types", "POST /api/measure-units",
                 "POST /api/roles/{role}/users",
-                "PUT /api/meal-of-the-day-types/{id:guid}", "PUT /api/measure-units/{id:guid}", "PUT /api/products/{id:guid}"
+                "PUT /api/meal-of-the-day-types/{id:guid}", "PUT /api/meal-of-the-day-types/{id:guid}/position",
+                "PUT /api/measure-units/{id:guid}", "PUT /api/products/{id:guid}"
             ],
             await FindRefused(api.CreateSignedInClient(access), HttpStatusCode.Forbidden));
 

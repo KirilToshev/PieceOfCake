@@ -352,4 +352,29 @@ public class MenuTests : TestsBase
         Assert.Equal(new Guid[] { _dishFakes.Breakfast().Id, _dishFakes.Breakfast().Id }, dayTwoBreakfast.Dishes.Select(x => x.Id));
         Assert.Equal(new Guid[] { _dishFakes.Lunch().Id, _dishFakes.Lunch().Id }, dayTwoLunch.Dishes.Select(x => x.Id));
     }
+
+    [Fact]
+    public async Task Leftovers_Should_Go_To_The_Next_Meal_Of_The_Day ()
+    {
+        var (lunch, dinner) = (_mealOfTheDayTypeFakes.Lunch, _mealOfTheDayTypeFakes.Dinner);
+        MealOfTheDayType.Arrange([lunch, dinner]);
+        var (soup, stew) = (_dishFakes.LunchAndDinner("Soup", servingSize: 3), _dishFakes.LunchAndDinner("Stew", servingSize: 3));
+        _dishRepoMock.GetAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>()).Returns(new[] { soup, stew });
+        var people = NewUsers(2);
+
+        // The database can return the meal types in any order.
+        var menu = Menu.Create(Guid.NewGuid(), DateTime.Now, DateTime.Now, people, [dinner, lunch], Resources).Value;
+        Assert.True((await menu.GenerateCalendar(_dishRepoMock, Resources, CancellationToken.None)).IsSuccess);
+
+        var meals = Assert.Single(menu.Calendar).MealOfTheDayTypes.ToList();
+        Assert.Equal([lunch.Id, dinner.Id], meals.Select(x => x.Id));
+        Assert.Equal([soup.Id, soup.Id], meals[0].Dishes.Select(x => x.Id));
+        Assert.Equal([soup.Id, stew.Id], meals[1].Dishes.Select(x => x.Id));
+
+        // Another order later doesn't change who eats what.
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        Assert.Equal([(lunch, soup), (dinner, stew)], menu.GetMeals(people[1].UserId!.Value, today));
+        MealOfTheDayType.Arrange([dinner, lunch]);
+        Assert.Equal([(dinner, stew), (lunch, soup)], menu.GetMeals(people[1].UserId!.Value, today));
+    }
 }
