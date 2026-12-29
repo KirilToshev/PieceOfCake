@@ -26,8 +26,8 @@
         }
         @if (CanEdit)
         {
-            <button @ref="_change" type="button" class="quiet" aria-label="@Texts["Change"] @Item.Name"
-                    @onclick="() => Item.ChangeCommand.Execute(null)">@Texts["Change"]</button>
+            <button @ref="_change" type="button" class="edit" title="@Texts["Change"]" aria-label="@Texts["Change"] @Item.Name"
+                    @onclick="() => Item.ChangeCommand.Execute(null)"><PencilIcon /></button>
             <DeleteButton Model="Item.Deletion" ItemName="@Item.Name" Question="@Texts["DeleteItemQuestion", Item.Name]" Deleted="Deleted" />
         }
     }
