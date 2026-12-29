@@ -7,6 +7,11 @@
         <AuthorizeView>
             <nav>
                 <NavLink href="dishes">@Texts["Dishes"]</NavLink>
+                <NavLink href="products">@Texts["Products"]</NavLink>
+                <AuthorizeView Policy="@Policies.CanEdit" Context="_">
+                    <NavLink href="meal-types">@Texts["MealTypes"]</NavLink>
+                    <NavLink href="measure-units">@Texts["MeasureUnits"]</NavLink>
+                </AuthorizeView>
             </nav>
             <span class="user">@context.User.Identity?.Name</span>
             <button type="button" class="quiet" @onclick="Session.SignOutAsync">@Texts["SignOut"]</button>

@@ -10,7 +10,8 @@
 }
 else
 {
-    <button @ref="_delete" type="button" class="quiet" @onclick="() => Model.AskCommand.Execute(null)">@Texts["Delete"]</button>
+    <button @ref="_delete" type="button" class="quiet" aria-label="@(ItemName is null ? null : $"{Texts["Delete"]} {ItemName}")"
+            @onclick="() => Model.AskCommand.Execute(null)">@Texts["Delete"]</button>
     @if (Model.Error is not null)
     {
         <p class="error" role="alert">@Model.Error</p>
@@ -29,8 +30,17 @@ else
     [Parameter, EditorRequired]
     public required string Question { get; set; }
 
+    /// <summary>
+    /// For a page with several of these buttons, so people who can't see it hear which one this is.
+    /// </summary>
+    [Parameter]
+    public string? ItemName { get; set; }
+
     [Parameter]
     public EventCallback Deleted { get; set; }
+
+    // In a list, a search can bring back an open question. That one may not take the focus from the search box.
+    protected override void OnInitialized() => _isQuestionShown = Model.IsConfirming;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

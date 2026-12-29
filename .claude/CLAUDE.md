@@ -25,6 +25,8 @@ Needs Docker, and the `ConnectionStrings:SqlDatabase` user secret in the Web API
 - Everything in containers: `docker compose up --build`
 - Tests: `dotnet test PieceOfCake.sln`
 
+Before consider opening a new pull request give the instructions to start the local project and connect to local database. Include migration step only if needed.
+
 ## Architecture: Clean Architecture
 
 Dependencies point inwards, towards Core.

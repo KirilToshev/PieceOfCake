@@ -1,0 +1,54 @@
+@* One row of a NamedItemList. *@
+<li>
+    @if (Item.IsChanging)
+    {
+        <form @onsubmit="() => Item.SaveCommand.ExecuteAsync(null)">
+            <input @ref="_name" name="name" autocomplete="off" required aria-label="@Texts["Name"]" aria-describedby="@_helpId"
+                   @bind="Item.NewName" />
+            <button type="submit" disabled="@Item.SaveCommand.IsRunning">@Texts["Save"]</button>
+            <button type="button" class="quiet" disabled="@Item.SaveCommand.IsRunning"
+                    @onclick="() => Item.CancelCommand.Execute(null)">@Texts["Cancel"]</button>
+            <small id="@_helpId">@Texts["NewNameHelp"]</small>
+            <FormStatus Error="@Item.Error" />
+        </form>
+    }
+    else
+    {
+        <span>@Item.Name</span>
+        @if (CanEdit)
+        {
+            <button @ref="_change" type="button" class="quiet" aria-label="@Texts["Change"] @Item.Name"
+                    @onclick="() => Item.ChangeCommand.Execute(null)">@Texts["Change"]</button>
+            <DeleteButton Model="Item.Deletion" ItemName="@Item.Name" Question="@Texts["DeleteItemQuestion", Item.Name]" Deleted="Deleted" />
+        }
+    }
+</li>
+
+@code {
+    private readonly string _helpId = $"help-{Guid.NewGuid():N}";
+    private ElementReference _name;
+    private ElementReference _change;
+    private bool _isFormShown;
+
+    [Parameter, EditorRequired]
+    public required NamedItemViewModel Item { get; set; }
+
+    [Parameter]
+    public bool CanEdit { get; set; }
+
+    [Parameter]
+    public EventCallback Deleted { get; set; }
+
+    // A search can bring back a row with an open form. That one may not take the focus from the search box.
+    protected override void OnInitialized() => _isFormShown = Item.IsChanging;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_isFormShown == Item.IsChanging)
+            return;
+
+        // The button with the focus is gone.
+        _isFormShown = Item.IsChanging;
+        await (_isFormShown ? _name : _change).FocusAsync();
+    }
+}
