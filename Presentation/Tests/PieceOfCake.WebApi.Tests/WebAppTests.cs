@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components.Endpoints;
@@ -89,7 +90,10 @@ public class WebAppTests(ApiFixture api)
     public async Task User_Should_Sign_In_See_The_Dishes_And_Sign_Out()
     {
         var email = $"{Guid.NewGuid():N}@example.com";
-        await api.RegisterAndLogin(email);
+        var owner = api.CreateClient();
+        owner.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", (await api.RegisterAndLogin(email)).AccessToken);
+        foreach (var name in new[] { "Tomato soup", "Apple pie" })
+            (await owner.PostAsJsonAsync("/api/dishes", await api.NewDish(name))).EnsureSuccessStatusCode();
         await using var app = NewWebApp(api.CreateClient());
         var session = app.GetRequiredService<Session>();
         var dishes = app.GetRequiredService<DishListViewModel>();
@@ -104,11 +108,10 @@ public class WebAppTests(ApiFixture api)
         Assert.Equal(email, session.User?.Email);
         await dishes.LoadCommand.ExecuteAsync(null);
         Assert.Null(dishes.Error);
-        Assert.True(dishes.Dishes.Count > 1);
-        Assert.Equal(dishes.Dishes.Select(x => x.Name).Order(StringComparer.CurrentCulture), dishes.Dishes.Select(x => x.Name));
+        Assert.Equal(["Apple pie", "Tomato soup"], dishes.Dishes.Select(x => x.Name));
 
-        dishes.Search = " LENTIL ";
-        Assert.Equal("Lentil soup", Assert.Single(dishes.Dishes).Name);
+        dishes.Search = " TOMATO ";
+        Assert.Equal("Tomato soup", Assert.Single(dishes.Dishes).Name);
 
         Assert.True((await session.SignOutAsync()).IsSuccess);
         Assert.Null(session.User);

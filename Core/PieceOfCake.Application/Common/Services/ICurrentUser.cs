@@ -1,5 +1,6 @@
 using PieceOfCake.Core.Common.Entities;
 using PieceOfCake.Core.DishFeature.Entities;
+using PieceOfCake.Core.DishFeature.Enumerations;
 using PieceOfCake.Core.MenuFeature.Entities;
 
 namespace PieceOfCake.Application.Common.Services;
@@ -18,7 +19,10 @@ public interface ICurrentUser
     /// </summary>
     bool CanEdit { get; }
 
-    bool CanChange (Dish dish) => CanEdit || IsOwner(dish);
+    /// <summary>
+    /// <see cref="CanEdit"/> only counts for what everyone shares, and private dishes aren't shared.
+    /// </summary>
+    bool CanChange (Dish dish) => IsAdmin || IsOwner(dish) || (CanEdit && dish.Visibility == DishVisibility.Public);
 
     /// <summary>
     /// Menus are private, so <see cref="CanEdit"/> doesn't count here.

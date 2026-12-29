@@ -12,6 +12,8 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PieceOfCake.Contracts.AccountFeature;
+using PieceOfCake.Contracts.DishFeature;
+using PieceOfCake.Contracts.IngredientFeature;
 using PieceOfCake.DAL;
 using PieceOfCake.DAL.Identity;
 using Testcontainers.Mailpit;
@@ -47,6 +49,34 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 
     public static async Task<Guid> GetUserId (HttpClient client) =>
         (await client.GetFromJsonAsync<AccountGetDto>("/api/account"))!.Id;
+
+    /// <summary>
+    /// The fields of a valid dish, for lunch unless another meal type is given.
+    /// </summary>
+    public async Task<object> NewDish (string name = "Soup", Guid? mealTypeId = null)
+    {
+        var client = CreateSignedInClient(NoClaims);
+        mealTypeId ??= (await client.GetFromJsonAsync<MealOfTheDayTypeDto[]>("/api/meal-of-the-day-types"))!.Single(x => x.Name == "Lunch").Id;
+        return new
+        {
+            name, description = "Description", servingSize = 2, mealOfTheDayTypeIds = new[] { mealTypeId },
+            ingredientsDtos = new[]
+            {
+                new
+                {
+                    quantity = 1,
+                    measureUnitId = (await client.GetFromJsonAsync<MeasureUnitGetDto[]>("/api/measure-units"))![0].Id,
+                    productId = (await client.GetFromJsonAsync<ProductGetDto[]>("/api/products"))![0].Id
+                }
+            }
+        };
+    }
+
+    /// <summary>
+    /// The lentil soup of the starting data, which is public and has no owner.
+    /// </summary>
+    public async Task<Guid> FindStartingDish () =>
+        (await CreateSignedInClient(NoClaims).GetFromJsonAsync<DishDto[]>("/api/dishes/search?text=lentil soup"))!.Single(x => x.Name == "Lentil soup").Id;
 
     public async Task<AccessTokenResponse> RegisterAndLogin (string email, string access = NoClaims)
     {

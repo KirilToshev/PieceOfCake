@@ -108,12 +108,11 @@ public class DishServiceTests : TestsBase
     }
 
     [Fact]
-    public async Task GetAll_Should_Return_Two_Products()
+    public async Task GetAll_Should_Only_Return_Own_Dishes()
     {
-        var breakfast = _dishFakes.Breakfast();
-        var lunch = _dishFakes.Lunch();
-        _dishRepoMock.GetAsync(Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new Dish[] { breakfast, lunch } as IReadOnlyCollection<Dish>));
+        var breakfast = NewDish("Breakfast", CurrentUser.Id);
+        var lunch = NewDish("Lunch", CurrentUser.Id);
+        StoreDishes(breakfast, NewDish("Of someone else"), NewDish("Public", isPublic: true), lunch);
 
         var sut = new DishService(Resources, _uowMock, CurrentUser);
         var result = await sut.GetAllAsync(CancellationToken.None);
@@ -130,6 +129,46 @@ public class DishServiceTests : TestsBase
                 Assert.Equal(lunch.Id, product2.Id);
                 Assert.Equal(lunch.Name.Value, product2.Name);
             });
+    }
+
+    private Dish NewDish(string name, Guid? ownerId = null, bool isPublic = false)
+    {
+        var dish = Dish.Create(
+            ownerId ?? Guid.NewGuid(), name, "Description", 2,
+            [_mealOfTheDayTypeFakes.Breakfast], [_ingredientFakes.Two_Kilogram_Of_Peppers], Resources).Value;
+        if (isPublic)
+        {
+            dish.SubmitForApproval();
+            dish.Appove();
+        }
+
+        return dish;
+    }
+
+    private void StoreDishes(params Dish[] dishes) =>
+        _dishRepoMock.GetAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
+            .Returns(call => dishes.Where(call.Arg<Specification<Dish>>().IsSatisfiedBy).ToArray());
+
+    [Fact]
+    public async Task Search_Should_Return_The_Ten_Best_Matches_Of_Own_And_Public_Dishes()
+    {
+        StoreDishes([
+            .. Enumerable.Range(1, 10).Select(x => NewDish($"soup {x:00}", isPublic: true)),
+            NewDish("Lentil soup", isPublic: true), NewDish("soup", CurrentUser.Id), NewDish("soup 00"), NewDish("Salad", CurrentUser.Id)]);
+
+        // Also for an administrator, who has to ask for the private dishes of others.
+        var result = await new DishService(Resources, _uowMock, CurrentUser).SearchAsync(" soup ", CancellationToken.None);
+
+        Assert.Equal(["soup", .. Enumerable.Range(1, 9).Select(x => $"soup {x:00}")], result.Select(x => x.Name));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(" ")]
+    public async Task Search_Without_A_Text_Should_Find_Nothing(string? text)
+    {
+        Assert.Empty(await new DishService(Resources, _uowMock, CurrentUser).SearchAsync(text, CancellationToken.None));
+        await _dishRepoMock.DidNotReceiveWithAnyArgs().GetAsync(default!, default);
     }
 
     [Fact]
@@ -628,11 +667,15 @@ public class DishServiceTests : TestsBase
         Assert.True(result.IsSuccess);
     }
 
-    [Fact]
-    public async Task Dish_Of_Someone_Else_Should_Not_Be_Changed()
+    [Theory]
+    [InlineData(true, false, "Dish can only be changed or deleted by its owner or an editor.")]
+    [InlineData(false, true, "Dish can only be changed or deleted by its owner or an administrator.")]
+    [InlineData(false, false, "Element with Id={0} does not exist.")]
+    public async Task Dish_Of_Someone_Else_Should_Not_Be_Changed(bool isPublic, bool isInMenu, string expected)
     {
         //Arrange
-        var dish = GetRequiredService<IDishFakes>().Breakfast();
+        var dish = NewDish("Soup", isPublic: isPublic);
+        _menuRepoMock.AnyAsync(Arg.Any<Specification<Menu>>(), Arg.Any<CancellationToken>()).Returns(isInMenu);
         _dishRepoMock.GetByIdAsync(Arg.Is(dish.Id), Arg.Any<CancellationToken>()).Returns(dish);
         var updateDto = new DishUpdateDto { Id = dish.Id, Name = "Name", Description = "Description", ServingSize = 1 };
 
@@ -642,7 +685,7 @@ public class DishServiceTests : TestsBase
         var deleted = await sut.DeleteAsync(dish.Id, CancellationToken.None);
 
         //Assert
-        const string expected = "Dish can only be changed or deleted by its owner or an editor.";
+        expected = string.Format(expected, dish.Id);
         Assert.Equal(expected, updated.Error);
         Assert.Equal(expected, deleted.Error);
         await _uowMock.DidNotReceiveWithAnyArgs().SaveAsync(default);

@@ -41,13 +41,6 @@ public class WebAppDishTests(ApiFixture api) : IAsyncLifetime
         return page;
     }
 
-    private async Task<Guid> FindStartingDish()
-    {
-        var list = _app.GetRequiredService<DishListViewModel>();
-        await list.LoadCommand.ExecuteAsync(null);
-        return list.Dishes.Single(x => x.Name == "Lentil soup").Id;
-    }
-
     private static void Fill(DishFormViewModel form, IngredientViewModel row, string product, float quantity, string unit) =>
         (row.ProductName, row.Quantity, row.MeasureUnitId) = (product, quantity, form.MeasureUnits.Single(x => x.Name == unit).Id);
 
@@ -67,7 +60,7 @@ public class WebAppDishTests(ApiFixture api) : IAsyncLifetime
     [Fact]
     public async Task User_Should_Open_A_Dish()
     {
-        var page = await OpenDish(_app, await FindStartingDish());
+        var page = await OpenDish(_app, await api.FindStartingDish());
         Assert.Null(page.Error);
         Assert.Equal("Lentil soup", page.Dish?.Name);
         Assert.Contains(page.Dish!.Ingredients, x => (x.Product.Name, x.Quantity, x.MeasureUnit.Name) == ("Lentils", 250, "g"));
@@ -233,11 +226,15 @@ public class WebAppDishTests(ApiFixture api) : IAsyncLifetime
         await using var otherApp = WebAppTests.NewWebApp(api.CreateClient());
         await SignInNewUser(otherApp);
 
-        var page = await OpenDish(otherApp, id);
+        var startingDish = await api.FindStartingDish();
+        var page = await OpenDish(otherApp, startingDish);
         Assert.False(page.Dish!.CanChange);
         Assert.Null(page.Deletion);
-        Assert.StartsWith("Only the owner", (await OpenForm(otherApp, id)).Error);
-        Assert.StartsWith("Only the owner", (await OpenForm(_app, await FindStartingDish())).Error);
+        Assert.StartsWith("Only the owner", (await OpenForm(otherApp, startingDish)).Error);
+
+        // A private one looks like it doesn't exist.
+        Assert.StartsWith("This dish doesn't exist.", (await OpenDish(otherApp, id)).Error);
+        Assert.StartsWith("This dish doesn't exist.", (await OpenForm(otherApp, id)).Error);
         Assert.StartsWith("This dish doesn't exist.", (await OpenForm(_app, Guid.NewGuid())).Error);
     }
 

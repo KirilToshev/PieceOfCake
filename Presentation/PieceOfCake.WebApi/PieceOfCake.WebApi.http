@@ -143,9 +143,13 @@ Authorization: Bearer {{login.response.body.$.accessToken}}
 GET {{host}}/api/meals?date=2026-01-02
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
-### 
+### Your own dishes
 GET {{host}}/api/dishes
 Authorization: Bearer {{login.response.body.$.accessToken}}
 Accept: application/json
+
+### Your own and all public dishes with this text in their name, for a search box
+GET {{host}}/api/dishes/search?text=soup
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
 ###
