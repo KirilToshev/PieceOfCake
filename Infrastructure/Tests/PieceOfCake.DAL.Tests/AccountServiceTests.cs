@@ -67,11 +67,12 @@ public class AccountServiceTests(SqlServerFixture sqlServer) : DatabaseTests(sql
 
         await AddMenu(anna, "In own menu", anna, CurrentUser);
         await AddMenu(anna, "Approved", CurrentUser);
-        var menuOfOthers = await AddMenu(CurrentUser, "In menu of others", CurrentUser, anna);
-        var menuWithoutOwner = await AddMenu(CurrentUser, "In menu without owner", anna);
+        // Older menus can contain private dishes of others. New ones can't, so these change their owner afterwards.
+        var menuOfOthers = await AddMenu(anna, "In menu of others", CurrentUser, anna);
+        var menuWithoutOwner = await AddMenu(anna, "In menu without owner", anna);
         await using (var context = NewContext())
-            await context.Menus.Where(x => x.Id == menuWithoutOwner)
-                .ExecuteUpdateAsync(x => x.SetProperty(menu => menu.OwnerId, (Guid?)null));
+            foreach (var (id, newOwner) in new (Guid, Guid?)[] { (menuOfOthers, CurrentUser.Id), (menuWithoutOwner, null) })
+                await context.Menus.Where(x => x.Id == id).ExecuteUpdateAsync(x => x.SetProperty(menu => menu.OwnerId, newOwner));
 
         using (var unitOfWork = NewUnitOfWork())
             await new AccountService(unitOfWork, anna).DeleteMyAccountAsync(None);

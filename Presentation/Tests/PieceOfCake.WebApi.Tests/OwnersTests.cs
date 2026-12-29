@@ -177,6 +177,28 @@ public class OwnersTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Menu_Should_Not_Be_Planned_From_Private_Dishes_Of_Others ()
+    {
+        // The only dish for this meal.
+        var created = await _admin.PostAsJsonAsync("/api/meal-of-the-day-types", new { name = $"Meal {Guid.NewGuid():N}"[..20] });
+        var mealTypeId = (await Read<MealOfTheDayTypeDto>(created, HttpStatusCode.Created)).Id;
+        var dish = await Read<DishDto>(await _owner.PostAsJsonAsync("/api/dishes", await api.NewDish("Soup", mealTypeId)), HttpStatusCode.Created);
+        var menu = await Read<MenuGetDto>(await _someoneElse.PostAsJsonAsync("/api/menus", new
+        {
+            startDate = "2026-01-01", endDate = "2026-01-01", mealOfTheDayTypes = new[] { mealTypeId }, people = new[] { User(_ownerId) }
+        }), HttpStatusCode.Created);
+        var url = $"/api/menus/{menu.Id}/calendar";
+
+        // Neither because its owner eats from the menu, nor because an administrator can see the dish.
+        foreach (var client in new[] { _someoneElse, _admin })
+            Assert.Contains("not enough dishes", (await Read<ProblemDetails>(await client.PostAsync(url, null), HttpStatusCode.BadRequest)).Detail);
+
+        await MakePublic(dish.Id);
+        var planned = await Read<MenuGetDto>(await _someoneElse.PostAsync(url, null), HttpStatusCode.OK);
+        Assert.Equal([dish.Id], planned.CalendarItems.SelectMany(x => x.MealOfTheDayTypeDtos).SelectMany(x => x.Dishes).Select(x => x.Id));
+    }
+
+    [Fact]
     public async Task Starting_Dish_Should_Only_Be_Changed_With_The_Claim ()
     {
         var id = await api.FindStartingDish();
