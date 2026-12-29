@@ -94,17 +94,17 @@ Two apps in .NET that use the Web API. The web app comes first.
   - [x] Write the rules in [docs/users.md](docs/users.md)
   - [ ] The enumeration `DishVisibility`, with `Private` and `Public`, stored with each dish (new migration). It says who can see a dish, and `DishState` still says where it is in the review. Existing dishes without an owner become public, or only administrators would see them. The others become private, because nobody has reviewed them. Menus that already contain them keep them
   - [ ] The API follows these rules: `GET /api/dishes` returns your own dishes, and a new `GET /api/dishes/search?text=` finds public ones too, with a maximum like the one for products. Changing or deleting a private dish of someone else gives a 404, and so does opening it, except for people who eat from a menu with that dish. `ICurrentUser.CanChange` accepts `canEdit` for every dish now
+  - [ ] Let administrators include private dishes of others in a search, but only when they ask for it, for example with `includePrivate=true`. Without that, they get the same results as everyone else. The rule for it is its own `Specification`, and only administrators may use it
   - [ ] Plan menus from the right dishes: `Menu.GenerateCalendar` takes the dishes of everyone now. Calendars that are already there don't change
   - [ ] Deleting an account removes the private dishes and keeps the public ones, except that dishes in menus of others always stay. It looks at `DishState` now
   - [ ] Web app: the list with your own dishes, a search that also shows public ones, and a mark that says which dishes are private. Someone new has no dishes yet and starts on this page, so it then suggests to search or to add the first one
-  - To decide: whether administrators also find private dishes of others in the search, or only when they open one by its address. The same question as for the list of menus below
 - [ ] Web app: the list of menus, and a page for each menu
   - `/menus` shows the menus from `GET /api/menus`, the newest period first: the name, or the period when it has none, the number of people and the meal types. It also says when the menu belongs to someone else
   - `/menus/{id}` shows the calendar: a card for each day, with its meals, and who eats which dish. The dishes are links. On a phone the days are below each other, starting with today
   - A menu without a calendar says so. Its owner gets a button to fill it, `POST /api/menus/{id}/calendar`
   - The owner can delete the menu, with the same question as for a dish. Others can leave it, `DELETE /api/menus/{id}/people/{place}`
   - The logic goes in `MenuListViewModel` and `MenuViewModel`
-  - To decide: `GET /api/menus` returns the menus of everyone to an administrator, so their own would get lost in the list
+  - `GET /api/menus` returns the menus of everyone to an administrator now, so their own would get lost. Return only their own ones and the ones they eat from, like for everyone else. They can still open other menus by their address
 - [ ] Web app: a form to add and change a menu: the period, the people and the meal types. It says when a change empties the calendar
 - [ ] Web app: what you eat today as the first page, from `GET /api/meals`. The app sends the date
 - [ ] Web app: change the password, delete the account, and a page where administrators give claims and the role `admin`

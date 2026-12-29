@@ -31,7 +31,7 @@ A family or an office often shares one internet address, so these limits are hig
 - A dish is **private** or **public**. A new one is private.
 - Only the owner and administrators can see, change and delete a **private** dish. For everyone else it looks like it doesn't exist. There are two exceptions, who can only read it: people who eat from a menu with that dish, and people with `canReview` while it waits for a review.
 - Everyone can see a **public** dish. The owner and people with `canEdit` can change and delete it.
-- The list of dishes shows your own ones. A search looks through your own and all public ones.
+- The list of dishes shows your own ones. A search looks through your own and all public ones. This is the same for administrators, so their own dishes don't get lost. They open a private dish of someone else by its address, or ask the search explicitly to include private dishes.
 - A menu is planned from the public dishes and the private ones of its owner. Everyone who eats from the menu can open the recipe of such a private dish. They can't change it, and don't find it in their own list or search.
 - The owner can ask to make a dish public. Then someone with `canReview` **approves** or **rejects** it. It stays private while it waits, and also after a rejection. This review comes after the first version of the apps. Until then every new dish stays private, and only the starting dishes are public.
 - An approved dish also stores **who approved it and when**.
@@ -56,6 +56,7 @@ A family or an office often shares one internet address, so these limits are hig
 - A user, and also a name, can only be in a menu once. Two people called Maria need different names, such as "Maria B."
 - Someone with only a name can't sign in, so they don't see the menu. The others see their dishes in the calendar.
 - Menus are private. Only the owner, the users in it and an administrator can see one. They all see who is in it: users with their email address, others with their name.
+- The list of menus shows your own ones and the ones you eat from, also for administrators. They open a menu of someone else by its address.
 - Users can't change a menu of someone else, but they can always remove themselves from it.
 - A user can ask **what they eat on a given date**, in all menus they are in: `GET /api/meals?date=2026-01-31`. They only get their own dishes, not those of the other people. This also counts for administrators. Menus without a calendar have no meals yet.
 - These dishes are grouped by menu. Each menu comes with its owner, period and name, so people know which one it is. The owner is shown with their email address, until accounts have a display name.
