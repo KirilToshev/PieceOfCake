@@ -5,6 +5,7 @@ using PieceOfCake.Contracts.IngredientFeature;
 using PieceOfCake.Application.IngredientFeature.Services;
 using PieceOfCake.Contracts.MenuFeature;
 using PieceOfCake.Application.MenuFeature.Services;
+using PieceOfCake.Core.DishFeature.Enumerations;
 using PieceOfCake.Core.DishFeature.Specifications;
 using PieceOfCake.Core.IngredientFeature.Entities;
 using PieceOfCake.Core.IngredientFeature.Specifications;
@@ -201,14 +202,15 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
     }
 
     [Fact]
-    public async Task Dish_State_Should_Be_Read_Back ()
+    public async Task Dish_State_And_Visibility_Should_Be_Read_Back ()
     {
         var id = await AddDish("Soup", await AddProduct("Carrot"), await AddMeasureUnit("bunch"), await AddMealType("Brunch"));
 
         using (var unitOfWork = NewUnitOfWork())
         {
             var dish = await unitOfWork.DishRepository.GetByIdAsync(id, None);
-            Assert.True(dish!.SubmitForApproval().IsSuccess);
+            Assert.Equal(DishVisibility.Private, dish!.Visibility);
+            Assert.True(dish.SubmitForApproval().IsSuccess);
             Assert.True(dish.Appove().IsSuccess);
             unitOfWork.DishRepository.Update(dish);
             await unitOfWork.SaveAsync(None);
@@ -216,7 +218,25 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
 
         using var readUnitOfWork = NewUnitOfWork();
         var saved = await readUnitOfWork.DishRepository.GetByIdAsync(id, None);
-        Assert.Equal(Core.DishFeature.Enumerations.DishState.Active, saved!.DishState.State);
+        Assert.Equal(DishState.Active, saved!.DishState.State);
+        Assert.Equal(DishVisibility.Public, saved.Visibility);
+    }
+
+    [Fact]
+    public async Task Visibility_Migration_Should_Only_Make_Dishes_Without_Owner_Public ()
+    {
+        await AddDish("Soup", await AddProduct("Carrot"), await AddMeasureUnit("bunch"), await AddMealType("Brunch"));
+        await using var context = NewContext();
+
+        await context.Database.MigrateAsync("20261229134855_AddMealTypePosition");
+        await context.Database.MigrateAsync();
+
+        Assert.Equal(["Private"], await ReadVisibilities("IS NOT NULL"));
+        Assert.Equal(Enumerable.Repeat("Public", 6), await ReadVisibilities("IS NULL"));
+
+        // Reads the stored text itself.
+        Task<List<string>> ReadVisibilities (string owner) =>
+            context.Database.SqlQueryRaw<string>($"SELECT Visibility FROM Dishes WHERE OwnerId {owner}").ToListAsync();
     }
 
     [Fact]

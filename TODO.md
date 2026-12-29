@@ -92,7 +92,7 @@ Two apps in .NET that use the Web API. The web app comes first.
 - [ ] **This is the next step.** Private and public dishes. Do it before the pages for menus, because those show dishes too. Each step gets its own commit
   - The rules are in [docs/users.md](docs/users.md#dishes), agreed on 2026-12-29. In short: a new dish is private, everyone sees the public ones, and until there is a review (section 4) only the starting dishes are public
   - [x] Write the rules in [docs/users.md](docs/users.md)
-  - [ ] The enumeration `DishVisibility`, with `Private` and `Public`, stored with each dish (new migration). It says who can see a dish, and `DishState` still says where it is in the review. Existing dishes without an owner become public, or only administrators would see them. The others become private, because nobody has reviewed them. Menus that already contain them keep them
+  - [x] The enumeration `DishVisibility`, with `Private` and `Public`, stored with each dish as text (new migration). It says who can see a dish, and `DishState` still says where it is in the review. Existing dishes without an owner become public, or only administrators would see them. The others become private, because nobody has reviewed them. Menus that already contain them keep them
   - [ ] The API follows these rules: `GET /api/dishes` returns your own dishes, and a new `GET /api/dishes/search?text=` finds public ones too, with a maximum like the one for products. Changing or deleting a private dish of someone else gives a 404, and so does opening it, except for people who eat from a menu with that dish. `ICurrentUser.CanChange` accepts `canEdit` for every dish now
   - [ ] Let administrators include private dishes of others in a search, but only when they ask for it, for example with `includePrivate=true`. Without that, they get the same results as everyone else. The rule for it is its own `Specification`, and only administrators may use it
   - [ ] Plan menus from the right dishes: `Menu.GenerateCalendar` takes the dishes of everyone now. Calendars that are already there don't change
@@ -119,7 +119,7 @@ The owner of a private dish asks to make it public, and someone with `canReview`
 
 **Decided:** this comes after the first version of the apps. Until then new dishes stay private, see "Private and public dishes" in section 3.
 
-- [ ] Endpoints to ask for a public dish, and to approve or reject it, with a required reason for rejecting, and a policy for the claim `canReview`. Approving makes the dish public. While it waits and after a rejection it stays private. `Dish` already has the transitions (`SubmitForApproval`, `Appove`, `Reject`), but the API can't reach them
+- [ ] Endpoints to ask for a public dish, and to approve or reject it, with a required reason for rejecting, and a policy for the claim `canReview`. Approving makes the dish public, which `Appove` already does. While it waits and after a rejection it stays private. `Dish` already has the transitions (`SubmitForApproval`, `Appove`, `Reject`), but the API can't reach them
 - [ ] Buttons for this in the web app: the owner asks and sees the answer, and reviewers get a list of the dishes that wait
 - [ ] Store who approved or rejected a dish, and when
 - [ ] People with `canReview` can open a private dish while it waits for approval, and only then
