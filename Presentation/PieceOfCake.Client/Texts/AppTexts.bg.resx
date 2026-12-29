@@ -105,6 +105,15 @@
   <data name="MeasureUnits" xml:space="preserve">
     <value>Мерки</value>
   </data>
+  <data name="MoveDown" xml:space="preserve">
+    <value>Преместване надолу</value>
+  </data>
+  <data name="Moved" xml:space="preserve">
+    <value>„{0}“ вече е на място {1} от {2}.</value>
+  </data>
+  <data name="MoveUp" xml:space="preserve">
+    <value>Преместване нагоре</value>
+  </data>
   <data name="Name" xml:space="preserve">
     <value>Име</value>
   </data>

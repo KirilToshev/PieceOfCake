@@ -4,6 +4,7 @@ using PieceOfCake.Contracts.MenuFeature;
 using PieceOfCake.Application.MenuFeature.Services;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Specifications;
+using PieceOfCake.Core.DishFeature.Entities;
 using PieceOfCake.Core.MenuFeature.Entities;
 using PieceOfCake.Core.MenuFeature.ValueObjects;
 using PieceOfCake.Tests.Common.Fakes.Interfaces;
@@ -116,6 +117,7 @@ public class MenuPeopleTests : TestsBase
         var today = DateOnly.FromDateTime(DateTime.Now);
         var lunch = _menu.MealOfTheDayTypes.Single();
         var dinner = GetRequiredService<IMealOfTheDayTypeFakes>().Dinner;
+        MealOfTheDayType.Arrange([lunch, dinner]);
         var dishFakes = GetRequiredService<IDishFakes>();
         _unitOfWork.DishRepository.GetAsync(default!, default).ReturnsForAnyArgs(
         [

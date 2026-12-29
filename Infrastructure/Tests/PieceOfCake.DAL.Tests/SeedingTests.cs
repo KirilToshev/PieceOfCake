@@ -18,7 +18,7 @@ public class SeedingTests(SqlServerFixture sqlServer) : DatabaseTests(sqlServer)
         var dishes = await unitOfWork.DishRepository.GetAsync(None);
 
         Assert.Contains("kg", units.Select(x => x.Name.Value));
-        Assert.Equal(["Breakfast", "Dinner", "Lunch"], mealTypes.Select(x => x.Name.Value).Order());
+        Assert.Equal([("Breakfast", 1), ("Lunch", 2), ("Dinner", 3)], mealTypes.Select(x => (x.Name.Value, x.Position)).OrderBy(x => x.Position));
         Assert.Equal(6, dishes.Count);
         Assert.All(dishes, dish => Assert.Equal(DishState.Active, dish.DishState.State));
         var oatmeal = dishes.Single(x => x.Name.Value == "Oatmeal with banana");

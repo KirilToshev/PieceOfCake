@@ -39,6 +39,7 @@ A family or an office often shares one internet address, so these limits are hig
 - A menu has an **owner**: the user who created it.
 - A menu can have a **name** of up to 50 characters, to tell menus apart. It is optional, and two menus can have the same one. A new name keeps the calendar. A change of the period, the number of people or the meal types empties it.
 - A new menu gets a list of the **people who eat from it**. Each of them is a registered **user**, or only a **name** for someone without an account, such as a child. The number of people is the length of that list.
+- Meal types have an **order**, from the first meal of the day to the last. Someone with `canEdit` decides it for everyone, and a new one comes last. The apps show meals in this order, and a menu is planned in it, so what is left of lunch is for dinner. Moving a meal type later doesn't change the dishes in a calendar that is already there.
 - User ids that aren't registered are refused, with a message that names them. Your own id is in `GET /api/account`. The ids of others are in the menus you share with them, and later in your list of friends.
 - The owner only eats from the menu when they are in the list, so they can also plan for others. They stay the owner either way.
 - Everyone has a **fixed place** in the menu: person 1, person 2 and so on. The calendar plans a dish for each person, and two people can get different dishes at the same meal, for example when leftovers run out.
@@ -81,7 +82,7 @@ There is one role, **`admin`**. It has both claims, and may also manage users. A
 | Change and delete dishes of others | No | Yes | No | Yes |
 | See, search and add products | Yes | Yes | Yes | Yes |
 | Change and delete products | No | Yes | No | Yes |
-| Add, change and delete measure units and meal types | No | Yes | No | Yes |
+| Add, change and delete measure units and meal types, and put meal types in order | No | Yes | No | Yes |
 | See, change and delete menus of others | No | No | No | Yes |
 | Give and take away claims and the role | No | No | No | Yes |
 

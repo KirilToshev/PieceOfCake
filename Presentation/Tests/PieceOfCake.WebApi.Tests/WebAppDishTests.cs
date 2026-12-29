@@ -174,6 +174,8 @@ public class WebAppDishTests(ApiFixture api) : IAsyncLifetime
     {
         var form = await OpenForm(_app);
         var row = Assert.Single(form.Ingredients);
+        // In the order of the day, and not by name.
+        Assert.Equal(["Breakfast", "Lunch", "Dinner"], form.MealTypes.Select(x => x.Name).Take(3));
 
         async Task<string?> Save()
         {

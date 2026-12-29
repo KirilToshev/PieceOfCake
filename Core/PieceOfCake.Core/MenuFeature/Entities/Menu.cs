@@ -221,12 +221,12 @@ public class Menu : GuidEntity, IOwned
         if (_people.FirstOrDefault(x => x.UserId == userId) is not { } person)
             return [];
 
-        return Calendar
-            .Where(day => day.Date == date)
-            .SelectMany(day => day.MealOfTheDayTypes)
-            .Select(meal => (
-                MealOfTheDayTypes.First(x => x.Id == meal.Id),
-                _dishes.First(x => x.Id == meal.Dishes.ElementAt(person.Place - 1).Id)))
+        return MealOfTheDayTypes.InOrder()
+            .Join(
+                Calendar.Where(day => day.Date == date).SelectMany(day => day.MealOfTheDayTypes),
+                type => type.Id,
+                meal => meal.Id,
+                (type, meal) => (type, _dishes.First(x => x.Id == meal.Dishes.ElementAt(person.Place - 1).Id)))
             .ToList();
     }
 
@@ -236,7 +236,8 @@ public class Menu : GuidEntity, IOwned
             new DishForMealOfTheDayTypesSpecification(MealOfTheDayTypes.Select(mt => mt.Id)),
             cancellationToken);
 
-        var calendar = new MenuCalendar(Duration, NumberOfPeople, MealOfTheDayTypes);
+        // In the order of the day, so what is left of lunch is for dinner and not the other way around.
+        var calendar = new MenuCalendar(Duration, NumberOfPeople, MealOfTheDayTypes.InOrder());
         var calculationStrategy = MenuCalculationFactory.GetStrategy(Type, resources);
         var result = calculationStrategy.Calculate(calendar, dishes);
 

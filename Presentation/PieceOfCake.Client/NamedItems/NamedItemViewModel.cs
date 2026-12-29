@@ -69,6 +69,6 @@ public partial class NamedItemViewModel : ObservableObject
     /// <summary>
     /// For a missing item, the text of the API is about ids, which people don't know.
     /// </summary>
-    private string Explain(ApiError error) =>
+    internal string Explain(ApiError error) =>
         error.Status == HttpStatusCode.NotFound ? _texts["ItemNotFound", Name] : error.Text;
 }

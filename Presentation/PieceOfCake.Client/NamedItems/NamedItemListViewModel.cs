@@ -13,8 +13,9 @@ namespace PieceOfCake.Client.NamedItems;
 /// so they see what is already there before they add it again.
 /// </summary>
 /// <param name="url">The address of the list in the API.</param>
+/// <param name="hasOrder">People decide the order. Otherwise the items are sorted by name.</param>
 public abstract partial class NamedItemListViewModel(
-    ApiClient api, Session session, IStringLocalizer<AppTexts> texts, string url) : ObservableObject
+    ApiClient api, Session session, IStringLocalizer<AppTexts> texts, string url, bool hasOrder = false) : ObservableObject
 {
     private readonly List<NamedItemViewModel> _allItems = [];
 
@@ -22,7 +23,7 @@ public abstract partial class NamedItemListViewModel(
     /// Only shows the items with this text in their name.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(NewName))]
+    [NotifyPropertyChangedFor(nameof(NewName), nameof(CanMove))]
     public partial string Search { get; set; } = "";
 
     /// <summary>
@@ -39,11 +40,14 @@ public abstract partial class NamedItemListViewModel(
     [ObservableProperty]
     public partial string? Error { get; private set; }
 
+    /// <summary>
+    /// Why the item wasn't added or moved.
+    /// </summary>
     [ObservableProperty]
-    public partial string? AddError { get; private set; }
+    public partial string? ActionError { get; private set; }
 
     /// <summary>
-    /// What was just added or deleted.
+    /// What was just added, moved or deleted.
     /// </summary>
     [ObservableProperty]
     public partial string? Status { get; private set; }
@@ -58,6 +62,16 @@ public abstract partial class NamedItemListViewModel(
     /// Whether the user may change and delete the items.
     /// </summary>
     public bool CanEdit => session.User is { CanEdit: true };
+
+    /// <summary>
+    /// Whether the user may move the items up and down. Not during a search, because it can hide the ones in between.
+    /// </summary>
+    public bool CanMove => hasOrder && CanEdit && string.IsNullOrWhiteSpace(Search);
+
+    /// <summary>
+    /// One at a time, because each move starts from the order after the previous one.
+    /// </summary>
+    public bool IsMoving => MoveUpCommand.IsRunning || MoveDownCommand.IsRunning;
 
     [RelayCommand]
     private async Task LoadAsync(CancellationToken cancellationToken)
@@ -78,17 +92,43 @@ public abstract partial class NamedItemListViewModel(
         if (NewName is not { } name)
             return;
 
-        (AddError, Status) = (null, null);
+        (ActionError, Status) = (null, null);
         var result = await api.PostAsync<IdNameDto<Guid>>(url, new { name });
         if (result.IsFailure)
         {
-            AddError = result.Error.Text;
+            ActionError = result.Error.Text;
             return;
         }
 
         _allItems.Add(NewItem(result.Value));
         ShowItems();
         Status = texts["Added", result.Value.Name];
+    }
+
+    [RelayCommand]
+    private Task MoveUpAsync(NamedItemViewModel item) => MoveAsync(item, -1);
+
+    [RelayCommand]
+    private Task MoveDownAsync(NamedItemViewModel item) => MoveAsync(item, 1);
+
+    private async Task MoveAsync(NamedItemViewModel item, int step)
+    {
+        (ActionError, Status) = (null, null);
+        // The first position is 1, and the first index is 0.
+        var position = _allItems.IndexOf(item) + 1 + step;
+        var result = await api.PutAsync<IdNameDto<Guid>[]>($"{url}/{item.Id}/position", new { position });
+        if (result.IsFailure)
+        {
+            ActionError = item.Explain(result.Error);
+            return;
+        }
+
+        // The API returns the whole list, so this also shows what others changed in the meantime.
+        var items = result.Value.Select(x => _allItems.Find(old => old.Id == x.Id) ?? NewItem(x)).ToList();
+        _allItems.Clear();
+        _allItems.AddRange(items);
+        ShowItems();
+        Status = texts["Moved", item.Name, items.IndexOf(item) + 1, items.Count];
     }
 
     /// <summary>
@@ -99,18 +139,20 @@ public abstract partial class NamedItemListViewModel(
     {
         _allItems.Remove(item);
         ShowItems();
-        (AddError, Status) = (null, texts["Deleted", item.Name]);
+        (ActionError, Status) = (null, texts["Deleted", item.Name]);
     }
 
     partial void OnSearchChanged(string value)
     {
-        (AddError, Status) = (null, null);
+        (ActionError, Status) = (null, null);
         ShowItems();
     }
 
-    private void ShowItems() => Items = [.. _allItems
-        .Where(x => x.Name.Contains(Search.Trim(), StringComparison.CurrentCultureIgnoreCase))
-        .OrderBy(x => x.Name, StringComparer.CurrentCulture)];
+    private void ShowItems()
+    {
+        var found = _allItems.Where(x => x.Name.Contains(Search.Trim(), StringComparison.CurrentCultureIgnoreCase));
+        Items = [.. hasOrder ? found : found.OrderBy(x => x.Name, StringComparer.CurrentCulture)];
+    }
 
     private NamedItemViewModel NewItem(IdNameDto<Guid> item) => new(api, texts, $"{url}/{item.Id}", item);
 }

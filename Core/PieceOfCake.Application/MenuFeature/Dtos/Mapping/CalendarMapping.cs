@@ -11,17 +11,17 @@ public static class CalendarMapping
         IEnumerable<MealOfTheDayType> mealOfTheDayTypesList,
         IEnumerable<Dish> dishesList)
     {
-        var mealTypes = mealOfTheDayTypesList.ToDictionary(x => x.Id);
         var dishes = dishesList.ToDictionary(x => x.Id);
         return new CalendarItemDto
         {
             Date = calendar.Date,
-            MealOfTheDayTypeDtos = calendar.MealOfTheDayTypes.Select(mt =>
+            // The order can have changed since the calendar was made.
+            MealOfTheDayTypeDtos = mealOfTheDayTypesList.InOrder().Join(calendar.MealOfTheDayTypes, type => type.Id, mt => mt.Id, (type, mt) =>
             {
                 return new MealOfTheDayTypeCalendarDto
                 {
                     Id = mt.Id,
-                    Name = mealTypes[mt.Id].Name,
+                    Name = type.Name,
                     Dishes = mt.Dishes.Select(d =>
                     {
                         return new DishInCalenderDto
