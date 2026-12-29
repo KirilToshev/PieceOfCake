@@ -96,8 +96,14 @@
   <data name="Loading" xml:space="preserve">
     <value>Зареждане. След период без посещения това може да отнеме минута.</value>
   </data>
+  <data name="MealTypes" xml:space="preserve">
+    <value>Хранения</value>
+  </data>
   <data name="MeasureUnit" xml:space="preserve">
     <value>Мярка</value>
+  </data>
+  <data name="MeasureUnits" xml:space="preserve">
+    <value>Мерки</value>
   </data>
   <data name="Name" xml:space="preserve">
     <value>Име</value>

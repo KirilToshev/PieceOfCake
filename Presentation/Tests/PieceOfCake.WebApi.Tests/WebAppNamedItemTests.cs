@@ -20,9 +20,11 @@ public class WebAppNamedItemTests(ApiFixture api) : IAsyncLifetime
 
     private static string UniqueName(string start) => $"{start} {Guid.NewGuid():N}"[..20];
 
-    private static async Task<NamedItemListViewModel> OpenList(IServiceProvider app)
+    private static Task<NamedItemListViewModel> OpenList(IServiceProvider app) => OpenList(app, typeof(ProductListViewModel));
+
+    private static async Task<NamedItemListViewModel> OpenList(IServiceProvider app, Type type)
     {
-        var list = app.GetRequiredService<ProductListViewModel>();
+        var list = (NamedItemListViewModel)app.GetRequiredService(type);
         await list.LoadCommand.ExecuteAsync(null);
         Assert.Null(list.Error);
         return list;
@@ -175,6 +177,32 @@ public class WebAppNamedItemTests(ApiFixture api) : IAsyncLifetime
         Assert.False(item.Deletion.IsDeleted);
         Assert.StartsWith("Product can't be deleted, because it is used in", item.Deletion.Error);
         Assert.Contains((await OpenList(_app)).Items, x => x.Name == "Lentils");
+    }
+
+    /// <summary>
+    /// The logic is the same as for products, but each list has its own address in the API.
+    /// </summary>
+    [Theory]
+    [InlineData(typeof(MealTypeListViewModel), "Lunch")]
+    [InlineData(typeof(MeasureUnitListViewModel), "g")]
+    public async Task Editor_Should_Manage_The_Other_Lists(Type type, string usedName)
+    {
+        var list = await OpenList(_app, type);
+        var used = list.Items.Single(x => x.Name == usedName);
+        await Delete(used);
+        Assert.False(used.Deletion.IsDeleted);
+        Assert.Contains("can't be deleted, because it is used in", used.Deletion.Error);
+
+        var item = await Add(list, UniqueName("New"));
+        await Rename(item, usedName.ToUpperInvariant());
+        Assert.Contains("already in use", item.Error);
+        var name = UniqueName("Changed");
+        await Rename(item, name);
+        Assert.Contains((await OpenList(_app, type)).Items, x => (x.Id, x.Name) == (item.Id, name));
+
+        await Delete(item);
+        Assert.True(item.Deletion.IsDeleted);
+        Assert.DoesNotContain((await OpenList(_app, type)).Items, x => x.Id == item.Id);
     }
 
     [Fact]
