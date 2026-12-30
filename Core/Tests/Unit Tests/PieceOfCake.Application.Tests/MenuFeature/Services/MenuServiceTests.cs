@@ -333,7 +333,7 @@ public class MenuServiceTests : TestsBase
         //Assert
         await _uowMock.DidNotReceiveWithAnyArgs().SaveAsync(default);
         Assert.True(result.IsFailure);
-        Assert.Equal($"There are not enough dishes of menu type {_mealOfTheDayTypeFakes.Breakfast.Name} to complete your menu.", result.Error);
+        Assert.Equal($"Add a dish for these meals first: {_mealOfTheDayTypeFakes.Breakfast.Name}.", result.Error);
     }
 
     [Fact]

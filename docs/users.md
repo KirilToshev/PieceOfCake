@@ -29,10 +29,10 @@ A family or an office often shares one internet address, so these limits are hig
 
 - A dish has an **owner**: the user who added it. The starting dishes have no owner, so changing them needs `canEdit`.
 - A dish is **private** or **public**. A new one is private.
-- Only the owner and administrators can see, change and delete a **private** dish. For everyone else it looks like it doesn't exist. There are two exceptions, who can only read it: people who eat from a menu with that dish, and people with `canReview` while it waits for a review.
+- Only the owner and administrators can see, change and delete a **private** dish. For everyone else it looks like it doesn't exist. There are two exceptions, who can only read it: people who own a menu with that dish or eat from it, and people with `canReview` while it waits for a review.
 - Everyone can see a **public** dish. The owner and people with `canEdit` can change and delete it.
 - The list of dishes shows your own ones. A search looks through your own and all public ones. This is the same for administrators, so their own dishes don't get lost. They open a private dish of someone else by its address, or ask the search explicitly to include private dishes.
-- A menu is planned from the public dishes and the private ones of its owner. Everyone who eats from the menu can open the recipe of such a private dish. They can't change it, and don't find it in their own list or search.
+- A menu is planned from the public dishes and the private ones of its owner. Everyone who eats from the menu can open the recipe of such a private dish. So can the owner of an older menu, which can still contain private dishes of others. They can't change it, and don't find it in their own list or search.
 - The owner can ask to make a dish public. Then someone with `canReview` **approves** or **rejects** it. It stays private while it waits, and also after a rejection. This review comes after the first version of the apps. Until then every new dish stays private, and only the starting dishes are public.
 - An approved dish also stores **who approved it and when**.
 - A rejected dish stores **who rejected it, when and why**. The reason is required, and the owner can see it.

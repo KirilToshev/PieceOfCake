@@ -207,8 +207,11 @@
   <data name="NameIsMandatory" xml:space="preserve">
     <value>{0} must have a name.</value>
   </data>
-  <data name="NotEnoughDishesOfMenuType" xml:space="preserve">
-    <value>There are not enough dishes of menu type {0} to complete your menu.</value>
+  <data name="MealsWithoutDishes" xml:space="preserve">
+    <value>Add a dish for these meals first: {0}.</value>
+  </data>
+  <data name="OnlyAdminCanSearchPrivateDishes" xml:space="preserve">
+    <value>Only an administrator can search the private dishes of others.</value>
   </data>
   <data name="OnlyOwnerCanChange" xml:space="preserve">
     <value>{0} can only be changed or deleted by its owner or an administrator.</value>

@@ -3,6 +3,7 @@ using PieceOfCake.Core.Common;
 using PieceOfCake.Core.Common.Entities;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Resources;
+using PieceOfCake.Core.Common.Specifications;
 using PieceOfCake.Core.Common.ValueObjects;
 using PieceOfCake.Core.DishFeature.Entities;
 using PieceOfCake.Core.DishFeature.Specifications;
@@ -230,10 +231,17 @@ public class Menu : GuidEntity, IOwned
             .ToList();
     }
 
+    /// <summary>
+    /// Plans the menu from the public dishes and the private ones of its owner, also when an administrator asks for it.
+    /// </summary>
     public async Task<Result> GenerateCalendar(IDishRepository dishRepository, IResources resources, CancellationToken cancellationToken)
     {
+        Specification<Dish> allowed = new DishIsPublicSpecification();
+        if (OwnerId is { } ownerId)
+            allowed = allowed.Or(new DishOwnedBySpecification(ownerId));
+
         var dishes = await dishRepository.GetAsync(
-            new DishForMealOfTheDayTypesSpecification(MealOfTheDayTypes.Select(mt => mt.Id)),
+            new DishForMealOfTheDayTypesSpecification(MealOfTheDayTypes.Select(mt => mt.Id)).And(allowed),
             cancellationToken);
 
         // In the order of the day, so what is left of lunch is for dinner and not the other way around.

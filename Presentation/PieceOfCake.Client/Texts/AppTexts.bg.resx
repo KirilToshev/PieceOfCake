@@ -99,6 +99,9 @@
   <data name="FreePlace" xml:space="preserve">
     <value>Свободно място {0}</value>
   </data>
+  <data name="IncludePrivate" xml:space="preserve">
+    <value>Търсене и в личните ястия на другите</value>
+  </data>
   <data name="IngredientIncomplete" xml:space="preserve">
     <value>Попълнете продукта, количеството и мярката на всяка съставка.</value>
   </data>
@@ -174,6 +177,9 @@
   <data name="NoMenus" xml:space="preserve">
     <value>Все още нямате менюта.</value>
   </data>
+  <data name="NoOwnDishes" xml:space="preserve">
+    <value>Все още нямате свои ястия. Потърсете публично ястие или добавете първото си.</value>
+  </data>
   <data name="NotFound" xml:space="preserve">
     <value>Тази страница не съществува.</value>
   </data>
@@ -198,6 +204,9 @@
   <data name="Preparation" xml:space="preserve">
     <value>Приготвяне</value>
   </data>
+  <data name="Private" xml:space="preserve">
+    <value>Лично</value>
+  </data>
   <data name="Product" xml:space="preserve">
     <value>Продукт</value>
   </data>
@@ -219,8 +228,8 @@
   <data name="SavePassword" xml:space="preserve">
     <value>Запазване и вход</value>
   </data>
-  <data name="Search" xml:space="preserve">
-    <value>Търсене</value>
+  <data name="SearchDishes" xml:space="preserve">
+    <value>Търсене в свои и публични ястия</value>
   </data>
   <data name="SearchOrAdd" xml:space="preserve">
     <value>Търсене или добавяне</value>

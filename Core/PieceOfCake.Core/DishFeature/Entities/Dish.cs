@@ -3,6 +3,7 @@ using PieceOfCake.Core.Common;
 using PieceOfCake.Core.Common.Entities;
 using PieceOfCake.Core.Common.Resources;
 using PieceOfCake.Core.Common.ValueObjects;
+using PieceOfCake.Core.DishFeature.Enumerations;
 using PieceOfCake.Core.IngredientFeature.ValueObjects;
 using PieceOfCake.Core.MenuFeature.Entities;
 
@@ -31,6 +32,7 @@ public class Dish : GuidEntity, IOwned
         Name = name;
         Description = description;
         DishState = new States.DraftState(resources);
+        Visibility = DishVisibility.Private;
         _ingredients = ingredients.ToList();
         ServingSize = servingSize;
         MealOfTheDayTypes = mealOfTheDayTypes.ToList();
@@ -47,6 +49,11 @@ public class Dish : GuidEntity, IOwned
     public IEnumerable<MealOfTheDayType> MealOfTheDayTypes { get; protected set; }
 
     public States.DishState DishState { get; protected set; }
+
+    /// <summary>
+    /// Private until someone approves the dish.
+    /// </summary>
+    public DishVisibility Visibility { get; protected set; }
 
     public virtual IReadOnlyCollection<Ingredient> Ingredients => _ingredients.ToList().AsReadOnly();
 
@@ -138,6 +145,7 @@ public class Dish : GuidEntity, IOwned
             .Map(activeState =>
             {
                 DishState = activeState;
+                Visibility = DishVisibility.Public;
                 return Result.Success();
             });
     }

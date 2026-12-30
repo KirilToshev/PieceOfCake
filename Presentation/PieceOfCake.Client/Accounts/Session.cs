@@ -24,6 +24,8 @@ public class Session
     /// </summary>
     public AccountGetDto? User { get; private set; }
 
+    public bool IsAdmin => User is not null && User.Roles.Contains("admin");
+
     public event Action? Changed;
 
     /// <summary>

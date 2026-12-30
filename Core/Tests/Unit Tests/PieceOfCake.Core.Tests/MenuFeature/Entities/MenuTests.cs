@@ -354,6 +354,39 @@ public class MenuTests : TestsBase
     }
 
     [Fact]
+    public async Task Menu_Should_Be_Planned_From_Public_Dishes_And_Those_Of_Its_Owner ()
+    {
+        var lunch = _mealOfTheDayTypeFakes.Lunch;
+        Dish NewDish (string name, Guid? ownerId, bool isPublic = false)
+        {
+            var dish = Dish.Create(ownerId, name, "Description", 1, [lunch], _dishFakes.Lunch().Ingredients, Resources).Value;
+            if (isPublic)
+                Assert.True(dish.SubmitForApproval().IsSuccess && dish.Appove().IsSuccess);
+            return dish;
+        }
+
+        Guid ownerId = Guid.NewGuid(), someoneElse = Guid.NewGuid();
+        Dish[] dishes =
+        [
+            NewDish("Own", ownerId), NewDish("Of someone else", someoneElse), NewDish("Of a deleted account", null),
+            NewDish("Public", someoneElse, isPublic: true), NewDish("Starting dish", null, isPublic: true)
+        ];
+        _dishRepoMock.GetAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
+            .Returns(call => dishes.Where(call.Arg<Specification<Dish>>().IsSatisfiedBy).ToArray());
+
+        // Enough people for every dish.
+        async Task<IEnumerable<string>> Plan (Guid? menuOwnerId)
+        {
+            var menu = Menu.Create(menuOwnerId, DateTime.Now, DateTime.Now, NewUsers(5), [lunch], Resources).Value;
+            Assert.True((await menu.GenerateCalendar(_dishRepoMock, Resources, CancellationToken.None)).IsSuccess);
+            return menu.Dishes.Select(x => x.Name.Value);
+        }
+
+        Assert.Equal(["Own", "Public", "Starting dish"], await Plan(ownerId));
+        Assert.Equal(["Public", "Starting dish"], await Plan(null));
+    }
+
+    [Fact]
     public async Task Leftovers_Should_Go_To_The_Next_Meal_Of_The_Day ()
     {
         var (lunch, dinner) = (_mealOfTheDayTypeFakes.Lunch, _mealOfTheDayTypeFakes.Dinner);

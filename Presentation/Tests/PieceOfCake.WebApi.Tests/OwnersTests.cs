@@ -1,9 +1,12 @@
 using System.Net;
 using System.Net.Http.Headers;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using PieceOfCake.Contracts.DishFeature;
-using PieceOfCake.Contracts.IngredientFeature;
 using PieceOfCake.Contracts.MenuFeature;
+using PieceOfCake.Core.DishFeature.Enumerations;
+using PieceOfCake.DAL;
 using PieceOfCake.DAL.Identity;
 
 namespace PieceOfCake.WebApi.Tests;
@@ -33,21 +36,6 @@ public class OwnersTests(ApiFixture api) : IAsyncLifetime
         return (await response.Content.ReadFromJsonAsync<T>())!;
     }
 
-    private async Task<object> NewDish () => new
-    {
-        name = "Soup", description = "Description", servingSize = 2,
-        mealOfTheDayTypeIds = new[] { (await _owner.GetFromJsonAsync<MealOfTheDayTypeDto[]>("/api/meal-of-the-day-types"))![0].Id },
-        ingredientsDtos = new[]
-        {
-            new
-            {
-                quantity = 1,
-                measureUnitId = (await _owner.GetFromJsonAsync<MeasureUnitGetDto[]>("/api/measure-units"))![0].Id,
-                productId = (await _owner.GetFromJsonAsync<ProductGetDto[]>("/api/products"))![0].Id
-            }
-        }
-    };
-
     /// <summary>
     /// For creating and for editing a menu. Each ignores the fields of the other.
     /// </summary>
@@ -69,36 +57,151 @@ public class OwnersTests(ApiFixture api) : IAsyncLifetime
         return json;
     }
 
-    [Fact]
-    public async Task Dish_Should_Only_Be_Changed_By_Its_Owner_Or_With_The_Claim ()
+    /// <summary>
+    /// The API can't approve a dish yet.
+    /// </summary>
+    private async Task MakePublic (Guid dishId)
     {
-        var body = await NewDish();
+        await using var scope = api.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<PocDbContext>().Dishes.Where(x => x.Id == dishId)
+            .ExecuteUpdateAsync(x => x.SetProperty(dish => dish.Visibility, DishVisibility.Public));
+    }
+
+    /// <summary>
+    /// Whether the dish is in the list and in a search of this user.
+    /// </summary>
+    private static async Task<(bool IsListed, bool IsFound)> Find (HttpClient client, DishDto dish)
+    {
+        var listed = await client.GetFromJsonAsync<DishDto[]>("/api/dishes");
+        var found = await client.GetFromJsonAsync<DishDto[]>($"/api/dishes/search?text={dish.Name[1..].ToUpperInvariant()}");
+        return (listed!.Any(x => x.Id == dish.Id), found!.Any(x => x.Id == dish.Id));
+    }
+
+    [Theory]
+    [InlineData(ApiFixture.NoClaims)]
+    [InlineData(Claims.CanEdit)]
+    [InlineData(Claims.CanReview)]
+    public async Task Private_Dish_Should_Look_Missing_To_Others (string access)
+    {
+        var someoneElse = api.CreateSignedInClient(access);
+        var body = await api.NewDish($"Soup {Guid.NewGuid():N}");
         var dish = await Read<DishDto>(await _owner.PostAsJsonAsync("/api/dishes", body), HttpStatusCode.Created);
         var url = $"/api/dishes/{dish.Id}";
         var update = WithId(body, dish.Id);
 
+        foreach (var refused in new[]
+        {
+            await someoneElse.GetAsync(url), await someoneElse.PutAsJsonAsync(url, update), await someoneElse.DeleteAsync(url)
+        })
+            Assert.Contains("does not exist", (await Read<ProblemDetails>(refused, HttpStatusCode.NotFound)).Detail);
+        Assert.Equal((false, false), await Find(someoneElse, dish));
+        var search = $"/api/dishes/search?text={dish.Name}&includePrivate=true";
+        foreach (var client in new[] { someoneElse, _owner })
+            Assert.Contains("Only an administrator", (await Read<ProblemDetails>(await client.GetAsync(search), HttpStatusCode.Forbidden)).Detail);
+
+        Assert.Equal((true, true), await Find(_owner, dish));
         Assert.True((await _owner.GetFromJsonAsync<DishDto>(url))!.CanChange);
-        Assert.False((await _someoneElse.GetFromJsonAsync<DishDto>(url))!.CanChange);
-        Assert.True((await _editor.GetFromJsonAsync<DishDto>(url))!.CanChange);
-        Assert.True((await _admin.GetFromJsonAsync<DishDto>(url))!.CanChange);
-
-        foreach (var refused in new[] { await _someoneElse.PutAsJsonAsync(url, update), await _someoneElse.DeleteAsync(url) })
-            Assert.Contains("by its owner", (await Read<ProblemDetails>(refused, HttpStatusCode.Forbidden)).Detail);
-
         await Read<DishDto>(await _owner.PutAsJsonAsync(url, update), HttpStatusCode.OK);
-        await Read<DishDto>(await _editor.PutAsJsonAsync(url, update), HttpStatusCode.OK);
+
+        // Administrators can open it by its address, but only find it when they ask for private dishes.
+        Assert.Equal((false, false), await Find(_admin, dish));
+        Assert.Equal([dish.Id], (await _admin.GetFromJsonAsync<DishDto[]>(search))!.Select(x => x.Id));
+        Assert.True((await _admin.GetFromJsonAsync<DishDto>(url))!.CanChange);
         await Read<DishDto>(await _admin.PutAsJsonAsync(url, update), HttpStatusCode.OK);
         // The owner stays the same when someone else changes the dish.
-        Assert.Equal(HttpStatusCode.NoContent, (await _owner.DeleteAsync(url)).StatusCode);
+        Assert.Equal((true, true), await Find(_owner, dish));
+        Assert.Equal(HttpStatusCode.NoContent, (await _admin.DeleteAsync(url)).StatusCode);
+    }
 
-        dish = await Read<DishDto>(await _owner.PostAsJsonAsync("/api/dishes", body), HttpStatusCode.Created);
-        Assert.Equal(HttpStatusCode.NoContent, (await _editor.DeleteAsync($"/api/dishes/{dish.Id}")).StatusCode);
+    [Fact]
+    public async Task Public_Dish_Should_Be_Seen_By_Everyone_But_Only_Changed_By_Its_Owner_Or_With_The_Claim ()
+    {
+        var body = await api.NewDish($"Soup {Guid.NewGuid():N}");
+        var dish = await Read<DishDto>(await _owner.PostAsJsonAsync("/api/dishes", body), HttpStatusCode.Created);
+        var url = $"/api/dishes/{dish.Id}";
+        var update = WithId(body, dish.Id);
+        await MakePublic(dish.Id);
+
+        Assert.Equal((true, true), await Find(_owner, dish));
+        foreach (var (client, canChange) in new[] { (_someoneElse, false), (_editor, true), (_admin, true) })
+        {
+            Assert.Equal((false, true), await Find(client, dish));
+            Assert.Equal(canChange, (await client.GetFromJsonAsync<DishDto>(url))!.CanChange);
+        }
+
+        foreach (var refused in new[] { await _someoneElse.PutAsJsonAsync(url, update), await _someoneElse.DeleteAsync(url) })
+            Assert.Contains("by its owner or an editor", (await Read<ProblemDetails>(refused, HttpStatusCode.Forbidden)).Detail);
+
+        // It stays public when an editor or an administrator changes it.
+        await Read<DishDto>(await _editor.PutAsJsonAsync(url, update), HttpStatusCode.OK);
+        await Read<DishDto>(await _admin.PutAsJsonAsync(url, update), HttpStatusCode.OK);
+        Assert.Equal((false, true), await Find(_someoneElse, dish));
+        Assert.Equal(HttpStatusCode.NoContent, (await _editor.DeleteAsync(url)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Private_Dish_Should_Only_Be_Read_By_People_Who_Own_A_Menu_With_It_Or_Eat_From_It ()
+    {
+        // The only dish for this meal, so the menu has to use it.
+        var created = await _admin.PostAsJsonAsync("/api/meal-of-the-day-types", new { name = $"Meal {Guid.NewGuid():N}"[..20] });
+        var mealTypeId = (await Read<MealOfTheDayTypeDto>(created, HttpStatusCode.Created)).Id;
+        var body = await api.NewDish($"Soup {Guid.NewGuid():N}", mealTypeId);
+        var dish = await Read<DishDto>(await _owner.PostAsJsonAsync("/api/dishes", body), HttpStatusCode.Created);
+        var url = $"/api/dishes/{dish.Id}";
+        var menu = await Read<MenuGetDto>(await _owner.PostAsJsonAsync("/api/menus", new
+        {
+            startDate = "2026-01-01", endDate = "2026-01-01", mealOfTheDayTypes = new[] { mealTypeId },
+            people = new[] { User(await ApiFixture.GetUserId(_someoneElse)) }
+        }), HttpStatusCode.Created);
+
+        // Being in the menu isn't enough: its calendar has to contain the dish.
+        await Read<ProblemDetails>(await _someoneElse.GetAsync(url), HttpStatusCode.NotFound);
+        await Read<MenuGetDto>(await _owner.PostAsync($"/api/menus/{menu.Id}/calendar", null), HttpStatusCode.OK);
+
+        Assert.False((await Read<DishDto>(await _someoneElse.GetAsync(url), HttpStatusCode.OK)).CanChange);
+        Assert.Equal((false, false), await Find(_someoneElse, dish));
+        await Read<ProblemDetails>(await _editor.GetAsync(url), HttpStatusCode.NotFound);
+        foreach (var refused in new[] { await _someoneElse.PutAsJsonAsync(url, WithId(body, dish.Id)), await _someoneElse.DeleteAsync(url) })
+            Assert.Contains("by its owner or an administrator", (await Read<ProblemDetails>(refused, HttpStatusCode.Forbidden)).Detail);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await _someoneElse.DeleteAsync($"/api/menus/{menu.Id}/people/1")).StatusCode);
+        await Read<ProblemDetails>(await _someoneElse.GetAsync(url), HttpStatusCode.NotFound);
+
+        // An older menu can contain the private dish of someone else. Its owner doesn't have to eat from it.
+        var newOwnerId = await ApiFixture.GetUserId(_someoneElse);
+        await using (var scope = api.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<PocDbContext>().Menus.Where(x => x.Id == menu.Id)
+                .ExecuteUpdateAsync(x => x.SetProperty(changed => changed.OwnerId, newOwnerId));
+        Assert.False((await Read<DishDto>(await _someoneElse.GetAsync(url), HttpStatusCode.OK)).CanChange);
+        await Read<ProblemDetails>(await _editor.GetAsync(url), HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Menu_Should_Not_Be_Planned_From_Private_Dishes_Of_Others ()
+    {
+        // The only dish for this meal.
+        var created = await _admin.PostAsJsonAsync("/api/meal-of-the-day-types", new { name = $"Meal {Guid.NewGuid():N}"[..20] });
+        var mealTypeId = (await Read<MealOfTheDayTypeDto>(created, HttpStatusCode.Created)).Id;
+        var dish = await Read<DishDto>(await _owner.PostAsJsonAsync("/api/dishes", await api.NewDish("Soup", mealTypeId)), HttpStatusCode.Created);
+        var menu = await Read<MenuGetDto>(await _someoneElse.PostAsJsonAsync("/api/menus", new
+        {
+            startDate = "2026-01-01", endDate = "2026-01-01", mealOfTheDayTypes = new[] { mealTypeId }, people = new[] { User(_ownerId) }
+        }), HttpStatusCode.Created);
+        var url = $"/api/menus/{menu.Id}/calendar";
+
+        // Neither because its owner eats from the menu, nor because an administrator can see the dish.
+        foreach (var client in new[] { _someoneElse, _admin })
+            Assert.Contains("Add a dish for these meals first: Meal", (await Read<ProblemDetails>(await client.PostAsync(url, null), HttpStatusCode.BadRequest)).Detail);
+
+        await MakePublic(dish.Id);
+        var planned = await Read<MenuGetDto>(await _someoneElse.PostAsync(url, null), HttpStatusCode.OK);
+        Assert.Equal([dish.Id], planned.CalendarItems.SelectMany(x => x.MealOfTheDayTypeDtos).SelectMany(x => x.Dishes).Select(x => x.Id));
     }
 
     [Fact]
     public async Task Starting_Dish_Should_Only_Be_Changed_With_The_Claim ()
     {
-        var id = (await _owner.GetFromJsonAsync<DishDto[]>("/api/dishes"))!.First(x => x.Name == "Lentil soup").Id;
+        var id = await api.FindStartingDish();
 
         await Read<ProblemDetails>(await _owner.DeleteAsync($"/api/dishes/{id}"), HttpStatusCode.Forbidden);
         Assert.True((await _editor.GetFromJsonAsync<DishDto>($"/api/dishes/{id}"))!.CanChange);
