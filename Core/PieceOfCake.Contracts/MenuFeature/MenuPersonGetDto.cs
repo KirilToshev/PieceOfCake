@@ -1,6 +1,8 @@
 namespace PieceOfCake.Contracts.MenuFeature;
 
 /// <summary>
-/// Someone without an account only has a name. A user has an id and an email address.
+/// Someone who eats from a menu.
 /// </summary>
-public record MenuPersonGetDto(ushort Place, Guid? UserId, string? Email, string? Name);
+/// <param name="UserId">Empty for someone without an account.</param>
+/// <param name="Name">For a user, the display name, or the email address when they have none.</param>
+public record MenuPersonGetDto(ushort Place, Guid? UserId, string Name);

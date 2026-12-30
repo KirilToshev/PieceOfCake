@@ -223,7 +223,7 @@ public class WebAppTests(ApiFixture api)
         Assert.Contains("at least 6 characters", register.Error);
         Assert.Null(register.Confirmation);
 
-        register.Password = "Correct-horse-1";
+        (register.Password, register.DisplayName) = ("Correct-horse-1", " Anna ");
         await register.RegisterCommand.ExecuteAsync(null);
         Assert.Null(register.Error);
         Assert.Empty(register.Password);
@@ -243,7 +243,8 @@ public class WebAppTests(ApiFixture api)
         await confirmation.ConfirmCommand.ExecuteAsync(null);
         Assert.Null(confirmation.Error);
         Assert.False(confirmation.IsNewCodeSent);
-        Assert.Equal(email, app.GetRequiredService<Session>().User?.Email);
+        var user = app.GetRequiredService<Session>().User!;
+        Assert.Equal((email, "Anna"), (user.Email, user.DisplayName));
     }
 
     [Fact]

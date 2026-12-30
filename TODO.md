@@ -99,7 +99,7 @@ Two apps in .NET that use the Web API. The web app comes first.
   - [x] Deleting an account removes the private dishes and keeps the public ones, except that dishes in menus of others always stay
   - [x] Web app: the list with your own dishes, a search that also shows public ones, and a mark that says which dishes are private. Someone new has no dishes yet and starts on this page, so it then suggests to search or to add the first one. Administrators get a checkbox that also searches the private dishes of others
 - [x] Show Bulgarian when the browser asks for `bg`, and not only for `bg-BG`. Which of the two a browser sends depends on its settings
-- [x] Web app: choose English or Bulgarian with the flags next to your email address. The choice is saved in the settings of the account (new migration)
+- [x] Web app: choose English or Bulgarian with the flags next to your name. The choice is saved in the settings of the account (new migration)
 - [x] Web app: the list of menus, and a page for each menu
   - `/menus` shows the menus from `GET /api/menus`, the newest period first: the name, or the period when it has none, the number of people and the meal types. It also says when the menu belongs to someone else
   - `/menus/{id}` shows the calendar: a card for each day, with its meals, and who eats which dish. The dishes are links. On a phone the days are below each other. The calendar starts with today, and the days before it are behind "Earlier days"
@@ -115,8 +115,8 @@ Two apps in .NET that use the Web API. The web app comes first.
   - [x] Give and take away the role `admin` on `/users` too. The page asks first, and has no button for your own role
   - [x] The claim `canManageAdmin`: only administrators with this claim can take the role `admin` away, and give and take away the claim itself. Every administrator can give the role. The first one gets it from `infra/main/first-admin.sql`
   - [ ] When it is released: run `infra/main/first-admin.sql` again in SSMS, with the address of the first administrator, and sign in again. Until then nobody can take away the role
-- [ ] **This is the next step.** Give accounts a display name. In a menu, users show up with their email address now, and people without an account with a name. `GET /api/meals` shows the owner of each menu with their email address too
-- [ ] Android app, with `PieceOfCake.Client`. It needs its own way to sign in, an `ILoginMethod` that keeps the token, and an `ILanguageSwitcher`. An iPhone app can come later from the same project, but needs a Mac to build it and a paid Apple developer account
+- [x] Give accounts a display name (new migration), which others see in menus instead of the email address. People choose it when they register or on `/account`. It is optional, because older accounts have none: others then still see the address
+- [ ] **This is the next step.** Android app, with `PieceOfCake.Client`. It needs its own way to sign in, an `ILoginMethod` that keeps the token, and an `ILanguageSwitcher`. An iPhone app can come later from the same project, but needs a Mac to build it and a paid Apple developer account
 - [ ] Invite someone to a menu with a link, also when they have no account yet
 - [ ] Turn a name in a menu into a user, for when they get an account. They keep their place and dishes. The invite link may do this already: whoever opens it takes the place. Never match names automatically, because a stranger with the same name would see the menu. Until then, the owner can remove the name and add the user by email address
 

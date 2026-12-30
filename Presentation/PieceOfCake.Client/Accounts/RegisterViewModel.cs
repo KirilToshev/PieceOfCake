@@ -13,6 +13,12 @@ public partial class RegisterViewModel(ApiClient api, Session session) : Observa
     [ObservableProperty]
     public partial string Password { get; set; } = "";
 
+    /// <summary>
+    /// Optional. Without a name, others see the email address.
+    /// </summary>
+    [ObservableProperty]
+    public partial string DisplayName { get; set; } = "";
+
     [ObservableProperty]
     public partial string? Error { get; private set; }
 
@@ -27,7 +33,7 @@ public partial class RegisterViewModel(ApiClient api, Session session) : Observa
     {
         Error = null;
         var credentials = new CredentialsDto(Email.Trim(), Password);
-        var result = await api.PostAsync("api/account/register", credentials);
+        var result = await api.PostAsync("api/account/register", new RegisterDto(credentials.Email, Password, DisplayName.Trim()));
         if (result.IsFailure)
         {
             Error = result.Error.Text;

@@ -79,6 +79,8 @@ public class UserErrors : IUserErrors
 
     public string CodeIsWrong => GetString(nameof(CodeIsWrong));
 
+    public string DisplayNameHasAtSign => GetString(nameof(DisplayNameHasAtSign));
+
     public string EmailAlreadyExists => GetString(nameof(EmailAlreadyExists));
 
     public string EmailIsInvalid => GetString(nameof(EmailIsInvalid));

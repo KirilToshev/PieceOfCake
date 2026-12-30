@@ -18,6 +18,7 @@
                 <input type="email" name="email" autocomplete="username" required @bind="Model.Email" />
             </label>
             <NewPasswordInput Label="@Texts["Password"]" @bind-Value="Model.Password" />
+            <DisplayNameInput @bind-Value="Model.DisplayName" />
             <FormStatus Error="@Model.Error" />
             <button type="submit" disabled="@Model.RegisterCommand.IsRunning">@Texts["CreateAccount"]</button>
         </form>

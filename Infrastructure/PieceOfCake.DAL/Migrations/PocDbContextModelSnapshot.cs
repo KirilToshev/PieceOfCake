@@ -17,7 +17,7 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230204457_AddUserSettings";
+    public override string LastMigrationId => "20261230210842_AddDisplayName";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -450,6 +450,10 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("ConcurrencyStamp")
                     .IsConcurrencyToken()
                     .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("DisplayName")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
 
                 b.Property<string>("Email")
                     .HasMaxLength(256)

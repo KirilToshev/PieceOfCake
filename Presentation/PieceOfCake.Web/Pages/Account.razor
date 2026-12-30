@@ -4,6 +4,7 @@
 <PageTitle>@Texts["Account"] - PieceOfCake</PageTitle>
 <h1>@Texts["Account"]</h1>
 <p>@Model.Email</p>
+<DisplayNameForm />
 
 <h2>@Texts["ChangePassword"]</h2>
 <form class="card" @onsubmit="() => Model.SaveCommand.ExecuteAsync(null)">

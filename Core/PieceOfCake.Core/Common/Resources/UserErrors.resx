@@ -132,6 +132,9 @@
   <data name="DishMustHaveMenuOfTheDayType" xml:space="preserve">
     <value>Choose at least one meal, such as breakfast or lunch.</value>
   </data>
+  <data name="DisplayNameHasAtSign" xml:space="preserve">
+    <value>A name can't contain @, because others could take it for an email address.</value>
+  </data>
   <data name="EmailAlreadyExists" xml:space="preserve">
     <value>There is already an account with the email address {0}.</value>
   </data>
