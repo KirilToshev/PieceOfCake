@@ -12,6 +12,7 @@ What people can do in PieceOfCake, seen from the business side. Agreed on 2026-1
 - A code works for 15 minutes and for 5 tries. After that, or when the email never came, people ask for a new one. Only the newest code works.
 - We send codes and not links, because they work the same in both apps, and don't need a web page.
 - When someone registers with the address of someone else, they can't use the account. The real owner can take it over with "forgot password".
+- The web app is in English or Bulgarian. At first the browser decides which one. Someone who is signed in can **choose the language** with the flags next to their email address. It is saved with their account, so they get it on every device.
 - Emails are in English or Bulgarian, like the app of the person who asked for it.
 
 Nobody can do these things too often. Whoever does gets an error 429, which also says how long to wait:
@@ -130,6 +131,7 @@ A phone that is still signed in can use the app for up to an hour, because its t
 
 - Accounts are kept in our own database with ASP.NET Core Identity. The web app signs in with a cookie and the mobile app with a token.
 - The pages and files of the web app are open to everyone, because they contain no data. The app asks people to sign in, and the API checks every request.
+- What people choose for themselves is in columns of the table `AspNetUsers` that start with `Settings_`. The web app also keeps the language in a cookie, because the pages must open without the database. The cookie stays after signing out, and changes when someone else signs in.
 - Dishes and menus only store the id of a user. Core knows nothing about passwords or how people sign in, so the login can be replaced later.
 - The table `MenuPerson` stores who has which place in a menu, with either the id of a user or a name. Empty places are not stored.
 - Which user eats which dish follows from the menu: its calendar and the user's place. Dishes don't store it, because a dish is a recipe that many menus can use, and the calendar can be generated again.

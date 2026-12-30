@@ -195,10 +195,12 @@ public class WebAppMenuTests(ApiFixture api) : IAsyncLifetime
         }
     }
 
-    [Fact]
-    public async Task Menu_That_Is_Over_Should_Show_All_Days_In_The_Language_Of_The_User()
+    [Theory]
+    [InlineData("bg-BG")]
+    [InlineData("bg")]
+    public async Task Menu_That_Is_Over_Should_Show_All_Days_In_The_Language_Of_The_User(string language)
     {
-        UseLanguage("bg-BG");
+        UseLanguage(language);
         var mealType = await NewMealType("Soup");
         var menu = await NewMenu(mealType, new(2026, 1, 1), new(2026, 1, 2), null, Named("Maria"), Named("Ivan"));
 

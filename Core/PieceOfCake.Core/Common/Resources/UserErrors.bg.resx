@@ -162,6 +162,9 @@
   <data name="ItemIsInUse" xml:space="preserve">
     <value>{0} не може да се изтрие, защото се използва в {1}.</value>
   </data>
+  <data name="LanguageNotFound" xml:space="preserve">
+    <value>Този език не се поддържа. Изберете един от следните: {0}.</value>
+  </data>
   <data name="LoginFailed" xml:space="preserve">
     <value>Грешен имейл адрес или парола.</value>
   </data>

@@ -98,7 +98,11 @@ public class ApiTests(ApiFixture api)
     [Theory]
     [InlineData("en-US", "Product must have a name.")]
     [InlineData("bg-BG", "Продукт трябва да има име.")]
+    [InlineData("bg", "Продукт трябва да има име.")]
     [InlineData("fr-FR", "Product must have a name.")]
+    // The first language that we have.
+    [InlineData("fr-FR,bg;q=0.9,en;q=0.8", "Продукт трябва да има име.")]
+    [InlineData("en-GB,bg;q=0.9", "Product must have a name.")]
     public async Task Error_Should_Use_The_Requested_Language (string language, string expected)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/products") { Content = JsonContent.Create(new { name = "" }) };

@@ -45,6 +45,13 @@ Content-Type: application/json
 GET {{host}}/api/account
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
+### Choose the language of the web app: "en" or "bg", or null to leave it to the browser
+PUT {{host}}/api/account/settings
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "language": "bg" }
+
 ### Delete your account for good, with your menus and your private dishes
 POST {{host}}/api/account/delete
 Authorization: Bearer {{login.response.body.$.accessToken}}
@@ -93,7 +100,7 @@ Content-Type: application/json
 POST {{host}}/api/products
 Authorization: Bearer {{login.response.body.$.accessToken}}
 Content-Type: application/json
-Accept-Language: bg-BG
+Accept-Language: bg
 
 { "name": "" }
 

@@ -11,12 +11,14 @@ namespace PieceOfCake.Client;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers what both apps share. Each app adds its own <see cref="HttpClient"/> and <see cref="ILoginMethod"/>.
+    /// Registers what both apps share. Each app adds its own <see cref="HttpClient"/>, <see cref="ILoginMethod"/>
+    /// and <see cref="ILanguageSwitcher"/>.
     /// </summary>
     public static IServiceCollection AddClient(this IServiceCollection services) => services
         .AddLocalization()
         .AddSingleton<ApiClient>()
         .AddSingleton<Session>()
+        .AddTransient<LanguageViewModel>()
         .AddTransient<LoginViewModel>()
         .AddTransient<RegisterViewModel>()
         .AddTransient<ForgotPasswordViewModel>()

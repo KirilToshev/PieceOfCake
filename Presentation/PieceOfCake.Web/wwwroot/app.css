@@ -57,6 +57,27 @@ nav {
     overflow-wrap: anywhere;
 }
 
+.languages {
+    display: flex;
+    gap: 0.25rem;
+}
+
+.languages button {
+    padding: 0.4rem;
+    background: transparent;
+}
+
+.languages button[aria-pressed=true] {
+    border-color: var(--accent);
+}
+
+/* The outline is for the white part of the Bulgarian flag. */
+.flag {
+    display: block;
+    width: 1.75rem;
+    outline: 1px solid var(--border);
+}
+
 a {
     color: var(--accent);
 }

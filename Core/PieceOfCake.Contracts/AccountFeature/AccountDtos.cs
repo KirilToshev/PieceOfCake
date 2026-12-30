@@ -1,3 +1,5 @@
+using PieceOfCake.Contracts.Common;
+
 namespace PieceOfCake.Contracts.AccountFeature;
 
 public record CredentialsDto(string Email, string Password);
@@ -16,7 +18,14 @@ public record AccountDeleteDto(string Password);
 
 /// <param name="CanEdit">May change and delete what everyone shares, such as products. The apps only show those buttons then.</param>
 /// <param name="CanManageAdmin">May take the admin role away from others, and choose who else can.</param>
-public record AccountGetDto(Guid Id, string Email, IEnumerable<string> Roles, bool CanEdit, bool CanManageAdmin);
+public record AccountGetDto(
+    Guid Id, string Email, IEnumerable<string> Roles, bool CanEdit, bool CanManageAdmin, UserSettingsDto Settings);
+
+/// <summary>
+/// What people choose for themselves.
+/// </summary>
+/// <param name="Language">One of the <see cref="Languages"/>. Without one, the browser or phone decides.</param>
+public record UserSettingsDto(string? Language);
 
 public record UserGetDto(Guid Id, string Email);
 

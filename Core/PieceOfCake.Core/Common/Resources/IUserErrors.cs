@@ -40,6 +40,7 @@ public interface IUserErrors
     public string EmailIsInvalid { get; }
     public string EmailNotConfirmed { get; }
     public string EmailNotFound { get; }
+    public string LanguageNotFound { get; }
     public string LoginFailed { get; }
     public string LoginLockedOut { get; }
     public string OwnAdminAccount { get; }

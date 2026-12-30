@@ -2,9 +2,11 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Endpoints;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 using PieceOfCake.Client;
 using PieceOfCake.Client.Accounts;
 using PieceOfCake.Client.Dishes;
@@ -22,12 +24,19 @@ public class WebAppTests(ApiFixture api)
     /// <summary>
     /// What the web app registers in its own Program.cs.
     /// </summary>
-    internal static ServiceProvider NewWebApp(HttpClient http) => new ServiceCollection()
-        .AddLogging()
-        .AddSingleton(http)
-        .AddSingleton<ILoginMethod, CookieLogin>()
-        .AddClient()
-        .BuildServiceProvider();
+    internal static ServiceProvider NewWebApp(HttpClient http, FakeBrowser? browser = null)
+    {
+        browser ??= new FakeBrowser();
+        return new ServiceCollection()
+            .AddLogging()
+            .AddSingleton(http)
+            .AddSingleton<IJSRuntime>(browser)
+            .AddSingleton<NavigationManager>(browser)
+            .AddSingleton<ILoginMethod, CookieLogin>()
+            .AddSingleton<ILanguageSwitcher, BrowserLanguage>()
+            .AddClient()
+            .BuildServiceProvider();
+    }
 
     internal static async Task<string?> SignIn(IServiceProvider app, string email, string password)
     {
@@ -69,6 +78,22 @@ public class WebAppTests(ApiFixture api)
         Assert.Contains(files, x => x.StartsWith("_framework/resource-collection."));
         foreach (var file in files)
             Assert.True((await client.GetAsync($"/{file}")).IsSuccessStatusCode, file);
+    }
+
+    /// <summary>
+    /// Blazor gives the web app the same language as this page.
+    /// </summary>
+    [Theory]
+    [InlineData("bg-BG,bg;q=0.9,en;q=0.8", "bg")]
+    [InlineData("bg", "bg")]
+    [InlineData("en-GB,bg;q=0.9", "en")]
+    [InlineData("fr-FR", "en")]
+    public async Task Page_Should_Use_The_Language_Of_The_Browser(string language, string expected)
+    {
+        var client = api.CreateClient();
+        client.DefaultRequestHeaders.Add("Accept-Language", language);
+
+        Assert.Contains($"<html lang=\"{expected}\"", await client.GetStringAsync("/"));
     }
 
     /// <summary>

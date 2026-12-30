@@ -17,7 +17,7 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229214202_AddDishVisibility";
+    public override string LastMigrationId => "20261230204457_AddUserSettings";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -491,6 +491,16 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("UserName")
                     .HasMaxLength(256)
                     .HasColumnType("nvarchar(256)");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Settings", "PieceOfCake.DAL.Identity.User.Settings#UserSettings", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<string>("Language")
+                            .HasMaxLength(10)
+                            .IsUnicode(false)
+                            .HasColumnType("varchar(10)");
+                    });
 
                 b.HasKey("Id");
 
