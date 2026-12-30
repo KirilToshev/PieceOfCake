@@ -87,6 +87,8 @@ public class UserErrors : IUserErrors
 
     public string EmailNotFound => GetString(nameof(EmailNotFound));
 
+    public string LanguageNotFound => GetString(nameof(LanguageNotFound));
+
     public string LoginFailed => GetString(nameof(LoginFailed));
 
     public string LoginLockedOut => GetString(nameof(LoginLockedOut));

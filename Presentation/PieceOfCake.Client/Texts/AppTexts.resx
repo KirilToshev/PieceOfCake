@@ -186,6 +186,9 @@
   <data name="ItemNotFound" xml:space="preserve">
     <value>“{0}” no longer exists. Maybe someone deleted it.</value>
   </data>
+  <data name="Language" xml:space="preserve">
+    <value>Language</value>
+  </data>
   <data name="LastDay" xml:space="preserve">
     <value>Last day</value>
   </data>

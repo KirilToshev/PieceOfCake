@@ -2,9 +2,11 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Endpoints;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 using PieceOfCake.Client;
 using PieceOfCake.Client.Accounts;
 using PieceOfCake.Client.Dishes;
@@ -22,12 +24,19 @@ public class WebAppTests(ApiFixture api)
     /// <summary>
     /// What the web app registers in its own Program.cs.
     /// </summary>
-    internal static ServiceProvider NewWebApp(HttpClient http) => new ServiceCollection()
-        .AddLogging()
-        .AddSingleton(http)
-        .AddSingleton<ILoginMethod, CookieLogin>()
-        .AddClient()
-        .BuildServiceProvider();
+    internal static ServiceProvider NewWebApp(HttpClient http, FakeBrowser? browser = null)
+    {
+        browser ??= new FakeBrowser();
+        return new ServiceCollection()
+            .AddLogging()
+            .AddSingleton(http)
+            .AddSingleton<IJSRuntime>(browser)
+            .AddSingleton<NavigationManager>(browser)
+            .AddSingleton<ILoginMethod, CookieLogin>()
+            .AddSingleton<ILanguageSwitcher, BrowserLanguage>()
+            .AddClient()
+            .BuildServiceProvider();
+    }
 
     internal static async Task<string?> SignIn(IServiceProvider app, string email, string password)
     {

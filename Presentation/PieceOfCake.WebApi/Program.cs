@@ -2,6 +2,7 @@ using PieceOfCake.Application.AccountFeature.Services;
 using PieceOfCake.Application.DishFeature.Services;
 using PieceOfCake.Application.IngredientFeature.Services;
 using PieceOfCake.Application.MenuFeature.Services;
+using PieceOfCake.Contracts.Common;
 using PieceOfCake.Core.Common.Resources;
 using PieceOfCake.DAL;
 using PieceOfCake.WebApi.Accounts;
@@ -51,10 +52,11 @@ if(!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-// Picks the language of the error messages, the emails and the web app from the Accept-Language header.
+// Picks the language of the error messages, the emails and the web app: the one in the cookie, which the web app sets
+// for users who chose a language, or else one from the Accept-Language header.
 // Browsers send a language with or without a country. .NET uses "bg" for "bg-BG", but not the other way around.
 // Without "en", someone who asks for British English first and Bulgarian second would get Bulgarian.
-string[] cultures = ["en-US", "en", "bg-BG", "bg"];
+string[] cultures = ["en-US", Languages.English, "bg-BG", Languages.Bulgarian];
 app.UseRequestLocalization(options => options
     .SetDefaultCulture(cultures[0])
     .AddSupportedCultures(cultures)

@@ -162,6 +162,9 @@
   <data name="ItemIsInUse" xml:space="preserve">
     <value>{0} can't be deleted, because it is used in {1}.</value>
   </data>
+  <data name="LanguageNotFound" xml:space="preserve">
+    <value>This language isn't available. Choose one of these: {0}.</value>
+  </data>
   <data name="LoginFailed" xml:space="preserve">
     <value>The email address or password is wrong.</value>
   </data>

@@ -19,6 +19,7 @@
                 </AuthorizeView>
             </nav>
             <a href="account" class="user" title="@Texts["Account"]">@context.User.Identity?.Name</a>
+            <LanguageButtons />
             <button type="button" class="quiet" @onclick="Session.SignOutAsync">@Texts["SignOut"]</button>
         </AuthorizeView>
     </header>

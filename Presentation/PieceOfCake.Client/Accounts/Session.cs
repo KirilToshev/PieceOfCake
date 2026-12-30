@@ -16,11 +16,13 @@ public class Session
 
     private readonly ApiClient _api;
     private readonly ILoginMethod _loginMethod;
+    private readonly ILanguageSwitcher _languageSwitcher;
 
-    public Session(ApiClient api, ILoginMethod loginMethod)
+    public Session(ApiClient api, ILoginMethod loginMethod, ILanguageSwitcher languageSwitcher)
     {
         _api = api;
         _loginMethod = loginMethod;
+        _languageSwitcher = languageSwitcher;
         _api.LoginRefused += () => SetUser(null);
     }
 
@@ -40,7 +42,11 @@ public class Session
     {
         var result = await _api.GetAsync<AccountGetDto>("api/account");
         if (result.IsSuccess)
+        {
+            await _languageSwitcher.FollowAsync(result.Value.Settings.Language);
             SetUser(result.Value);
+        }
+
         return result;
     }
 
@@ -49,6 +55,12 @@ public class Session
 
     public Task<UnitResult<ApiError>> SignOutAsync() =>
         _loginMethod.SignOutAsync().Tap(() => SetUser(null));
+
+    /// <summary>
+    /// Saves the language with the account, so the user gets it on every device.
+    /// </summary>
+    public Task<UnitResult<ApiError>> ChooseLanguageAsync(string language) =>
+        _api.PutAsync("api/account/settings", new UserSettingsDto(language)).Tap(() => _languageSwitcher.SwitchAsync(language));
 
     /// <summary>
     /// Deletes the account of the user for good. The API ends the login too.
