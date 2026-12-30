@@ -71,6 +71,14 @@ public class UserErrors : IUserErrors
 
     public string MenuPersonNeedsUserOrName => GetString(nameof(MenuPersonNeedsUserOrName));
 
+    public string MenuPlaceHasUser => GetString(nameof(MenuPlaceHasUser));
+
+    public string MenuPlaceNotFound => GetString(nameof(MenuPlaceNotFound));
+
+    public string AlreadyInMenu => GetString(nameof(AlreadyInMenu));
+
+    public string InvitationNotFound => GetString(nameof(InvitationNotFound));
+
     public string DishMustHaveMenuOfTheDayType => GetString(nameof(DishMustHaveMenuOfTheDayType));
 
     public string MealOfTheDayTypeAlreadyExists => GetString(nameof(MealOfTheDayTypeAlreadyExists));

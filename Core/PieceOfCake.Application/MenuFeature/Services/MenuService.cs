@@ -201,6 +201,37 @@ public class MenuService : BaseService<IMenuRepository, Menu>, IMenuService
     }
 
     /// <summary>
+    /// Makes a link for a free place or the place of a name. The previous link for that place stops working.
+    /// </summary>
+    public async Task<Result<MenuInvitationCreatedDto>> InviteAsync (Guid id, ushort place, CancellationToken cancellationToken)
+    {
+        var menuResult = await GetEntityAsync(id, cancellationToken).Bind(CheckOwner);
+        if (menuResult.IsFailure)
+            return menuResult.ConvertFailure<MenuInvitationCreatedDto>();
+        var menu = menuResult.Value;
+
+        return await menu.Invite(place, DateTimeOffset.UtcNow, I18N)
+            .Map(async code =>
+            {
+                Repository.Update(menu);
+                await UnitOfWork.SaveAsync(cancellationToken);
+                return new MenuInvitationCreatedDto(code, menu.Invitations.Single(x => x.Place == place).ExpiresAt);
+            });
+    }
+
+    public async Task<Result> CancelInvitationAsync (Guid id, ushort place, CancellationToken cancellationToken)
+    {
+        return await GetEntityAsync(id, cancellationToken)
+            .Bind(CheckOwner)
+            .Tap(async menu =>
+            {
+                menu.CancelInvitation(place);
+                Repository.Update(menu);
+                await UnitOfWork.SaveAsync(cancellationToken);
+            });
+    }
+
+    /// <summary>
     /// What the user eats on a date, for each menu they are in. Administrators also only get their own meals.
     /// </summary>
     public async Task<IReadOnlyCollection<MenuMealsGetDto>> GetMyMealsAsync (DateOnly date, CancellationToken cancellationToken)
@@ -243,7 +274,15 @@ public class MenuService : BaseService<IMenuRepository, Menu>, IMenuService
             .Select(x => new MenuPersonGetDto(x.Place, x.UserId, x.UserId is { } userId ? names[userId] : x.Name!.Value))
             .ToArray();
 
-        return menu.MapToGetDto(mealTypes, dishes, people, GetOwner(menu, names), _currentUser.CanChange(menu));
+        var canChange = _currentUser.CanChange(menu);
+        var now = DateTimeOffset.UtcNow;
+        var invitations = menu.Invitations
+            .Where(x => canChange && x.IsOpen(now))
+            .OrderBy(x => x.Place)
+            .Select(x => new MenuInvitationGetDto(x.Place, x.ExpiresAt))
+            .ToArray();
+
+        return menu.MapToGetDto(mealTypes, dishes, people, invitations, GetOwner(menu, names), canChange);
     }
 
     private static UserNameDto? GetOwner (Menu menu, IReadOnlyDictionary<Guid, string> names) =>

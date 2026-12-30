@@ -5,15 +5,38 @@
     {
         <li @key="place.Number">
             <span>@place.Name</span>
+            @if (place.CanInvite)
+            {
+                <button type="button" class="quiet" disabled="@Model.InviteCommand.IsRunning" aria-label="@InviteLabel(place)"
+                        @onclick="() => InviteAsync(place)">@InviteText(place)</button>
+            }
             @if (place.Removal is not null)
             {
                 <DeleteButton @key="place.Removal" Model="place.Removal" Action="@Texts["Remove"]" HasIcon ItemName="@place.Name"
                               Question="@Texts["RemovePersonQuestion", place.Name]" Deleted="() => RemoveAsync(place)" />
             }
+            @if (place.Invitation is { } invitation)
+            {
+                <small>@Texts["InvitedUntil", invitation.Until]</small>
+                @if (invitation.Link is not null)
+                {
+                    <InvitationLink @key="invitation.Link" Link="@invitation.Link" Label="@Texts["InvitationLink", place.Name]" />
+                }
+                <DeleteButton @key="invitation.Cancellation" Model="invitation.Cancellation" Action="@Texts["CancelInvitation"]" ItemName="@place.Name"
+                              Question="@Texts["CancelInvitationQuestion", place.Name]" Deleted="() => RemoveInvitationAsync(place)" />
+            }
         </li>
     }
 </ul>
 <p @ref="_status" role="status" tabindex="-1">@Model.PersonStatus</p>
+@if (Model.InviteError is not null)
+{
+    <p class="error" role="alert">@Model.InviteError</p>
+}
+@if (Model.Places.Any(x => x.CanInvite))
+{
+    <p>@Texts["InviteHelp"]</p>
+}
 
 @if (Model.HasFreePlace)
 {
@@ -51,6 +74,20 @@ else
         // The form with the focus is gone.
         if (!Model.HasFreePlace)
             await _status.FocusAsync(preventScroll: true);
+    }
+
+    private string InviteText(MenuPlace place) => place.Invitation is null ? Texts["Invite"] : Texts["NewLink"];
+
+    // So people who can't see the list hear which place it is for.
+    private string InviteLabel(MenuPlace place) => $"{InviteText(place)} {place.Name}";
+
+    private Task InviteAsync(MenuPlace place) => Model.InviteCommand.ExecuteAsync(place);
+
+    private Task RemoveInvitationAsync(MenuPlace place)
+    {
+        Model.RemoveInvitationCommand.Execute(place);
+        // The button with the focus is gone.
+        return _status.FocusAsync(preventScroll: true).AsTask();
     }
 
     private async Task RemoveAsync(MenuPlace place)

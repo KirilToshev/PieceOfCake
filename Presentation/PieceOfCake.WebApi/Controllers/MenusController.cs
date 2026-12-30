@@ -60,4 +60,37 @@ public class MenusController(IMenuService service, IResources resources)
             ? NoContent()
             : await FailureAsync(id, result.Error, StatusCodes.Status400BadRequest, cancellationToken);
     }
+
+    /// <summary>
+    /// Makes a link with which someone can take a free place, or the place of someone without an account.
+    /// It works once, for 7 days, and replaces the previous link for that place.
+    /// The owner sends it to that person themselves.
+    /// </summary>
+    [HttpPost("{id:guid}/invitations/{place:int}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<MenuInvitationCreatedDto>> Invite (Guid id, ushort place, CancellationToken cancellationToken)
+    {
+        var result = await service.InviteAsync(id, place, cancellationToken);
+        return result.IsSuccess
+            ? result.Value
+            : await FailureAsync(id, result.Error, StatusCodes.Status400BadRequest, cancellationToken);
+    }
+
+    /// <summary>
+    /// The link for this place stops working.
+    /// </summary>
+    [HttpDelete("{id:guid}/invitations/{place:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> CancelInvitation (Guid id, ushort place, CancellationToken cancellationToken)
+    {
+        var result = await service.CancelInvitationAsync(id, place, cancellationToken);
+        return result.IsSuccess
+            ? NoContent()
+            : await FailureAsync(id, result.Error, StatusCodes.Status400BadRequest, cancellationToken);
+    }
 }

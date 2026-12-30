@@ -16,6 +16,11 @@ public class ApiClient(HttpClient http, IStringLocalizer<AppTexts> texts)
     /// </summary>
     public event Action? LoginRefused;
 
+    /// <summary>
+    /// The full address of a page of the web app, for sharing it. The API and the web app are at the same address.
+    /// </summary>
+    public string GetPageAddress(string page) => new Uri(http.BaseAddress!, page).ToString();
+
     public Task<Result<T, ApiError>> GetAsync<T>(string url, CancellationToken cancellationToken = default) =>
         SendAsync<T>(HttpMethod.Get, url, body: null, cancellationToken);
 

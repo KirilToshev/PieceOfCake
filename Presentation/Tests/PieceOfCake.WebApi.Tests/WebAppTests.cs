@@ -63,6 +63,8 @@ public class WebAppTests(ApiFixture api)
     [InlineData("/account")]
     [InlineData("/account/deleted")]
     [InlineData("/register")]
+    [InlineData("/register?invitation=0123456789abcdef0123456789abcdef")]
+    [InlineData("/invitation/0123456789abcdef0123456789abcdef")]
     [InlineData("/an/unknown/page")]
     public async Task Page_And_Its_Files_Should_Be_Open(string url)
     {

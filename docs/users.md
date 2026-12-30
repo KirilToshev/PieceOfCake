@@ -54,7 +54,14 @@ A family or an office often shares one internet address, so these limits are hig
 - Everyone has a **fixed place** in the menu: person 1, person 2 and so on. The calendar plans a dish for each person, and two people can get different dishes at the same meal, for example when leftovers run out.
 - The app chooses the places: everyone gets the first free one. They keep it when someone else leaves. Only when the number of people is lowered can someone move to another place, and then the calendar is emptied anyway.
 - Places can be **empty**: in a new menu, after removing someone, or after raising the number of people. Removing someone doesn't change the number of people or the calendar.
-- Later, the owner can add one person at a time to an empty place: a user by their **exact email address**, so nobody can browse the users, or someone else by name. An invite link that can be shared comes later.
+- Later, the owner can add one person at a time to an empty place: a user by their **exact email address**, so nobody can browse the users, or someone else by name.
+- The owner can also **invite** someone with a link, for a free place or for the place of a name. We don't send it: the owner copies it and sends it themselves.
+  - A link is for one place, and works **once**, for **7 days**. The owner sees it only right after making it. A new link for the same place replaces the old one, and the owner can cancel it.
+  - Whoever opens the link has to sign in, or create an account first. Until then they only read that they are invited, not to what or by whom. We also can't tell them yet when the link no longer works, because the API only answers people who are signed in.
+  - After signing in they see the menu's name and period, its owner, and whose place they take. They only join after a click on a button, because some chat apps open links by themselves.
+  - Joining the place of a name replaces that name. The dishes of the place stay the same. This is how "Maria" becomes a user when she gets an account. We never match names by ourselves, because a stranger can have the same name.
+  - Someone who is already in the menu can't use the link, so the owner can open it to look.
+  - A place with an invitation is still free. But others who are added get a place without one first. If they get this place after all, the link stops working. It also stops when the owner removes the name, or lowers the number of people so far that the place is gone.
 - The number of people can't be lower than the number of people with a place. The message says how many have to be removed first.
 - A user, and also a name, can only be in a menu once. Two people called Maria need different names, such as "Maria B."
 - Someone with only a name can't sign in, so they don't see the menu. The others see their dishes in the calendar.
@@ -135,6 +142,7 @@ A phone that is still signed in can use the app for up to an hour, because its t
 - What people choose for themselves is in columns of the table `AspNetUsers` that start with `Settings_`. The web app also keeps the language in a cookie, because the pages must open without the database. The cookie stays after signing out, and changes when someone else signs in.
 - Dishes and menus only store the id of a user. Core knows nothing about passwords or how people sign in, so the login can be replaced later.
 - The table `MenuPerson` stores who has which place in a menu, with either the id of a user or a name. Empty places are not stored.
+- The table `MenuInvitation` stores the open invitations of a menu, at most one for each place. It only has a hash of the code in the link, so nobody can use what is in the database. An invitation is deleted when someone uses or cancels it. An expired one stays until the place gets a new one or someone else, but no longer works.
 - Which user eats which dish follows from the menu: its calendar and the user's place. Dishes don't store it, because a dish is a recipe that many menus can use, and the calendar can be generated again.
 - Whether someone may change a dish or a menu depends on its owner, so the services in Application check that. For someone else, a menu or a private dish looks like it doesn't exist.
 - Each action has its own policy, which says which claim or role it needs. Controllers only name the policy.

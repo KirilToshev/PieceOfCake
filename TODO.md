@@ -116,8 +116,8 @@ The first of two apps in .NET that use the Web API. The mobile app comes later, 
   - [x] The claim `canManageAdmin`: only administrators with this claim can take the role `admin` away, and give and take away the claim itself. Every administrator can give the role. The first one gets it from `infra/main/first-admin.sql`
   - [ ] When it is released: run `infra/main/first-admin.sql` again in SSMS, with the address of the first administrator, and sign in again. Until then nobody can take away the role
 - [x] Give accounts a display name (new migration), which others see in menus instead of the email address. People choose it when they register or on `/account`. It is optional, because older accounts have none: others then still see the address
-- [ ] **This is the next step.** Invite someone to a menu with a link, also when they have no account yet
-- [ ] Turn a name in a menu into a user, for when they get an account. They keep their place and dishes. The invite link may do this already: whoever opens it takes the place. Never match names automatically, because a stranger with the same name would see the menu. Until then, the owner can remove the name and add the user by email address
+- [x] Invite someone to a menu with a link, also when they have no account yet (new migration). The rules are in [docs/users.md](docs/users.md#menus), agreed on 2026-12-30
+- [x] Turn a name in a menu into a user, for when they get an account. They keep their place and dishes. The invite link does this: whoever uses it takes the place
 
 ## 4. Dish approval
 
@@ -125,7 +125,7 @@ The owner of a private dish asks to make it public, and someone with `canReview`
 
 **Decided:** this comes after the first version of the web app. Until then new dishes stay private, see "Private and public dishes" in section 3.
 
-- [ ] Endpoints to ask for a public dish, and to approve or reject it, with a required reason for rejecting, and a policy for the claim `canReview`. Approving makes the dish public, which `Appove` already does. While it waits and after a rejection it stays private. `Dish` already has the transitions (`SubmitForApproval`, `Appove`, `Reject`), but the API can't reach them
+- [ ] **This is the next step.** Endpoints to ask for a public dish, and to approve or reject it, with a required reason for rejecting, and a policy for the claim `canReview`. Approving makes the dish public, which `Appove` already does. While it waits and after a rejection it stays private. `Dish` already has the transitions (`SubmitForApproval`, `Appove`, `Reject`), but the API can't reach them
 - [ ] Buttons for this in the web app: the owner asks and sees the answer, and reviewers get a list of the dishes that wait. The text `CanReviewHelp` on `/users` says that there is no page for this yet, so change it then
 - [ ] Store who approved or rejected a dish, and when
 - [ ] People with `canReview` can open a private dish while it waits for approval, and only then

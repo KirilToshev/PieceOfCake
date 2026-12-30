@@ -17,7 +17,7 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230210842_AddDisplayName";
+    public override string LastMigrationId => "20261230213918_AddMenuInvitations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -693,6 +693,35 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("OwnerId")
                     .OnDelete(DeleteBehavior.Cascade);
 
+                b.OwnsMany("PieceOfCake.Core.MenuFeature.ValueObjects.MenuInvitation", "Invitations", b1 =>
+                    {
+                        b1.Property<Guid>("MenuId")
+                            .HasColumnType("uniqueidentifier");
+
+                        b1.Property<int>("Place")
+                            .HasColumnType("int");
+
+                        b1.Property<string>("CodeHash")
+                            .IsRequired()
+                            .HasMaxLength(64)
+                            .IsUnicode(false)
+                            .HasColumnType("char(64)")
+                            .IsFixedLength();
+
+                        b1.Property<DateTimeOffset>("ExpiresAt")
+                            .HasColumnType("datetimeoffset");
+
+                        b1.HasKey("MenuId", "Place");
+
+                        b1.HasIndex("CodeHash")
+                            .IsUnique();
+
+                        b1.ToTable("MenuInvitation");
+
+                        b1.WithOwner()
+                            .HasForeignKey("MenuId");
+                    });
+
                 b.OwnsMany("PieceOfCake.Core.MenuFeature.ValueObjects.MenuPerson", "People", b1 =>
                     {
                         b1.Property<Guid>("MenuId")
@@ -727,6 +756,8 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
                             .HasForeignKey("UserId")
                             .OnDelete(DeleteBehavior.Restrict);
                     });
+
+                b.Navigation("Invitations");
 
                 b.Navigation("People");
             });

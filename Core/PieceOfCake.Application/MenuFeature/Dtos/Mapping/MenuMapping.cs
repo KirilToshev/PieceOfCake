@@ -12,6 +12,7 @@ public static class MenuMapping
         IEnumerable<MealOfTheDayType> mealOfTheDayTypesList,
         IEnumerable<Dish> dishesList,
         IEnumerable<MenuPersonGetDto> people,
+        IEnumerable<MenuInvitationGetDto> invitations,
         UserNameDto? owner,
         bool canChange)
     {
@@ -25,6 +26,7 @@ public static class MenuMapping
             DaysDifference = menu.Duration.DaysDifference,
             NumberOfPeople = menu.NumberOfPeople,
             People = people,
+            Invitations = invitations,
             CanChange = canChange,
             MealOfTheDayTypes = menu.MealOfTheDayTypes.InOrder().Select(mt => mt.MapToGetDto()),
             CalendarItems = menu.Calendar.Select(c => c.MapToDto(mealOfTheDayTypesList, dishesList))

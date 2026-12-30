@@ -54,8 +54,17 @@
   <data name="AdminKeepsAccount" xml:space="preserve">
     <value>Administrators can't delete their account. Someone who can manage administrators has to take away your admin role first.</value>
   </data>
+  <data name="AlreadyInMenu" xml:space="preserve">
+    <value>You are already in this menu. The invitation is for someone else.</value>
+  </data>
   <data name="Cancel" xml:space="preserve">
     <value>Cancel</value>
+  </data>
+  <data name="CancelInvitation" xml:space="preserve">
+    <value>Cancel invitation</value>
+  </data>
+  <data name="CancelInvitationQuestion" xml:space="preserve">
+    <value>Cancel the invitation for “{0}”? Its link stops working.</value>
   </data>
   <data name="CanEdit" xml:space="preserve">
     <value>Can edit</value>
@@ -104,6 +113,15 @@
   </data>
   <data name="ConfirmEmail" xml:space="preserve">
     <value>Confirm your email address</value>
+  </data>
+  <data name="Copied" xml:space="preserve">
+    <value>The link is copied.</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="CopyFailed" xml:space="preserve">
+    <value>Copying didn't work. Select the link and copy it yourself.</value>
   </data>
   <data name="CreateAccount" xml:space="preserve">
     <value>Create an account</value>
@@ -195,8 +213,47 @@
   <data name="Ingredients" xml:space="preserve">
     <value>Ingredients</value>
   </data>
+  <data name="InvitationCancelled" xml:space="preserve">
+    <value>The invitation for “{0}” is cancelled.</value>
+  </data>
+  <data name="InvitationLink" xml:space="preserve">
+    <value>Link for “{0}”</value>
+  </data>
+  <data name="InvitationLinkHelp" xml:space="preserve">
+    <value>Send this link to the person yourself. It works once, for 7 days. Copy it now, because it isn't shown again.</value>
+  </data>
+  <data name="InvitationPage" xml:space="preserve">
+    <value>Invitation</value>
+  </data>
+  <data name="InvitationReady" xml:space="preserve">
+    <value>The link for “{0}” is ready.</value>
+  </data>
+  <data name="Invite" xml:space="preserve">
+    <value>Invite</value>
+  </data>
+  <data name="Invited" xml:space="preserve">
+    <value>You are invited to this menu:</value>
+  </data>
+  <data name="InvitedBy" xml:space="preserve">
+    <value>{0} invites you to this menu:</value>
+  </data>
+  <data name="InvitedInPlaceOf" xml:space="preserve">
+    <value>You take the place of “{0}”, and get the dishes that are planned for it.</value>
+  </data>
+  <data name="InvitedSignInFirst" xml:space="preserve">
+    <value>You are invited to a menu. Sign in to see it, or create an account if you don't have one yet.</value>
+  </data>
+  <data name="InvitedUntil" xml:space="preserve">
+    <value>Invited. The link works until {0}.</value>
+  </data>
+  <data name="InviteHelp" xml:space="preserve">
+    <value>With “Invite” you get a link for one place. Whoever opens it takes the place, also when they still have to create an account.</value>
+  </data>
   <data name="ItemNotFound" xml:space="preserve">
     <value>“{0}” no longer exists. Maybe someone deleted it.</value>
+  </data>
+  <data name="JoinMenu" xml:space="preserve">
+    <value>Join the menu</value>
   </data>
   <data name="Language" xml:space="preserve">
     <value>Language</value>
@@ -252,6 +309,9 @@
   <data name="NewCodeSent" xml:space="preserve">
     <value>We sent a new code. The previous one no longer works.</value>
   </data>
+  <data name="NewLink" xml:space="preserve">
+    <value>New link</value>
+  </data>
   <data name="NewNameHelp" xml:space="preserve">
     <value>Everyone sees the new name, also in all dishes.</value>
   </data>
@@ -274,7 +334,7 @@
     <value>No dishes found.</value>
   </data>
   <data name="NoFreePlace" xml:space="preserve">
-    <value>All places are taken. To add someone, remove a person or raise the number of people.</value>
+    <value>All places are taken or have an invitation. To add someone, remove a person, cancel an invitation or raise the number of people.</value>
   </data>
   <data name="NoMenus" xml:space="preserve">
     <value>You don't have any menus yet. Add your first.</value>
@@ -302,6 +362,9 @@
   </data>
   <data name="NumberOfServings" xml:space="preserve">
     <value>Number of servings</value>
+  </data>
+  <data name="OpenMenu" xml:space="preserve">
+    <value>Open the menu</value>
   </data>
   <data name="Owner" xml:space="preserve">
     <value>Owner: {0}</value>

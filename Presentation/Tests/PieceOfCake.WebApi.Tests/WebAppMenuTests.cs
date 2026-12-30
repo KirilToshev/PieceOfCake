@@ -420,6 +420,82 @@ public class WebAppMenuTests(ApiFixture api) : IAsyncLifetime
             Assert.DoesNotContain("@example.com", await _guest.GetRequiredService<HttpClient>().GetStringAsync(url));
     }
 
+    private static async Task<InvitationViewModel> OpenInvitation(IServiceProvider app, string link)
+    {
+        var page = app.GetRequiredService<InvitationViewModel>();
+        await page.LoadCommand.ExecuteAsync(link.Split("/invitation/")[1]);
+        return page;
+    }
+
+    [Fact]
+    public async Task Guest_Should_Join_With_The_Link_Of_The_Owner()
+    {
+        UseLanguage("en-US");
+        var menu = await NewMenu(await NewMealType("Soup"), new(2026, 3, 1), new(2026, 3, 1), "Holiday", User(_owner), Named("Maria"));
+        await (await OpenMenu(_owner, menu.Id)).FillCommand.ExecuteAsync(null);
+        var page = await OpenMenu(_owner, menu.Id);
+        Assert.Equal([false, true], page.Places.Select(x => x.CanInvite));
+
+        await page.InviteCommand.ExecuteAsync(page.Places[1]);
+        Assert.Equal((null, "The link for “Maria” is ready."), (page.InviteError, page.PersonStatus));
+        var invited = page.Places[1].Invitation!;
+        Assert.StartsWith("http://localhost/invitation/", invited.Link);
+        Assert.Equal(DateTime.Now.AddDays(7).ToString("dddd, d MMMM"), invited.Until);
+
+        // The page can't show the link again, but still knows about the invitation.
+        var reopened = (await OpenMenu(_owner, menu.Id)).Places[1].Invitation!;
+        Assert.Equal((null, invited.Until), (reopened.Link, reopened.Until));
+
+        var forOwner = await OpenInvitation(_owner, invited.Link!);
+        Assert.True(forOwner.Invitation!.IsInMenu);
+        await forOwner.JoinCommand.ExecuteAsync(null);
+        Assert.False(forOwner.IsJoined);
+
+        var forGuest = await OpenInvitation(_guest, invited.Link!);
+        Assert.Equal(
+            new InvitationOverview(menu.Id, $"{_ownerEmail} invites you to this menu:", "Holiday", "1 Mar 2026", "Maria", IsInMenu: false),
+            forGuest.Invitation);
+        await forGuest.JoinCommand.ExecuteAsync(null);
+        Assert.Equal((null, true), (forGuest.JoinError, forGuest.IsJoined));
+        var joined = await OpenMenu(_guest, menu.Id);
+        Assert.Equal($"{_ownerEmail}, You", joined.People);
+        Assert.Single(joined.Days);
+
+        var again = await OpenInvitation(_guest, invited.Link!);
+        Assert.StartsWith("This invitation doesn't work anymore.", again.Error);
+        Assert.Null(again.Invitation);
+    }
+
+    [Fact]
+    public async Task Owner_Should_Replace_And_Cancel_An_Invitation()
+    {
+        var menu = await NewMenu(await NewMealType(), Today, Today, null, User(_owner), Named("Maria"));
+        var page = await OpenMenu(_owner, menu.Id);
+        await page.InviteCommand.ExecuteAsync(page.Places[1]);
+        var first = page.Places[1].Invitation!.Link!;
+        await page.InviteCommand.ExecuteAsync(page.Places[1]);
+        var second = page.Places[1].Invitation!.Link!;
+        Assert.NotNull((await OpenInvitation(_guest, first)).Error);
+        Assert.Null((await OpenInvitation(_guest, second)).Error);
+
+        var place = page.Places[1];
+        place.Invitation!.Cancellation.AskCommand.Execute(null);
+        await place.Invitation.Cancellation.DeleteCommand.ExecuteAsync(null);
+        page.RemoveInvitationCommand.Execute(place);
+        Assert.Equal((null, "The invitation for “Maria” is cancelled."), (page.Places[1].Invitation, page.PersonStatus));
+        Assert.Equal("You, Maria", page.People);
+        Assert.NotNull((await OpenInvitation(_guest, second)).Error);
+
+        // An invited place isn't free for others, and removing the person ends the invitation too.
+        await page.InviteCommand.ExecuteAsync(page.Places[1]);
+        await Remove(page, 2);
+        Assert.Null(page.Places[1].Invitation);
+        Assert.True(page.HasFreePlace);
+        await page.InviteCommand.ExecuteAsync(page.Places[1]);
+        Assert.Equal((false, "You, Free place 2"), (page.HasFreePlace, page.People));
+        Assert.Null((await OpenMenu(_owner, menu.Id)).Places[1].Invitation!.Link);
+    }
+
     [Fact]
     public async Task Guest_Should_Only_Read_The_Menu_And_Be_Able_To_Leave()
     {
