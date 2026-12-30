@@ -7,6 +7,7 @@
         <AuthorizeView>
             <nav>
                 <NavLink href="dishes">@Texts["Dishes"]</NavLink>
+                <NavLink href="menus">@Texts["Menus"]</NavLink>
                 <NavLink href="products">@Texts["Products"]</NavLink>
                 <AuthorizeView Policy="@Policies.CanEdit" Context="_">
                     <NavLink href="meal-types">@Texts["MealTypes"]</NavLink>

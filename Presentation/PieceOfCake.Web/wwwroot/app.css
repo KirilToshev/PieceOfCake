@@ -112,6 +112,12 @@ legend {
     padding: 0;
 }
 
+.period {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 1rem;
+}
+
 label.choice {
     display: flex;
     align-items: center;
@@ -205,7 +211,7 @@ form p {
     margin: 0.25rem 0 0;
 }
 
-/* The whole card opens the dish, not only its name. */
+/* The whole card opens the dish or menu, not only its name. */
 .cards li {
     position: relative;
 }
@@ -214,6 +220,31 @@ form p {
     position: absolute;
     inset: 0;
     content: "";
+}
+
+.cards dl {
+    margin: 0;
+}
+
+.cards dt {
+    margin-top: 0.5rem;
+    font-weight: 600;
+}
+
+.cards dd {
+    margin: 0;
+}
+
+.cards small {
+    display: block;
+}
+
+.today {
+    border-color: var(--accent);
+}
+
+summary {
+    cursor: pointer;
 }
 
 .ingredients {

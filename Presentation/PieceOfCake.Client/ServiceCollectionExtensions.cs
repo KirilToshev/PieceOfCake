@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using PieceOfCake.Client.Accounts;
 using PieceOfCake.Client.Api;
 using PieceOfCake.Client.Dishes;
+using PieceOfCake.Client.Menus;
 using PieceOfCake.Client.NamedItems;
 using PieceOfCake.Client.Users;
 
@@ -22,6 +23,9 @@ public static class ServiceCollectionExtensions
         .AddTransient<DishListViewModel>()
         .AddTransient<DishViewModel>()
         .AddTransient<DishFormViewModel>()
+        .AddTransient<MenuListViewModel>()
+        .AddTransient<MenuViewModel>()
+        .AddTransient<MenuFormViewModel>()
         .AddTransient<ProductListViewModel>()
         .AddTransient<MealTypeListViewModel>()
         .AddTransient<MeasureUnitListViewModel>()

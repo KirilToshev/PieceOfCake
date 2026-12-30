@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using PieceOfCake.Client.Api;
 using PieceOfCake.Client.NamedItems;
 using PieceOfCake.DAL.Identity;
 

@@ -99,15 +99,15 @@ Two apps in .NET that use the Web API. The web app comes first.
   - [x] Deleting an account removes the private dishes and keeps the public ones, except that dishes in menus of others always stay
   - [x] Web app: the list with your own dishes, a search that also shows public ones, and a mark that says which dishes are private. Someone new has no dishes yet and starts on this page, so it then suggests to search or to add the first one. Administrators get a checkbox that also searches the private dishes of others
 - [ ] Show Bulgarian when the browser asks for `bg`. The web app and the API only do it for `bg-BG` now, and answer `bg` in English. Which of the two a browser sends depends on its settings
-- [ ] **This is the next step.** Web app: the list of menus, and a page for each menu
+- [x] Web app: the list of menus, and a page for each menu
   - `/menus` shows the menus from `GET /api/menus`, the newest period first: the name, or the period when it has none, the number of people and the meal types. It also says when the menu belongs to someone else
-  - `/menus/{id}` shows the calendar: a card for each day, with its meals, and who eats which dish. The dishes are links. On a phone the days are below each other, starting with today
+  - `/menus/{id}` shows the calendar: a card for each day, with its meals, and who eats which dish. The dishes are links. On a phone the days are below each other. The calendar starts with today, and the days before it are behind "Earlier days"
   - A menu without a calendar says so. Its owner gets a button to fill it, `POST /api/menus/{id}/calendar`
   - The owner can delete the menu, with the same question as for a dish. Others can leave it, `DELETE /api/menus/{id}/people/{place}`
   - The logic goes in `MenuListViewModel` and `MenuViewModel`
-  - `GET /api/menus` returns the menus of everyone to an administrator now, so their own would get lost. Return only their own ones and the ones they eat from, like for everyone else. They can still open other menus by their address
-- [ ] Web app: a form to add and change a menu: the period, the people and the meal types. It says when a change empties the calendar
-- [ ] Web app: what you eat today as the first page, from `GET /api/meals`. The app sends the date
+  - `GET /api/menus` returns to an administrator only their own menus and the ones they eat from, like for everyone else. They can still open other menus by their address
+- [x] Web app: a form to add and change a menu: the name, the period, the number of people and the meal types. It says when a change empties the calendar. The owner chooses who eats on the page of the menu, because that never empties it
+- [ ] **This is the next step.** Web app: what you eat today as the first page, from `GET /api/meals`. The app sends the date
 - [ ] Web app: change the password, delete the account, and a page where administrators give claims and the role `admin`
   - [x] `/users`, only for administrators: the users with their claims, those who may do more than others first, and a search by email address. A click on a claim saves it at once. `GET /api/users` returns at most 50 users
   - [ ] Give and take away the role `admin` on that page too. It only shows now who has it
@@ -149,6 +149,10 @@ Users link to one another, and the owner of a menu can then only add their frien
 
 - [ ] Keep the approved version of a dish for others while an edited one waits for approval
 - [ ] Let an administrator replace a product by another one in all dishes, and then delete it. For duplicates
+- [ ] Clean up unused dishes. A background worker looks for dishes that are private, have no owner and are not in any menu, and marks them for deletion. People with `canEdit` and administrators see the marked ones on their own page, "Unused dishes", and can delete them there. The worker never deletes anything itself
+  - Such a dish is left over when someone deletes their account while a menu of someone else contains it, and that menu is deleted later
+  - To decide: how the worker runs. The Web API sleeps when nobody uses it, so a worker inside it would not run on time. A Container Apps job with a schedule can, but each run keeps the free database awake for at least an hour, of about 55 a month. So run it rarely, for example once a week
+  - `canEdit` doesn't count for private dishes now, so this page needs an exception. Add it to [docs/users.md](docs/users.md#dishes) first
 - [ ] Menu summary and shopping list
 - [ ] Diet-based menus: high-protein, vegetarian, low-carb
 - [ ] Cache the lookups in `DishService`
