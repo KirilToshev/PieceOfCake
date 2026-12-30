@@ -20,7 +20,7 @@ public class DefaultMenuCalculationStrategyTests : TestsBase
     }
 
     [Fact]
-    public void Calculate_Should_Error_Message_When_There_Are_No_Dishes_Of_MealType ()
+    public void Calculate_Should_Only_Name_The_Meals_Without_Dishes ()
     {
         var breakfastDish = _dishFakes.Breakfast();
         var dishes = new[] { breakfastDish };
@@ -31,6 +31,7 @@ public class DefaultMenuCalculationStrategyTests : TestsBase
             numberOfPeople,
             new[]
             {
+                _mealOfTheDayTypeFakes.Breakfast,
                 _mealOfTheDayTypeFakes.Lunch,
                 _mealOfTheDayTypeFakes.Dinner
             });
@@ -39,7 +40,7 @@ public class DefaultMenuCalculationStrategyTests : TestsBase
         var result = sut.Calculate(menuCalendar, dishes);
 
         Assert.True(result.IsFailure);
-        Assert.Equal($"There are not enough dishes of menu type {_mealOfTheDayTypeFakes.Lunch.Name},{_mealOfTheDayTypeFakes.Dinner.Name} to complete your menu.", result.Error);
+        Assert.Equal($"Add a dish for these meals first: {_mealOfTheDayTypeFakes.Lunch.Name}, {_mealOfTheDayTypeFakes.Dinner.Name}.", result.Error);
     }
 
     [Fact]
@@ -55,7 +56,7 @@ public class DefaultMenuCalculationStrategyTests : TestsBase
         var result = sut.Calculate(menuCalendar, []);
 
         Assert.True(result.IsFailure);
-        Assert.Equal($"There are not enough dishes of menu type {_mealOfTheDayTypeFakes.Lunch.Name} to complete your menu.", result.Error);
+        Assert.Equal($"Add a dish for these meals first: {_mealOfTheDayTypeFakes.Lunch.Name}.", result.Error);
     }
 
     [Fact]

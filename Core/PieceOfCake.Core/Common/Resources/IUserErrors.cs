@@ -17,13 +17,14 @@ public interface IUserErrors
     public string InvalidStateTransition { get; }
     public string IngredientAlreadyExists { get; }
     public string ItemIsInUse { get; }
+    public string OnlyAdminCanSearchPrivateDishes { get; }
     public string OnlyOwnerCanChange { get; }
     public string OnlyOwnerOrEditorCanChange { get; }
     public string PeriodStartDateLaterThanEndDate { get; }
     public string MenuMustHaveAtLeastOneServing { get; }
     public string StartDateIsMandatory { get; }
     public string EndDateIsMandatory { get; }
-    public string NotEnoughDishesOfMenuType { get; }
+    public string MealsWithoutDishes { get; }
     public string DishMustHaveIngredients { get; }
     public string DishMustHaveMenuOfTheDayType { get; }
     public string MealOfTheDayTypeAlreadyExists { get; }

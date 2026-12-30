@@ -240,6 +240,7 @@ public class DishTests : TestsBase
         Assert.Equal(validDish.MealOfTheDayTypes, dish.MealOfTheDayTypes);
         Assert.Equal(validDish.Ingredients, dish.Ingredients);
         Assert.Equal(DishState.Draft, dish.DishState.State);
+        Assert.Equal(DishVisibility.Private, dish.Visibility);
     }
 
     [Theory]
@@ -426,6 +427,7 @@ public class DishTests : TestsBase
 
         Assert.True(dishResult.IsSuccess);
         Assert.Equal(DishState.AwaitingApproval, dish.DishState.State);
+        Assert.Equal(DishVisibility.Private, dish.Visibility);
     }
 
     [Fact]
@@ -438,6 +440,7 @@ public class DishTests : TestsBase
 
         Assert.True(dishResult.IsSuccess);
         Assert.Equal(DishState.Active, dish.DishState.State);
+        Assert.Equal(DishVisibility.Public, dish.Visibility);
     }
 
     [Fact]
@@ -450,5 +453,6 @@ public class DishTests : TestsBase
 
         Assert.True(dishResult.IsSuccess);
         Assert.Equal(DishState.Rejected, dish.DishState.State);
+        Assert.Equal(DishVisibility.Private, dish.Visibility);
     }
 }

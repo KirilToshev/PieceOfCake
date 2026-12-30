@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components.Endpoints;
@@ -89,7 +90,10 @@ public class WebAppTests(ApiFixture api)
     public async Task User_Should_Sign_In_See_The_Dishes_And_Sign_Out()
     {
         var email = $"{Guid.NewGuid():N}@example.com";
-        await api.RegisterAndLogin(email);
+        var owner = api.CreateClient();
+        owner.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", (await api.RegisterAndLogin(email)).AccessToken);
+        foreach (var name in new[] { "Tomato soup", "Apple pie" })
+            (await owner.PostAsJsonAsync("/api/dishes", await api.NewDish(name))).EnsureSuccessStatusCode();
         await using var app = NewWebApp(api.CreateClient());
         var session = app.GetRequiredService<Session>();
         var dishes = app.GetRequiredService<DishListViewModel>();
@@ -104,11 +108,13 @@ public class WebAppTests(ApiFixture api)
         Assert.Equal(email, session.User?.Email);
         await dishes.LoadCommand.ExecuteAsync(null);
         Assert.Null(dishes.Error);
-        Assert.True(dishes.Dishes.Count > 1);
-        Assert.Equal(dishes.Dishes.Select(x => x.Name).Order(StringComparer.CurrentCulture), dishes.Dishes.Select(x => x.Name));
+        Assert.Equal(["Apple pie", "Tomato soup"], dishes.Dishes.Select(x => x.Name));
 
-        dishes.Search = " LENTIL ";
-        Assert.Equal("Lentil soup", Assert.Single(dishes.Dishes).Name);
+        // The user's own dish is there at once, and the public one after the search.
+        dishes.Search = " TOMATO ";
+        Assert.Equal("Tomato soup", Assert.Single(dishes.Dishes).Name);
+        await dishes.Searching;
+        Assert.Equal(["Tomato soup", "Spaghetti with tomato sauce"], dishes.Dishes.Select(x => x.Name));
 
         Assert.True((await session.SignOutAsync()).IsSuccess);
         Assert.Null(session.User);
@@ -153,17 +159,19 @@ public class WebAppTests(ApiFixture api)
     }
 
     [Theory]
-    [InlineData(ApiFixture.NoClaims, false)]
-    [InlineData(Claims.CanReview, false)]
-    [InlineData(Claims.CanEdit, true)]
-    [InlineData(Roles.Admin, true)]
-    public async Task App_Should_Know_Who_Can_Edit(string access, bool expected)
+    [InlineData(ApiFixture.NoClaims, false, false)]
+    [InlineData(Claims.CanReview, false, false)]
+    [InlineData(Claims.CanEdit, true, false)]
+    [InlineData(Roles.Admin, true, true)]
+    public async Task App_Should_Know_What_The_User_May_Do(string access, bool canEdit, bool isAdmin)
     {
         await using var app = NewWebApp(api.CreateClient());
 
         Assert.Null(await SignIn(app, $"test-{access}@example.com", "Correct-horse-1"));
 
-        Assert.Equal(expected, app.GetRequiredService<Session>().User?.CanEdit);
+        var session = app.GetRequiredService<Session>();
+        Assert.Equal((canEdit, isAdmin), (session.User?.CanEdit, session.IsAdmin));
+        Assert.Equal(isAdmin, app.GetRequiredService<DishListViewModel>().CanIncludePrivate);
     }
 
     private async Task<string> ReadCode(string email) => (await api.GetEmails(email))[0].Code;
