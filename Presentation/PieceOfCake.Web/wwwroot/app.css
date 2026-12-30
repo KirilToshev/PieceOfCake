@@ -319,6 +319,23 @@ main > [role=status] {
     flex: 1 1 10rem;
 }
 
+/* Wide enough for an email address. What the user may do goes below it on a phone. */
+.users span {
+    flex-basis: 14rem;
+}
+
+.users .mark {
+    flex: none;
+}
+
+.users .choice {
+    padding: 0.25rem 0.5rem 0.25rem 0;
+}
+
+.users .choice input {
+    flex: none;
+}
+
 .items form,
 .items li > [role=group],
 .items li > p,

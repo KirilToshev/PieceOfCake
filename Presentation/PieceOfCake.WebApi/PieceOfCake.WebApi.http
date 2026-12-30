@@ -52,6 +52,10 @@ Content-Type: application/json
 
 { "password": "Fill in your password. This can't be undone" }
 
+### The users with this text in their email address, and what they may do. Only for administrators
+GET {{host}}/api/users?text=anna
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
 ### Let someone edit products, measure units and meal types. The other claim is canReview. Only for administrators
 POST {{host}}/api/claims/canEdit/users
 Authorization: Bearer {{login.response.body.$.accessToken}}

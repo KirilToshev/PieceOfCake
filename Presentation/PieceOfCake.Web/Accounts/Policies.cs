@@ -6,4 +6,5 @@ namespace PieceOfCake.Web.Accounts;
 public static class Policies
 {
     public const string CanEdit = "canEdit";
+    public const string ManageUsers = "manageUsers";
 }

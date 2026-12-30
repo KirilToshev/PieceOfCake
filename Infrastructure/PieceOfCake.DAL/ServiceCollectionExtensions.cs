@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Resources;
+using PieceOfCake.DAL.Identity;
 
 namespace PieceOfCake.DAL;
 
@@ -34,6 +35,7 @@ public static class ServiceCollectionExtensions
                     DatabaseSeeder.SeedAsync(context, resources, CancellationToken.None).GetAwaiter().GetResult());
         });
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<UserDirectory>();
 
         return services;
     }
