@@ -12,7 +12,7 @@ public class RolesTests(ApiFixture api)
 {
     private const string AdminsUrl = "/api/roles/admin/users";
 
-    private readonly HttpClient _admin = api.CreateSignedInClient(Roles.Admin);
+    private readonly HttpClient _admin = api.CreateSignedInClient(ApiFixture.FirstAdmin);
 
     private static async Task<string> ReadError (HttpResponseMessage response, HttpStatusCode expected)
     {
@@ -45,6 +45,24 @@ public class RolesTests(ApiFixture api)
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token.AccessToken);
             return (await client.GetFromJsonAsync<AccountGetDto>("/api/account"))!.Roles;
         }
+    }
+
+    [Fact]
+    public async Task Claim_To_Manage_Administrators_Should_Go_With_The_Role ()
+    {
+        var email = $"{Guid.NewGuid():N}@example.com";
+        var client = api.CreateClient();
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", (await api.RegisterAndLogin(email, ApiFixture.FirstAdmin)).AccessToken);
+        var id = await ApiFixture.GetUserId(client);
+        Assert.Contains(id, await ReadManagers());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await _admin.DeleteAsync($"{AdminsUrl}/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await _admin.PostAsJsonAsync(AdminsUrl, new { email })).StatusCode);
+        Assert.DoesNotContain(id, await ReadManagers());
+
+        async Task<IEnumerable<Guid>> ReadManagers () =>
+            (await _admin.GetFromJsonAsync<UserGetDto[]>($"/api/claims/{Claims.CanManageAdmin}/users"))!.Select(x => x.Id);
     }
 
     [Theory]

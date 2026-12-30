@@ -44,6 +44,7 @@ public interface IUserErrors
     public string LoginLockedOut { get; }
     public string OwnAdminAccount { get; }
     public string OwnAdminRole { get; }
+    public string OwnManageAdmin { get; }
     public string PasswordIsWrong { get; }
     public string PasswordRequiresDigit { get; }
     public string PasswordRequiresLower { get; }

@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Localization;
+using PieceOfCake.Client.Accounts;
 using PieceOfCake.Client.Api;
 using PieceOfCake.Client.Common;
 using PieceOfCake.Client.Texts;
@@ -11,7 +12,7 @@ namespace PieceOfCake.Client.Users;
 /// <summary>
 /// Everyone who has an account, where an administrator chooses what they may do.
 /// </summary>
-public partial class UserListViewModel(ApiClient api, IStringLocalizer<AppTexts> texts) : ObservableObject
+public partial class UserListViewModel(ApiClient api, Session session, IStringLocalizer<AppTexts> texts) : ObservableObject
 {
     private readonly TypingSearch _search = new();
 
@@ -78,6 +79,16 @@ public partial class UserListViewModel(ApiClient api, IStringLocalizer<AppTexts>
             Status = texts["AccessSaved", user.Email];
     }
 
+    /// <summary>
+    /// Gives the role "admin" to this user, or takes it away. Only after the question of <see cref="UserViewModel.AskRoleCommand"/>.
+    /// </summary>
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private async Task ChangeRoleAsync(UserViewModel user)
+    {
+        if (user.ConfirmRole())
+            await SaveAsync(user);
+    }
+
     partial void OnSearchChanged(string value)
     {
         (SearchError, Status) = (null, null);
@@ -93,7 +104,9 @@ public partial class UserListViewModel(ApiClient api, IStringLocalizer<AppTexts>
 
     private void Show(UserListGetDto found)
     {
-        Users = [.. found.Users.Select(x => new UserViewModel(api, texts, x))];
+        // Nobody can do it for themselves, so there is always someone left who manages the administrators.
+        Users = [.. found.Users.Select(x => new UserViewModel(api, texts, x,
+            canManageAdmin: session.User is { CanManageAdmin: true } me && me.Id != x.Id))];
         Hint = null;
         if (found.HasMore)
             Hint = texts["MoreUsers"];

@@ -37,9 +37,14 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     public const string NoClaims = "";
 
     /// <summary>
+    /// What infra/main/first-admin.sql gives: the role, and the claim to take it away from others.
+    /// </summary>
+    public const string FirstAdmin = "firstAdmin";
+
+    /// <summary>
     /// A client for the endpoints that need a login. <see cref="WebApplicationFactory{T}.CreateClient()"/> isn't signed in.
     /// </summary>
-    /// <param name="access"><see cref="Roles.Admin"/>, one of the <see cref="Claims"/> or <see cref="NoClaims"/>.</param>
+    /// <param name="access"><see cref="Roles.Admin"/>, <see cref="FirstAdmin"/>, one of the <see cref="Claims"/> or <see cref="NoClaims"/>.</param>
     public HttpClient CreateSignedInClient (string access)
     {
         var client = CreateClient();
@@ -90,10 +95,10 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
             var user = (await userManager.FindByEmailAsync(email))!;
             user.EmailConfirmed = true;
             await userManager.UpdateAsync(user);
-            if (access == Roles.Admin)
-                await userManager.AddToRoleAsync(user, access);
-            else if (access != NoClaims)
-                await userManager.AddClaimAsync(user, new Claim(access, Claims.Yes));
+            if (access is Roles.Admin or FirstAdmin)
+                await userManager.AddToRoleAsync(user, Roles.Admin);
+            if (access is not (Roles.Admin or NoClaims))
+                await userManager.AddClaimAsync(user, new Claim(access == FirstAdmin ? Claims.CanManageAdmin : access, Claims.Yes));
         }
 
         var login = (await client.PostAsJsonAsync("/api/account/login", credentials)).EnsureSuccessStatusCode();
@@ -147,7 +152,7 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         await using var scope = Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<PocDbContext>().Database.MigrateAsync();
 
-        foreach (var access in new[] { NoClaims, Claims.CanEdit, Claims.CanReview, Roles.Admin })
+        foreach (var access in new[] { NoClaims, Claims.CanEdit, Claims.CanReview, Claims.CanManageAdmin, Roles.Admin, FirstAdmin })
             _tokens[access] = (await RegisterAndLogin($"test-{access}@example.com", access)).AccessToken;
     }
 

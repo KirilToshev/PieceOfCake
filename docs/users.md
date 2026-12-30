@@ -75,12 +75,19 @@ Not in the first version. It comes after the web and mobile apps, see section 5 
 
 ### Roles and claims
 
-What someone may do besides their own things comes from **claims**. An administrator gives them to a user, one by one, on the page `/users`:
+What someone may do besides their own things comes from **claims**. Administrators give them to a user, one by one, on the page `/users`:
 
 - **`canEdit`**: change and delete what everyone shares, and add measure units and meal types. Private dishes and menus of others are not shared, so it doesn't count there.
 - **`canReview`**: approve and reject dishes.
 
-There is one role, **`admin`**. It has both claims, and may also manage users. An administrator may do anything, also with what others added.
+There is one role, **`admin`**. It has both claims, and may also manage users. An administrator may do anything, also with what others added, except take the role away from others.
+
+That needs one more claim, **`canManageAdmin`**, next to the role. It is not part of the role, so not every administrator has it. Someone with this claim can:
+
+- take the role `admin` away from others. Then `canManageAdmin` goes too
+- give `canManageAdmin` to other administrators, and take it away.
+
+They can't take away their own role or their own `canManageAdmin`. So there is always at least one administrator left who can manage the others.
 
 | | Everyone signed in | `canEdit` | `canReview` | `admin` |
 |---|---|---|---|---|
@@ -94,11 +101,13 @@ There is one role, **`admin`**. It has both claims, and may also manage users. A
 | Add, change and delete measure units and meal types, and put meal types in order | No | Yes | No | Yes |
 | See, change and delete menus of others | No | No | No | Yes |
 | See and search all users, by email address | No | No | No | Yes |
-| Give and take away claims and the role | No | No | No | Yes |
+| Give and take away `canEdit` and `canReview` | No | No | No | Yes |
+| Give the role `admin` | No | No | No | Yes |
+| Take away the role `admin`, and give and take away `canManageAdmin` | No | No | No | Only with `canManageAdmin` |
 
-The first administrator registers normally. Then we give them the role with a SQL script, `infra/main/first-admin.sql`, run once by hand.
+The first administrator registers normally. Then we give them the role and `canManageAdmin` with a SQL script, `infra/main/first-admin.sql`, run once by hand.
 
-Administrators can't take away their own `admin` role. So there is always at least one left.
+After that, administrators choose the others on the page `/users`. It asks before it gives or takes away the role, because an administrator may see and change almost everything. It also warns administrators who can't take the role away again. Someone who loses the role keeps `canEdit` and `canReview` when these were given to them directly. Administrators without `canManageAdmin` see who has that claim, but can't change it.
 
 Measure units and meal types are short lists that rarely change, and duplicates would spoil the shopping list later. That is why adding them needs `canEdit`.
 
@@ -113,7 +122,7 @@ People can delete their own account on the page `/account`, which the app stores
 - Their places in menus of others become empty.
 - Where they approved or rejected a dish, the date stays and the user is removed.
 
-Administrators can't delete their account, for the same reason that they can't take away their own role. Another administrator has to take it away first.
+Administrators can't delete their account, for the same reason that they can't take away their own role. Someone with `canManageAdmin` has to take it away first.
 
 A phone that is still signed in can use the app for up to an hour, because its token doesn't ask the database. It finds no menus, because they are deleted. Adding a dish or a menu fails with an error 500, because the database refuses an owner without an account. After that hour it can't get a new token.
 
@@ -126,7 +135,7 @@ A phone that is still signed in can use the app for up to an hour, because its t
 - Which user eats which dish follows from the menu: its calendar and the user's place. Dishes don't store it, because a dish is a recipe that many menus can use, and the calendar can be generated again.
 - Whether someone may change a dish or a menu depends on its owner, so the services in Application check that. For someone else, a menu or a private dish looks like it doesn't exist.
 - Each action has its own policy, which says which claim or role it needs. Controllers only name the policy.
-- The policies look at the claims, and never add "or an administrator". The role `admin` carries the claims itself, in the table `AspNetRoleClaims`. The claims of a user are in `AspNetUserClaims`.
+- The policies look at the claims, and never add "or an administrator". The role `admin` carries `canEdit` and `canReview` itself, in the table `AspNetRoleClaims`. The claims of a user are in `AspNetUserClaims`.
 - ASP.NET Core Identity checks the codes, but `EmailCodeProvider` makes them. The codes that come with Identity can be guessed without a limit. Only a hash of a code is stored, in the table `AspNetUserTokens`.
 - The limits are in the folder `RateLimiting` of the Web API. An endpoint that everyone can use needs one, and a test fails when it is missing. The counts are in memory, which only works while one copy of the app is running (`max_replicas = 1`).
 - Emails go out over SMTP, with the settings in the `Email` section. On our own computer, a test mail server in Docker catches them.

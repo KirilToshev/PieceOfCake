@@ -49,10 +49,10 @@
     <value>Administrator</value>
   </data>
   <data name="AdministratorHelp" xml:space="preserve">
-    <value>may do everything, also give others access here.</value>
+    <value>may do everything, also choose here who can edit and review, and give others this role.</value>
   </data>
   <data name="AdminKeepsAccount" xml:space="preserve">
-    <value>Administrators can't delete their account. Another administrator has to take away your admin role first.</value>
+    <value>Administrators can't delete their account. Someone who can manage administrators has to take away your admin role first.</value>
   </data>
   <data name="Cancel" xml:space="preserve">
     <value>Cancel</value>
@@ -62,6 +62,12 @@
   </data>
   <data name="CanEditHelp" xml:space="preserve">
     <value>may change and delete products, public dishes, meal types and measure units.</value>
+  </data>
+  <data name="CanManageAdmin" xml:space="preserve">
+    <value>Can manage administrators</value>
+  </data>
+  <data name="CanManageAdminHelp" xml:space="preserve">
+    <value>may also take the admin role away from others, and choose which administrators have this right too.</value>
   </data>
   <data name="CanReview" xml:space="preserve">
     <value>Can review</value>
@@ -158,6 +164,15 @@
   </data>
   <data name="FreePlace" xml:space="preserve">
     <value>Free place {0}</value>
+  </data>
+  <data name="GiveAdminRole" xml:space="preserve">
+    <value>Give admin role</value>
+  </data>
+  <data name="GiveAdminRoleForGoodQuestion" xml:space="preserve">
+    <value>Give “{0}” the admin role? They can then see, change and delete everything, also private dishes and menus of others. You can't take the role away again. Only someone who can manage administrators can do that.</value>
+  </data>
+  <data name="GiveAdminRoleQuestion" xml:space="preserve">
+    <value>Give “{0}” the admin role? They can then see, change and delete everything, also private dishes and menus of others.</value>
   </data>
   <data name="IncludePrivate" xml:space="preserve">
     <value>Also search the private dishes of others</value>
@@ -362,6 +377,12 @@
   </data>
   <data name="SuitableFor" xml:space="preserve">
     <value>Suitable for</value>
+  </data>
+  <data name="TakeAdminRole" xml:space="preserve">
+    <value>Take away admin role</value>
+  </data>
+  <data name="TakeAdminRoleQuestion" xml:space="preserve">
+    <value>Take away the admin role from “{0}”?</value>
   </data>
   <data name="Today" xml:space="preserve">
     <value>Today, {0}</value>

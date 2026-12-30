@@ -95,6 +95,8 @@ public class UserErrors : IUserErrors
 
     public string OwnAdminRole => GetString(nameof(OwnAdminRole));
 
+    public string OwnManageAdmin => GetString(nameof(OwnManageAdmin));
+
     public string PasswordIsWrong => GetString(nameof(PasswordIsWrong));
 
     public string PasswordRequiresDigit => GetString(nameof(PasswordRequiresDigit));

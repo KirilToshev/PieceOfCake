@@ -85,6 +85,7 @@ The plan and what we learned are in `docs/azure.md`.
 - Texts go in `AppTexts.resx` and `AppTexts.bg.resx`. The browser decides the language.
 - The pages and files must load without the database, because the free one sleeps. So the login cookie is only sent to `/api`.
 - Blazor removes unused code when it is published. After adding a package, also try the web app from the Docker image.
+- Testing the web app using a browser only when specificaly asked for in the prompt. Oterwise skip the browser clicking tests and let the developer test them localy.
 
 ## Conventions
 

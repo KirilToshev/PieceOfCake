@@ -166,18 +166,19 @@ public class WebAppTests(ApiFixture api)
     }
 
     [Theory]
-    [InlineData(ApiFixture.NoClaims, false, false)]
-    [InlineData(Claims.CanReview, false, false)]
-    [InlineData(Claims.CanEdit, true, false)]
-    [InlineData(Roles.Admin, true, true)]
-    public async Task App_Should_Know_What_The_User_May_Do(string access, bool canEdit, bool isAdmin)
+    [InlineData(ApiFixture.NoClaims, false, false, false)]
+    [InlineData(Claims.CanReview, false, false, false)]
+    [InlineData(Claims.CanEdit, true, false, false)]
+    [InlineData(Roles.Admin, true, true, false)]
+    [InlineData(ApiFixture.FirstAdmin, true, true, true)]
+    public async Task App_Should_Know_What_The_User_May_Do(string access, bool canEdit, bool isAdmin, bool canManageAdmin)
     {
         await using var app = NewWebApp(api.CreateClient());
 
         Assert.Null(await SignIn(app, $"test-{access}@example.com", "Correct-horse-1"));
 
         var session = app.GetRequiredService<Session>();
-        Assert.Equal((canEdit, isAdmin), (session.User?.CanEdit, session.IsAdmin));
+        Assert.Equal((canEdit, isAdmin, canManageAdmin), (session.User?.CanEdit, session.IsAdmin, session.User?.CanManageAdmin));
         Assert.Equal(isAdmin, app.GetRequiredService<DishListViewModel>().CanIncludePrivate);
     }
 

@@ -66,4 +66,43 @@ public class ClaimsTests(ApiFixture api)
         Assert.Contains("canCook", await ReadError(await _admin.PostAsJsonAsync("/api/claims/canCook/users", someone)));
         Assert.Contains("canCook", await ReadError(await _admin.DeleteAsync($"/api/claims/canCook/users/{id}")));
     }
+
+    [Fact]
+    public async Task Only_Who_Manages_Administrators_Should_Let_Others_Do_That ()
+    {
+        const string url = $"/api/claims/{Claims.CanManageAdmin}/users";
+        var manager = api.CreateSignedInClient(ApiFixture.FirstAdmin);
+        var email = $"{Guid.NewGuid():N}@example.com";
+        var client = api.CreateClient();
+        var token = await api.RegisterAndLogin(email, Roles.Admin);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token.AccessToken);
+        var id = await ApiFixture.GetUserId(client);
+
+        // Otherwise every administrator could give it to themselves. However they write its name in the address.
+        foreach (var address in new[] { url, url.ToUpperInvariant() })
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync(address, new { email })).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.DeleteAsync($"{address}/{await ApiFixture.GetUserId(manager)}")).StatusCode);
+        }
+        Assert.False(await CanManageAfterRefresh());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await manager.PostAsJsonAsync(url, new { email })).StatusCode);
+        Assert.True(await CanManageAfterRefresh());
+
+        // So there is always someone left who has it.
+        var refused = await client.DeleteAsync($"{url}/{id}");
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains("your own right", (await refused.Content.ReadFromJsonAsync<ProblemDetails>())!.Detail);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await manager.DeleteAsync($"{url}/{id}")).StatusCode);
+        Assert.False(await CanManageAfterRefresh());
+
+        async Task<bool> CanManageAfterRefresh ()
+        {
+            var response = await client.PostAsJsonAsync("/api/account/refresh", new { token.RefreshToken });
+            token = (await response.Content.ReadFromJsonAsync<AccessTokenResponse>())!;
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token.AccessToken);
+            return (await client.GetFromJsonAsync<AccountGetDto>("/api/account"))!.CanManageAdmin;
+        }
+    }
 }

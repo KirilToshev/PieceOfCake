@@ -32,5 +32,5 @@ public class UserDirectory(PocDbContext context)
     }
 }
 
-/// <param name="Claims">Only those given to the user directly. Administrators have all of them through their role.</param>
+/// <param name="Claims">Only those given to the user directly. Administrators have all of them through their role, except "canManageAdmin".</param>
 public record UserAccess (Guid Id, string Email, bool IsAdmin, IReadOnlyCollection<string> Claims);
