@@ -69,6 +69,9 @@
   <data name="DeleteItemQuestion" xml:space="preserve">
     <value>Delete “{0}”? This can't be undone.</value>
   </data>
+  <data name="DeleteMenuQuestion" xml:space="preserve">
+    <value>Delete this menu for everyone? This can't be undone.</value>
+  </data>
   <data name="Dish" xml:space="preserve">
     <value>Dish</value>
   </data>
@@ -78,11 +81,23 @@
   <data name="Dishes" xml:space="preserve">
     <value>Dishes</value>
   </data>
+  <data name="EarlierDays" xml:space="preserve">
+    <value>Earlier days</value>
+  </data>
   <data name="Email" xml:space="preserve">
     <value>Email address</value>
   </data>
+  <data name="Everyone" xml:space="preserve">
+    <value>Everyone</value>
+  </data>
+  <data name="FillCalendar" xml:space="preserve">
+    <value>Fill the menu</value>
+  </data>
   <data name="ForgotPassword" xml:space="preserve">
     <value>Forgot your password?</value>
+  </data>
+  <data name="FreePlace" xml:space="preserve">
+    <value>Free place {0}</value>
   </data>
   <data name="IngredientIncomplete" xml:space="preserve">
     <value>Fill in the product, quantity and unit of every ingredient.</value>
@@ -92,6 +107,12 @@
   </data>
   <data name="ItemNotFound" xml:space="preserve">
     <value>“{0}” no longer exists. Maybe someone deleted it.</value>
+  </data>
+  <data name="Leave" xml:space="preserve">
+    <value>Leave the menu</value>
+  </data>
+  <data name="LeaveMenuQuestion" xml:space="preserve">
+    <value>Leave this menu? Only its owner can add you again.</value>
   </data>
   <data name="Loading" xml:space="preserve">
     <value>Loading. After a quiet period this can take a minute.</value>
@@ -104,6 +125,15 @@
   </data>
   <data name="MeasureUnits" xml:space="preserve">
     <value>Units</value>
+  </data>
+  <data name="Menu" xml:space="preserve">
+    <value>Menu</value>
+  </data>
+  <data name="MenuNotFound" xml:space="preserve">
+    <value>This menu doesn't exist. Maybe someone deleted it, or you are no longer in it.</value>
+  </data>
+  <data name="Menus" xml:space="preserve">
+    <value>Menus</value>
   </data>
   <data name="MoveDown" xml:space="preserve">
     <value>Move down</value>
@@ -132,11 +162,17 @@
   <data name="NoAccessHelp" xml:space="preserve">
     <value>If someone just gave you access, sign out and in again.</value>
   </data>
+  <data name="NoCalendar" xml:space="preserve">
+    <value>This menu has no dishes yet.</value>
+  </data>
   <data name="NoConnection" xml:space="preserve">
     <value>The server can't be reached. Check your internet connection and try again.</value>
   </data>
   <data name="NoDishes" xml:space="preserve">
     <value>No dishes found.</value>
+  </data>
+  <data name="NoMenus" xml:space="preserve">
+    <value>You don't have any menus yet.</value>
   </data>
   <data name="NotFound" xml:space="preserve">
     <value>This page doesn't exist.</value>
@@ -147,11 +183,17 @@
   <data name="NumberOfServings" xml:space="preserve">
     <value>Number of servings</value>
   </data>
+  <data name="Owner" xml:space="preserve">
+    <value>Owner: {0}</value>
+  </data>
   <data name="Password" xml:space="preserve">
     <value>Password</value>
   </data>
   <data name="PasswordRules" xml:space="preserve">
     <value>At least 6 characters, with a small letter, a capital letter, a digit and a symbol such as ! or #.</value>
+  </data>
+  <data name="People" xml:space="preserve">
+    <value>People: {0}</value>
   </data>
   <data name="Preparation" xml:space="preserve">
     <value>Preparation</value>
@@ -204,10 +246,16 @@
   <data name="SuitableFor" xml:space="preserve">
     <value>Suitable for</value>
   </data>
+  <data name="Today" xml:space="preserve">
+    <value>Today, {0}</value>
+  </data>
   <data name="TryAgain" xml:space="preserve">
     <value>Try again</value>
   </data>
   <data name="UnknownError" xml:space="preserve">
     <value>Something went wrong. Try again later.</value>
+  </data>
+  <data name="You" xml:space="preserve">
+    <value>You</value>
   </data>
 </root>

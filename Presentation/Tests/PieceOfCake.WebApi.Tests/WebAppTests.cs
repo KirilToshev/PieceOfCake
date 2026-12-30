@@ -42,6 +42,8 @@ public class WebAppTests(ApiFixture api)
     [InlineData("/dishes")]
     [InlineData("/dishes/new")]
     [InlineData("/dishes/7d9f3c1e-0b52-4a7e-9c55-2f6a1d0e8b34")]
+    [InlineData("/menus")]
+    [InlineData("/menus/7d9f3c1e-0b52-4a7e-9c55-2f6a1d0e8b34")]
     [InlineData("/products")]
     [InlineData("/meal-types")]
     [InlineData("/measure-units")]

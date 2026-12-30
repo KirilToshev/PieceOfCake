@@ -1,17 +1,26 @@
-@* The button to delete something, and the question that comes after it. *@
+@* The button to delete or leave something, and the question that comes after it. *@
 @if (Model.IsConfirming)
 {
     <div role="group" aria-labelledby="@_questionId">
         <p id="@_questionId">@Question</p>
-        <button type="button" class="danger" disabled="@Model.DeleteCommand.IsRunning" @onclick="DeleteAsync">@Texts["Delete"]</button>
+        <button type="button" class="danger" disabled="@Model.DeleteCommand.IsRunning" @onclick="DeleteAsync">@Label</button>
         <button @ref="_cancel" type="button" class="quiet" disabled="@Model.DeleteCommand.IsRunning"
                 aria-describedby="@_questionId" @onclick="() => Model.CancelCommand.Execute(null)">@Texts["Cancel"]</button>
     </div>
 }
 else
 {
-    <button @ref="_delete" type="button" class="danger" title="@Texts["Delete"]" aria-label="@($"{Texts["Delete"]} {ItemName}".Trim())"
-            @onclick="() => Model.AskCommand.Execute(null)"><TrashIcon /></button>
+    <button @ref="_delete" type="button" class="danger" title="@Label" aria-label="@($"{Label} {ItemName}".Trim())"
+            @onclick="() => Model.AskCommand.Execute(null)">
+        @if (Action is null)
+        {
+            <TrashIcon />
+        }
+        else
+        {
+            @Action
+        }
+    </button>
     @if (Model.Error is not null)
     {
         <p class="error" role="alert">@Model.Error</p>
@@ -36,8 +45,16 @@ else
     [Parameter]
     public string? ItemName { get; set; }
 
+    /// <summary>
+    /// The text on the button, when it doesn't delete the item itself. Without it, the button shows a trash can.
+    /// </summary>
+    [Parameter]
+    public string? Action { get; set; }
+
     [Parameter]
     public EventCallback Deleted { get; set; }
+
+    private string Label => Action ?? Texts["Delete"];
 
     // In a list, a search can bring back an open question. That one may not take the focus from the search box.
     protected override void OnInitialized() => _isQuestionShown = Model.IsConfirming;

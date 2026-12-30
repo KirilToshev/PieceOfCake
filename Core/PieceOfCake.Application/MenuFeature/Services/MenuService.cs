@@ -46,13 +46,14 @@ public class MenuService : BaseService<IMenuRepository, Menu>, IMenuService
             ? menu
             : Result.Failure<Menu>(I18N.GenereteSentence(x => x.UserErrors.OnlyOwnerCanChange, x => x.CommonTerms.Menu));
 
+    /// <summary>
+    /// The user's own menus and the ones they eat from. Administrators get the same, so their own don't get lost.
+    /// </summary>
     public async Task<IReadOnlyCollection<MenuGetDto>> GetAllAsync(CancellationToken cancellationToken)
     {
-        var menus = _currentUser.IsAdmin
-            ? await Repository.GetAsync(cancellationToken)
-            : await Repository.GetAsync(
-                new MenuOwnedBySpecification(_currentUser.Id).Or(new MenuWithPersonSpecification(_currentUser.Id)),
-                cancellationToken);
+        var menus = await Repository.GetAsync(
+            new MenuOwnedBySpecification(_currentUser.Id).Or(new MenuWithPersonSpecification(_currentUser.Id)),
+            cancellationToken);
         var data = await GetMenuAdditionalData(cancellationToken, menus.ToArray());
         var emails = await GetEmails(cancellationToken, menus.ToArray());
         return menus.Select(x => MapToGetDto(x, data.mealTypes, data.dishes, emails))
@@ -92,7 +93,7 @@ public class MenuService : BaseService<IMenuRepository, Menu>, IMenuService
         var menu = menuResult.Value;
 
         var emails = await GetEmails(cancellationToken, menu);
-        var unknownIds = GetUserIds(menu).Except(emails.Keys).ToList();
+        var unknownIds = menu.People.Select(x => x.UserId).OfType<Guid>().Except(emails.Keys).ToList();
         if (unknownIds.Count > 0)
             return Result.Failure<MenuGetDto>(I18N.GenereteSentence(x => x.UserErrors.UsersNotFound, x => string.Join(", ", unknownIds)));
 
@@ -240,14 +241,17 @@ public class MenuService : BaseService<IMenuRepository, Menu>, IMenuService
             .Select(x => new MenuPersonGetDto(x.Place, x.UserId, x.UserId is { } userId ? emails[userId] : null, x.Name?.Value))
             .ToArray();
 
-        return menu.MapToGetDto(mealTypes, dishes, people, _currentUser.CanChange(menu));
+        return menu.MapToGetDto(
+            mealTypes, dishes, people, menu.OwnerId is { } ownerId ? emails[ownerId] : null, _currentUser.CanChange(menu));
     }
 
+    /// <summary>
+    /// The addresses of the owners and of everyone who eats from these menus.
+    /// </summary>
     private Task<IReadOnlyDictionary<Guid, string>> GetEmails (CancellationToken cancellationToken, params Menu[] menus) =>
-        UnitOfWork.UserRepository.GetEmailsAsync(GetUserIds(menus), cancellationToken);
-
-    private static IEnumerable<Guid> GetUserIds (params Menu[] menus) =>
-        menus.SelectMany(menu => menu.People).Select(person => person.UserId).OfType<Guid>().Distinct();
+        UnitOfWork.UserRepository.GetEmailsAsync(
+            menus.SelectMany(menu => menu.People.Select(person => person.UserId).Append(menu.OwnerId)).OfType<Guid>().Distinct(),
+            cancellationToken);
 
     private async Task<Result<IReadOnlyCollection<MealOfTheDayType>>> GetRelatedMealOfTheDayTypes(IEnumerable<Guid> ids, CancellationToken cancellationToken)
     {

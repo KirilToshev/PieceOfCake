@@ -1,0 +1,30 @@
+@* A card for each day of a menu, with who eats which dish. *@
+<ul class="cards">
+    @foreach (var day in Days)
+    {
+        <li class="card @(day.IsToday ? "today" : null)" aria-current="@(day.IsToday ? "date" : null)" @key="day.Date">
+            <h2>@day.Title</h2>
+            <dl>
+                @foreach (var meal in day.Meals)
+                {
+                    <dt>@meal.Name</dt>
+                    @foreach (var dish in meal.Dishes)
+                    {
+                        <dd>
+                            <a href="dishes/@dish.Id">@dish.Name</a>
+                            @if (dish.People is not null)
+                            {
+                                <small>@dish.People</small>
+                            }
+                        </dd>
+                    }
+                }
+            </dl>
+        </li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<MenuDay> Days { get; set; }
+}

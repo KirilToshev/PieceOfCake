@@ -69,6 +69,9 @@
   <data name="DeleteItemQuestion" xml:space="preserve">
     <value>Да се изтрие ли „{0}“? Това не може да се отмени.</value>
   </data>
+  <data name="DeleteMenuQuestion" xml:space="preserve">
+    <value>Да се изтрие ли това меню за всички? Това не може да се отмени.</value>
+  </data>
   <data name="Dish" xml:space="preserve">
     <value>Ястие</value>
   </data>
@@ -78,11 +81,23 @@
   <data name="Dishes" xml:space="preserve">
     <value>Ястия</value>
   </data>
+  <data name="EarlierDays" xml:space="preserve">
+    <value>Предишни дни</value>
+  </data>
   <data name="Email" xml:space="preserve">
     <value>Имейл адрес</value>
   </data>
+  <data name="Everyone" xml:space="preserve">
+    <value>Всички</value>
+  </data>
+  <data name="FillCalendar" xml:space="preserve">
+    <value>Попълване на менюто</value>
+  </data>
   <data name="ForgotPassword" xml:space="preserve">
     <value>Забравена парола?</value>
+  </data>
+  <data name="FreePlace" xml:space="preserve">
+    <value>Свободно място {0}</value>
   </data>
   <data name="IngredientIncomplete" xml:space="preserve">
     <value>Попълнете продукта, количеството и мярката на всяка съставка.</value>
@@ -92,6 +107,12 @@
   </data>
   <data name="ItemNotFound" xml:space="preserve">
     <value>„{0}“ вече не съществува. Може би някой го е изтрил.</value>
+  </data>
+  <data name="Leave" xml:space="preserve">
+    <value>Напускане на менюто</value>
+  </data>
+  <data name="LeaveMenuQuestion" xml:space="preserve">
+    <value>Искате ли да напуснете това меню? Само собственикът му може да Ви добави отново.</value>
   </data>
   <data name="Loading" xml:space="preserve">
     <value>Зареждане. След период без посещения това може да отнеме минута.</value>
@@ -104,6 +125,15 @@
   </data>
   <data name="MeasureUnits" xml:space="preserve">
     <value>Мерки</value>
+  </data>
+  <data name="Menu" xml:space="preserve">
+    <value>Меню</value>
+  </data>
+  <data name="MenuNotFound" xml:space="preserve">
+    <value>Това меню не съществува. Може би някой го е изтрил или вече не сте в него.</value>
+  </data>
+  <data name="Menus" xml:space="preserve">
+    <value>Менюта</value>
   </data>
   <data name="MoveDown" xml:space="preserve">
     <value>Преместване надолу</value>
@@ -132,11 +162,17 @@
   <data name="NoAccessHelp" xml:space="preserve">
     <value>Ако някой току-що Ви е дал достъп, излезте и влезте отново.</value>
   </data>
+  <data name="NoCalendar" xml:space="preserve">
+    <value>В това меню все още няма ястия.</value>
+  </data>
   <data name="NoConnection" xml:space="preserve">
     <value>Няма връзка със сървъра. Проверете интернет връзката си и опитайте отново.</value>
   </data>
   <data name="NoDishes" xml:space="preserve">
     <value>Няма намерени ястия.</value>
+  </data>
+  <data name="NoMenus" xml:space="preserve">
+    <value>Все още нямате менюта.</value>
   </data>
   <data name="NotFound" xml:space="preserve">
     <value>Тази страница не съществува.</value>
@@ -147,11 +183,17 @@
   <data name="NumberOfServings" xml:space="preserve">
     <value>Брой порции</value>
   </data>
+  <data name="Owner" xml:space="preserve">
+    <value>Собственик: {0}</value>
+  </data>
   <data name="Password" xml:space="preserve">
     <value>Парола</value>
   </data>
   <data name="PasswordRules" xml:space="preserve">
     <value>Поне 6 символа, с малка и главна латинска буква, цифра и символ, например ! или #.</value>
+  </data>
+  <data name="People" xml:space="preserve">
+    <value>Хора: {0}</value>
   </data>
   <data name="Preparation" xml:space="preserve">
     <value>Приготвяне</value>
@@ -204,10 +246,16 @@
   <data name="SuitableFor" xml:space="preserve">
     <value>Подходящо за</value>
   </data>
+  <data name="Today" xml:space="preserve">
+    <value>Днес, {0}</value>
+  </data>
   <data name="TryAgain" xml:space="preserve">
     <value>Опитайте отново</value>
   </data>
   <data name="UnknownError" xml:space="preserve">
     <value>Възникна грешка. Опитайте отново по-късно.</value>
+  </data>
+  <data name="You" xml:space="preserve">
+    <value>Вие</value>
   </data>
 </root>

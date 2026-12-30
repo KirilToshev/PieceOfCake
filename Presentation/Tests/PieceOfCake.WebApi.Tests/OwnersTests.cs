@@ -129,7 +129,8 @@ public class OwnersTests(ApiFixture api) : IAsyncLifetime
         await Read<MenuGetDto>(await _owner.PutAsJsonAsync(url, update), HttpStatusCode.OK);
         await Read<MenuGetDto>(await _owner.PostAsync($"{url}/calendar", null), HttpStatusCode.OK);
 
-        Assert.Contains(menu.Id, (await _admin.GetFromJsonAsync<MenuGetDto[]>("/api/menus"))!.Select(x => x.Id));
+        // An administrator can open it, but doesn't find it between their own menus.
+        Assert.DoesNotContain(menu.Id, (await _admin.GetFromJsonAsync<MenuGetDto[]>("/api/menus"))!.Select(x => x.Id));
         await Read<MenuGetDto>(await _admin.GetAsync(url), HttpStatusCode.OK);
         Assert.Equal(HttpStatusCode.NoContent, (await _owner.DeleteAsync(url)).StatusCode);
     }
@@ -148,7 +149,7 @@ public class OwnersTests(ApiFixture api) : IAsyncLifetime
 
         var seen = await Read<MenuGetDto>(await _someoneElse.GetAsync(url), HttpStatusCode.OK);
         Assert.Equal([owner, maria, linked], seen.People);
-        Assert.False(seen.CanChange);
+        Assert.Equal((_ownerEmail, false), (seen.OwnerEmail, seen.CanChange));
 
         foreach (var refused in new[]
         {

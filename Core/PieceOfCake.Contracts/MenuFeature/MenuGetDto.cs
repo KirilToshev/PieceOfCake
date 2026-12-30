@@ -6,6 +6,12 @@ namespace PieceOfCake.Contracts.MenuFeature;
 public record MenuGetDto : IdDto<Guid>, IOwnedDto
 {
     public required string? Name { get; init; }
+
+    /// <summary>
+    /// The email address of the user who created the menu. Empty for menus from before there were accounts.
+    /// </summary>
+    public required string? OwnerEmail { get; init; }
+
     public required DateOnly StartDate { get; init; }
     public required DateOnly EndDate { get; init; }
     public required int DaysDifference { get; init; }
