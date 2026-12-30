@@ -82,6 +82,27 @@ public class WebAppMenuTests(ApiFixture api) : IAsyncLifetime
         return page;
     }
 
+    private static async Task<MenuFormViewModel> OpenForm(IServiceProvider app, Guid? id = null)
+    {
+        var form = app.GetRequiredService<MenuFormViewModel>();
+        await form.LoadCommand.ExecuteAsync(id);
+        return form;
+    }
+
+    private static async Task AddPerson(MenuViewModel page, string person)
+    {
+        page.NewPerson = person;
+        await page.AddPersonCommand.ExecuteAsync(null);
+    }
+
+    private static async Task Remove(MenuViewModel page, int number)
+    {
+        var place = page.Places.Single(x => x.Number == number);
+        place.Removal!.AskCommand.Execute(null);
+        await place.Removal.DeleteCommand.ExecuteAsync(null);
+        page.RemovePersonCommand.Execute(place);
+    }
+
     private static async Task<IReadOnlyList<MenuOverview>> OpenList(IServiceProvider app)
     {
         var list = app.GetRequiredService<MenuListViewModel>();
@@ -197,6 +218,128 @@ public class WebAppMenuTests(ApiFixture api) : IAsyncLifetime
         Assert.False(string.IsNullOrEmpty(page.FillError));
         Assert.Equal((true, null), (page.CanFill, page.Error));
         Assert.Empty(page.Days);
+    }
+
+    [Fact]
+    public async Task Owner_Should_Add_A_Menu_And_Choose_Who_Eats()
+    {
+        var mealType = await NewMealType("Soup");
+        var form = await OpenForm(_owner);
+        Assert.Equal((Today, Today.AddDays(6), 1, true), (form.StartDate, form.EndDate, form.NumberOfPeople, form.IsUserEating));
+
+        (form.Name, form.EndDate, form.NumberOfPeople) = (" Holiday ", Today, 3);
+        await form.SaveCommand.ExecuteAsync(null);
+        Assert.NotNull(form.SaveError);
+        Assert.Null(form.SavedId);
+        form.MealTypes.Single(x => x.Id == mealType.Id).IsChosen = true;
+        await form.SaveCommand.ExecuteAsync(null);
+        Assert.Null(form.SaveError);
+
+        var page = await OpenMenu(_owner, form.SavedId!.Value);
+        Assert.Equal(("Holiday", "You, Free place 2, Free place 3"), (page.Menu!.Title, page.People));
+        await page.FillCommand.ExecuteAsync(null);
+
+        await AddPerson(page, $" {_guestEmail} ");
+        Assert.Equal(("", null, $"“{_guestEmail}” is added."), (page.NewPerson, page.PersonError, page.PersonStatus));
+        Assert.Single(await OpenList(_guest));
+
+        // The text stays, so people can correct it.
+        await AddPerson(page, "nobody@example.com");
+        Assert.Equal(("nobody@example.com", null), (page.NewPerson, page.PersonStatus));
+        Assert.Equal("There is no account with the email address nobody@example.com.", page.PersonError);
+
+        Assert.True(page.HasFreePlace);
+        await AddPerson(page, "Maria");
+        Assert.Null(page.PersonError);
+        Assert.False(page.HasFreePlace);
+
+        await Remove(page, 2);
+        Assert.Equal(("You, Free place 2, Maria", $"“{_guestEmail}” is removed."), (page.People, page.PersonStatus));
+        Assert.True(page.HasFreePlace);
+        Assert.Empty(await OpenList(_guest));
+
+        // Choosing people never changes the dishes, and the page shows what the API has.
+        Assert.Single(page.Days);
+        var reopened = await OpenMenu(_owner, form.SavedId!.Value);
+        Assert.Equal(page.People, reopened.People);
+        Assert.Single(reopened.Days);
+    }
+
+    [Fact]
+    public async Task New_Menu_Should_Not_Need_The_Owner_But_A_Period()
+    {
+        var mealType = await NewMealType();
+        var form = await OpenForm(_owner);
+        (form.IsUserEating, form.NumberOfPeople, form.EndDate) = (false, 2, null);
+        form.MealTypes.Single(x => x.Id == mealType.Id).IsChosen = true;
+
+        await form.SaveCommand.ExecuteAsync(null);
+        Assert.Equal(("Choose the first and the last day.", null), (form.SaveError, form.SavedId));
+
+        form.EndDate = form.StartDate;
+        await form.SaveCommand.ExecuteAsync(null);
+        Assert.Equal("Free place 1, Free place 2", (await OpenMenu(_owner, form.SavedId!.Value)).People);
+    }
+
+    [Fact]
+    public async Task Form_Should_Say_When_A_Change_Empties_The_Calendar()
+    {
+        var mealType = await NewMealType("Soup");
+        var id = (await NewMenu(mealType, Today, Today.AddDays(1), "Holiday", User(_owner), Named("Maria"))).Id;
+
+        // Without dishes there is nothing to lose.
+        var form = await OpenForm(_owner, id);
+        form.NumberOfPeople = 3;
+        Assert.False(form.WillEmptyCalendar);
+
+        await (await OpenMenu(_owner, id)).FillCommand.ExecuteAsync(null);
+        form = await OpenForm(_owner, id);
+        Assert.Equal(("Holiday", Today, Today.AddDays(1), 2), (form.Name, form.StartDate, form.EndDate, form.NumberOfPeople));
+        Assert.Equal(mealType.Id, Assert.Single(form.MealTypes, x => x.IsChosen).Id);
+
+        var notified = 0;
+        form.PropertyChanged += (_, change) => notified += change.PropertyName == nameof(form.WillEmptyCalendar) ? 1 : 0;
+        form.Name = "Weekend";
+        Assert.Equal((false, 0), (form.WillEmptyCalendar, notified));
+        var other = form.MealTypes.First(x => !x.IsChosen);
+        foreach (var (change, undo) in new (Action, Action)[]
+        {
+            (() => form.StartDate = Today.AddDays(1), () => form.StartDate = Today), (() => form.EndDate = null, () => form.EndDate = Today.AddDays(1)),
+            (() => form.NumberOfPeople = 3, () => form.NumberOfPeople = 2), (() => other.IsChosen = true, () => other.IsChosen = false)
+        })
+        {
+            notified = 0;
+            change();
+            Assert.Equal((true, 1), (form.WillEmptyCalendar, notified));
+            undo();
+            Assert.False(form.WillEmptyCalendar);
+        }
+
+        await form.SaveCommand.ExecuteAsync(null);
+        Assert.Equal(id, form.SavedId);
+        var page = await OpenMenu(_owner, id);
+        Assert.Equal(("Weekend", 2), (page.Menu!.Title, page.Days.Count));
+
+        form = await OpenForm(_owner, id);
+        form.NumberOfPeople = 1;
+        await form.SaveCommand.ExecuteAsync(null);
+        Assert.Equal(("2 people have a place in this menu. Remove 1 of them first.", null), (form.SaveError, form.SavedId));
+        form.NumberOfPeople = 3;
+        await form.SaveCommand.ExecuteAsync(null);
+        page = await OpenMenu(_owner, id);
+        Assert.Equal((0, true, "You, Maria, Free place 3"), (page.Days.Count, page.CanFill, page.People));
+    }
+
+    [Fact]
+    public async Task Menu_Of_Someone_Else_Should_Not_Open_In_The_Form()
+    {
+        var menu = await NewMenu(await NewMealType(), Today, Today, null, User(_owner), User(_guest));
+
+        Assert.StartsWith("Only the owner", (await OpenForm(_guest, menu.Id)).Error);
+        Assert.StartsWith("This menu doesn't exist.", (await OpenForm(_guest, Guid.NewGuid())).Error);
+        var page = await OpenMenu(_guest, menu.Id);
+        Assert.Empty(page.Places);
+        Assert.False(page.HasFreePlace);
     }
 
     [Fact]

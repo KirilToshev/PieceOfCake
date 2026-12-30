@@ -37,7 +37,7 @@ public class OwnersTests(ApiFixture api) : IAsyncLifetime
     }
 
     /// <summary>
-    /// For creating and for editing a menu. Each ignores the fields of the other.
+    /// For creating and for editing a menu. Editing ignores the people.
     /// </summary>
     private async Task<object> NewMenu (params object?[] people) => new
     {

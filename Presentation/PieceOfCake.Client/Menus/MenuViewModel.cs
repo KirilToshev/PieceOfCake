@@ -1,4 +1,3 @@
-using System.Net;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Localization;
@@ -12,10 +11,12 @@ using PieceOfCake.Contracts.MenuFeature;
 namespace PieceOfCake.Client.Menus;
 
 /// <summary>
-/// One menu with its calendar: who eats what, and when.
+/// One menu with its calendar: who eats what, and when. Its owner also chooses who eats from it.
 /// </summary>
 public partial class MenuViewModel(ApiClient api, Session session, IStringLocalizer<AppTexts> texts) : ObservableObject
 {
+    private MenuGetDto? _menu;
+
     [ObservableProperty]
     public partial MenuOverview? Menu { get; private set; }
 
@@ -27,6 +28,30 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
     /// </summary>
     [ObservableProperty]
     public partial string People { get; private set; } = "";
+
+    /// <summary>
+    /// All places, so the owner can remove people. Empty when the user may not change the menu.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasFreePlace))]
+    public partial IReadOnlyList<MenuPlace> Places { get; private set; } = [];
+
+    public bool HasFreePlace => Places.Any(x => x.Removal is null);
+
+    /// <summary>
+    /// Who gets the first free place: a name, or the email address of someone with an account.
+    /// </summary>
+    [ObservableProperty]
+    public partial string NewPerson { get; set; } = "";
+
+    [ObservableProperty]
+    public partial string? PersonError { get; private set; }
+
+    /// <summary>
+    /// Who was added or removed last.
+    /// </summary>
+    [ObservableProperty]
+    public partial string? PersonStatus { get; private set; }
 
     /// <summary>
     /// The days before today, unless the whole menu is over.
@@ -64,22 +89,13 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
     [RelayCommand]
     private async Task LoadAsync(Guid id, CancellationToken cancellationToken)
     {
-        (Menu, Error, FillError, Deletion, Leaving) = (null, null, null, null, null);
-        var url = $"api/menus/{id}";
-        var result = await api.GetAsync<MenuGetDto>(url, cancellationToken);
-        if (result.IsFailure)
-        {
-            Error = Explain(result.Error);
-            return;
-        }
-
-        var menu = result.Value;
-        Show(menu);
-        Deletion = menu.CanChange ? new DeleteViewModel(api, url, Explain) : null;
-        var ownPlace = menu.People.FirstOrDefault(IsUser)?.Place;
-        Leaving = ownPlace is not null && menu.OwnerEmail != session.User?.Email
-            ? new DeleteViewModel(api, $"{url}/people/{ownPlace}", Explain)
-            : null;
+        (_menu, Menu, Error, FillError, Deletion, Leaving) = (null, null, null, null, null, null);
+        (NewPerson, PersonError, PersonStatus) = ("", null, null);
+        var result = await api.GetAsync<MenuGetDto>(Url(id), cancellationToken);
+        if (result.IsSuccess)
+            Show(result.Value);
+        else
+            Error = texts.ExplainMenuError(result.Error);
     }
 
     /// <summary>
@@ -88,23 +104,64 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
     [RelayCommand]
     private async Task FillAsync()
     {
-        if (Menu is not { } menu || !CanFill)
+        if (_menu is not { } menu || !CanFill)
             return;
 
         FillError = null;
-        var result = await api.PostAsync<MenuGetDto>($"api/menus/{menu.Id}/calendar", new { });
+        var result = await api.PostAsync<MenuGetDto>($"{Url(menu.Id)}/calendar", new { });
         // People can have opened another menu in the meantime.
-        if (Menu != menu)
+        if (_menu?.Id != menu.Id)
             return;
 
         if (result.IsSuccess)
             Show(result.Value);
         else
-            FillError = Explain(result.Error);
+            FillError = texts.ExplainMenuError(result.Error);
     }
+
+    [RelayCommand]
+    private async Task AddPersonAsync()
+    {
+        var person = NewPerson.Trim();
+        if (_menu is not { } menu || person.Length == 0)
+            return;
+
+        (PersonError, PersonStatus) = (null, null);
+        var result = await api.PostAsync<MenuGetDto>(
+            $"{Url(menu.Id)}/people",
+            person.Contains('@') ? new MenuPersonAddDto(Email: person) : new MenuPersonAddDto(Name: person));
+        if (_menu?.Id != menu.Id)
+            return;
+
+        if (result.IsFailure)
+        {
+            PersonError = texts.ExplainMenuError(result.Error);
+            return;
+        }
+
+        Show(result.Value);
+        (NewPerson, PersonStatus) = ("", texts["Added", person]);
+    }
+
+    /// <summary>
+    /// Frees a place on the page, after its <see cref="MenuPlace.Removal"/>.
+    /// </summary>
+    [RelayCommand]
+    private void RemovePerson(MenuPlace place)
+    {
+        if (_menu is null || place.Removal is not { IsDeleted: true })
+            return;
+
+        Show(_menu with { People = [.. _menu.People.Where(x => x.Place != place.Number)] });
+        (PersonError, PersonStatus) = (null, texts["Removed", place.Name]);
+    }
+
+    private static string Url(Guid id) => $"api/menus/{id}";
 
     private void Show(MenuGetDto menu)
     {
+        _menu = menu;
+        var url = Url(menu.Id);
         // In the order of the places, because each meal has its dishes in that order too.
         var people = Enumerable.Range(1, menu.NumberOfPeople)
             .Select(place => NameOf(place, menu.People.FirstOrDefault(x => x.Place == place))).ToList();
@@ -116,6 +173,21 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
         People = string.Join(", ", people);
         (EarlierDays, Days) = earlier.Count == days.Count ? ([], days) : (earlier, days[earlier.Count..]);
         CanFill = menu.CanChange && days.Count == 0;
+
+        Places = !menu.CanChange ? [] : [.. people.Select((name, index) => ToPlace((ushort)(index + 1), name))];
+        MenuPlace ToPlace(ushort number, string name) => new(
+            number,
+            name,
+            menu.People.Any(x => x.Place == number)
+                ? new DeleteViewModel(api, $"{url}/people/{number}", texts.ExplainMenuError)
+                : null);
+
+        // These can have an open question, so they stay when only the people or the dishes change.
+        Deletion = menu.CanChange ? Deletion ?? new DeleteViewModel(api, url, texts.ExplainMenuError) : null;
+        var ownPlace = menu.People.FirstOrDefault(IsUser)?.Place;
+        Leaving = ownPlace is not null && menu.OwnerEmail != session.User?.Email
+            ? Leaving ?? new DeleteViewModel(api, $"{url}/people/{ownPlace}", texts.ExplainMenuError)
+            : null;
     }
 
     private MenuDay ToDay(CalendarItemDto day, IReadOnlyList<string> people, DateOnly today)
@@ -146,9 +218,4 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
         : person.Name ?? person.Email!;
 
     private bool IsUser(MenuPersonGetDto person) => person.UserId is { } id && id == session.User?.Id;
-
-    /// <summary>
-    /// For a missing menu, the text of the API is about ids, which people don't know.
-    /// </summary>
-    private string Explain(ApiError error) => error.Status == HttpStatusCode.NotFound ? texts["MenuNotFound"] : error.Text;
 }

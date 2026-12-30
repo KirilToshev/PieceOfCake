@@ -4,6 +4,8 @@
 <PageTitle>@Texts["Menus"] - PieceOfCake</PageTitle>
 <h1>@Texts["Menus"]</h1>
 
+<p><a href="menus/new" class="button">@Texts["AddMenu"]</a></p>
+
 <LoadStatus Command="Model.LoadCommand" Error="@Model.Error" TryAgain="LoadAsync">
     @if (Model.Menus.Count == 0)
     {

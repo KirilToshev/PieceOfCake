@@ -11,9 +11,14 @@ public record MenuCreateDto
     public required DateTime EndDate { get; init; }
 
     /// <summary>
-    /// Everyone who eats from the menu. The number of people is the length of this list.
+    /// Who eats from the menu. Others can get a free place later.
     /// </summary>
     public required IReadOnlyCollection<MenuPersonCreateDto> People { get; init; }
+
+    /// <summary>
+    /// Can be higher than the number of people in the list, to get free places. Without it, there is a place for everyone in the list.
+    /// </summary>
+    public ushort? NumberOfPeople { get; init; }
 
     public IEnumerable<Guid> MealOfTheDayTypes { get; init; } = Enumerable.Empty<Guid>();
 }

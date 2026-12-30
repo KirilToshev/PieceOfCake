@@ -87,7 +87,8 @@ public class MenuService : BaseService<IMenuRepository, Menu>, IMenuService
             people: peopleResult.Value.ToList(),
             mealOfTheDayTypes: mealTypes,
             I18N,
-            name: createDto.Name);
+            name: createDto.Name,
+            numberOfPeople: createDto.NumberOfPeople);
         if (menuResult.IsFailure)
             return menuResult.ConvertFailure<MenuGetDto>();
         var menu = menuResult.Value;

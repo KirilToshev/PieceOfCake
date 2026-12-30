@@ -24,6 +24,7 @@ public static class ServiceCollectionExtensions
         .AddTransient<DishFormViewModel>()
         .AddTransient<MenuListViewModel>()
         .AddTransient<MenuViewModel>()
+        .AddTransient<MenuFormViewModel>()
         .AddTransient<ProductListViewModel>()
         .AddTransient<MealTypeListViewModel>()
         .AddTransient<MeasureUnitListViewModel>();

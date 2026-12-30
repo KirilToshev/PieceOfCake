@@ -1,4 +1,4 @@
-@* The button to delete or leave something, and the question that comes after it. *@
+@* The button to delete, remove or leave something, and the question that comes after it. *@
 @if (Model.IsConfirming)
 {
     <div role="group" aria-labelledby="@_questionId">
@@ -12,7 +12,7 @@ else
 {
     <button @ref="_delete" type="button" class="danger" title="@Label" aria-label="@($"{Label} {ItemName}".Trim())"
             @onclick="() => Model.AskCommand.Execute(null)">
-        @if (Action is null)
+        @if (Action is null || HasIcon)
         {
             <TrashIcon />
         }
@@ -46,10 +46,16 @@ else
     public string? ItemName { get; set; }
 
     /// <summary>
-    /// The text on the button, when it doesn't delete the item itself. Without it, the button shows a trash can.
+    /// What the button does, when it doesn't delete the item itself. Without it, the button shows a trash can.
     /// </summary>
     [Parameter]
     public string? Action { get; set; }
+
+    /// <summary>
+    /// Shows the trash can in place of the <see cref="Action"/>, which then only is its description.
+    /// </summary>
+    [Parameter]
+    public bool HasIcon { get; set; }
 
     [Parameter]
     public EventCallback Deleted { get; set; }

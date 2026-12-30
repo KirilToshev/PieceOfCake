@@ -21,8 +21,14 @@
   <data name="AddIngredient" xml:space="preserve">
     <value>Add an ingredient</value>
   </data>
+  <data name="AddMenu" xml:space="preserve">
+    <value>Add a menu</value>
+  </data>
   <data name="AddNew" xml:space="preserve">
     <value>Add “{0}”</value>
+  </data>
+  <data name="AddPerson" xml:space="preserve">
+    <value>Add a person</value>
   </data>
   <data name="AddProduct" xml:space="preserve">
     <value>Add as a new product</value>
@@ -35,6 +41,9 @@
   </data>
   <data name="ChangeDish" xml:space="preserve">
     <value>Change the dish</value>
+  </data>
+  <data name="ChangeMenu" xml:space="preserve">
+    <value>Change the menu</value>
   </data>
   <data name="ChoosePassword" xml:space="preserve">
     <value>Choose a new password</value>
@@ -93,6 +102,9 @@
   <data name="FillCalendar" xml:space="preserve">
     <value>Fill the menu</value>
   </data>
+  <data name="FirstDay" xml:space="preserve">
+    <value>First day</value>
+  </data>
   <data name="ForgotPassword" xml:space="preserve">
     <value>Forgot your password?</value>
   </data>
@@ -110,6 +122,9 @@
   </data>
   <data name="ItemNotFound" xml:space="preserve">
     <value>“{0}” no longer exists. Maybe someone deleted it.</value>
+  </data>
+  <data name="LastDay" xml:space="preserve">
+    <value>Last day</value>
   </data>
   <data name="Leave" xml:space="preserve">
     <value>Leave the menu</value>
@@ -150,6 +165,9 @@
   <data name="Name" xml:space="preserve">
     <value>Name</value>
   </data>
+  <data name="NameOptional" xml:space="preserve">
+    <value>Name (optional)</value>
+  </data>
   <data name="NewCodeSent" xml:space="preserve">
     <value>We sent a new code. The previous one no longer works.</value>
   </data>
@@ -174,8 +192,11 @@
   <data name="NoDishes" xml:space="preserve">
     <value>No dishes found.</value>
   </data>
+  <data name="NoFreePlace" xml:space="preserve">
+    <value>All places are taken. To add someone, remove a person or raise the number of people.</value>
+  </data>
   <data name="NoMenus" xml:space="preserve">
-    <value>You don't have any menus yet.</value>
+    <value>You don't have any menus yet. Add your first.</value>
   </data>
   <data name="NoOwnDishes" xml:space="preserve">
     <value>You don't have any dishes of your own yet. Search for a public one, or add your first.</value>
@@ -185,6 +206,12 @@
   </data>
   <data name="NotYourDish" xml:space="preserve">
     <value>Only the owner of this dish or an editor can change it.</value>
+  </data>
+  <data name="NotYourMenu" xml:space="preserve">
+    <value>Only the owner of this menu can change it.</value>
+  </data>
+  <data name="NumberOfPeople" xml:space="preserve">
+    <value>Number of people</value>
   </data>
   <data name="NumberOfServings" xml:space="preserve">
     <value>Number of servings</value>
@@ -200,6 +227,18 @@
   </data>
   <data name="People" xml:space="preserve">
     <value>People: {0}</value>
+  </data>
+  <data name="PeriodIncomplete" xml:space="preserve">
+    <value>Choose the first and the last day.</value>
+  </data>
+  <data name="PersonHelp" xml:space="preserve">
+    <value>With the email address of their account, people also see the menu themselves.</value>
+  </data>
+  <data name="PersonNameOrEmail" xml:space="preserve">
+    <value>Name or email address</value>
+  </data>
+  <data name="PlacesHelp" xml:space="preserve">
+    <value>You choose the other people after saving.</value>
   </data>
   <data name="Preparation" xml:space="preserve">
     <value>Preparation</value>
@@ -221,6 +260,12 @@
   </data>
   <data name="Remove" xml:space="preserve">
     <value>Remove</value>
+  </data>
+  <data name="Removed" xml:space="preserve">
+    <value>“{0}” is removed.</value>
+  </data>
+  <data name="RemovePersonQuestion" xml:space="preserve">
+    <value>Remove “{0}” from this menu? The place stays free.</value>
   </data>
   <data name="Save" xml:space="preserve">
     <value>Save</value>
@@ -263,6 +308,15 @@
   </data>
   <data name="UnknownError" xml:space="preserve">
     <value>Something went wrong. Try again later.</value>
+  </data>
+  <data name="UserEats" xml:space="preserve">
+    <value>I eat from this menu too</value>
+  </data>
+  <data name="WhoEats" xml:space="preserve">
+    <value>Who eats</value>
+  </data>
+  <data name="WillEmptyCalendar" xml:space="preserve">
+    <value>Saving this removes all dishes from the menu, because they no longer fit. You can fill it again afterwards.</value>
   </data>
   <data name="You" xml:space="preserve">
     <value>You</value>

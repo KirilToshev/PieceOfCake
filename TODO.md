@@ -106,8 +106,8 @@ Two apps in .NET that use the Web API. The web app comes first.
   - The owner can delete the menu, with the same question as for a dish. Others can leave it, `DELETE /api/menus/{id}/people/{place}`
   - The logic goes in `MenuListViewModel` and `MenuViewModel`
   - `GET /api/menus` returns to an administrator only their own menus and the ones they eat from, like for everyone else. They can still open other menus by their address
-- [ ] **This is the next step.** Web app: a form to add and change a menu: the period, the people and the meal types. It says when a change empties the calendar
-- [ ] Web app: what you eat today as the first page, from `GET /api/meals`. The app sends the date
+- [x] Web app: a form to add and change a menu: the name, the period, the number of people and the meal types. It says when a change empties the calendar. The owner chooses who eats on the page of the menu, because that never empties it
+- [ ] **This is the next step.** Web app: what you eat today as the first page, from `GET /api/meals`. The app sends the date
 - [ ] Web app: change the password, delete the account, and a page where administrators give claims and the role `admin`
 - [ ] Give accounts a display name. In a menu, users show up with their email address now, and people without an account with a name. `GET /api/meals` shows the owner of each menu with their email address too
 - [ ] Android app, with `PieceOfCake.Client`. It needs its own way to sign in, an `ILoginMethod` that keeps the token. An iPhone app can come later from the same project, but needs a Mac to build it and a paid Apple developer account
