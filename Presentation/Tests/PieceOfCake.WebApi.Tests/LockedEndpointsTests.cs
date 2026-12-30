@@ -38,6 +38,8 @@ public class LockedEndpointsTests(ApiFixture api)
     [Theory]
     [InlineData(ApiFixture.NoClaims)]
     [InlineData(Claims.CanReview)]
+    // Without the role, it allows nothing.
+    [InlineData(Claims.CanManageAdmin)]
     public async Task These_Endpoints_Should_Need_A_Claim_Or_Role (string access) =>
         Assert.Equal(
             [
@@ -64,9 +66,15 @@ public class LockedEndpointsTests(ApiFixture api)
             await FindRefused(api.CreateSignedInClient(Claims.CanEdit), HttpStatusCode.Forbidden));
 
     [Fact]
-    public async Task Administrators_Should_Use_All_Endpoints ()
+    public async Task Not_Every_Administrator_Should_Take_Away_Roles () =>
+        Assert.Equal(
+            ["DELETE /api/roles/{role}/users/{userId:guid}"],
+            await FindRefused(api.CreateSignedInClient(Roles.Admin), HttpStatusCode.Forbidden));
+
+    [Fact]
+    public async Task First_Administrator_Should_Use_All_Endpoints ()
     {
-        var client = api.CreateSignedInClient(Roles.Admin);
+        var client = api.CreateSignedInClient(ApiFixture.FirstAdmin);
 
         Assert.Empty(await FindRefused(client, HttpStatusCode.Forbidden));
         Assert.Empty(await FindRefused(client, HttpStatusCode.Unauthorized));

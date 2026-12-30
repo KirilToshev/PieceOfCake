@@ -173,7 +173,8 @@ public class AccountController(
             Guid.Parse(userManager.GetUserId(User)!),
             User.FindFirstValue(ClaimTypes.Email)!,
             User.FindAll(ClaimTypes.Role).Select(x => x.Value),
-            User.HasClaim(Claims.CanEdit, Claims.Yes));
+            User.HasClaim(Claims.CanEdit, Claims.Yes),
+            User.HasClaim(Claims.CanManageAdmin, Claims.Yes));
 
     [HttpPut("password")]
     [EnableRateLimiting(RateLimits.Guessing)]

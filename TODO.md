@@ -98,7 +98,7 @@ Two apps in .NET that use the Web API. The web app comes first.
   - [x] Plan menus from the right dishes: `Menu.GenerateCalendar` takes the public ones and the private ones of the menu's owner. Calendars that are already there don't change
   - [x] Deleting an account removes the private dishes and keeps the public ones, except that dishes in menus of others always stay
   - [x] Web app: the list with your own dishes, a search that also shows public ones, and a mark that says which dishes are private. Someone new has no dishes yet and starts on this page, so it then suggests to search or to add the first one. Administrators get a checkbox that also searches the private dishes of others
-- [ ] Show Bulgarian when the browser asks for `bg`. The web app and the API only do it for `bg-BG` now, and answer `bg` in English. Which of the two a browser sends depends on its settings
+- [ ] **This is the next step.** Show Bulgarian when the browser asks for `bg`. The web app and the API only do it for `bg-BG` now, and answer `bg` in English. Which of the two a browser sends depends on its settings
 - [x] Web app: the list of menus, and a page for each menu
   - `/menus` shows the menus from `GET /api/menus`, the newest period first: the name, or the period when it has none, the number of people and the meal types. It also says when the menu belongs to someone else
   - `/menus/{id}` shows the calendar: a card for each day, with its meals, and who eats which dish. The dishes are links. On a phone the days are below each other. The calendar starts with today, and the days before it are behind "Earlier days"
@@ -108,10 +108,12 @@ Two apps in .NET that use the Web API. The web app comes first.
   - `GET /api/menus` returns to an administrator only their own menus and the ones they eat from, like for everyone else. They can still open other menus by their address
 - [x] Web app: a form to add and change a menu: the name, the period, the number of people and the meal types. It says when a change empties the calendar. The owner chooses who eats on the page of the menu, because that never empties it
 - [x] Web app: what you eat today as the first page, from `GET /api/meals`. The app sends the date. For each menu there is a card with your own dishes. Without any, the page suggests to add or fill a menu
-- [ ] Web app: change the password, delete the account, and a page where administrators give claims and the role `admin`
+- [x] Web app: change the password, delete the account, and a page where administrators give claims and the role `admin`
   - [x] `/account`, behind the email address at the top: change the password, and delete the account in two steps, with the password
   - [x] `/users`, only for administrators: the users with their claims, those who may do more than others first, and a search by email address. A click on a claim saves it at once. `GET /api/users` returns at most 50 users
-  - [ ] **This is the next step.** Give and take away the role `admin` on `/users` too. It only shows now who has it
+  - [x] Give and take away the role `admin` on `/users` too. The page asks first, and has no button for your own role
+  - [x] The claim `canManageAdmin`: only administrators with this claim can take the role `admin` away, and give and take away the claim itself. Every administrator can give the role. The first one gets it from `infra/main/first-admin.sql`
+  - [ ] When it is released: run `infra/main/first-admin.sql` again in SSMS, with the address of the first administrator, and sign in again. Until then nobody can take away the role
 - [ ] Give accounts a display name. In a menu, users show up with their email address now, and people without an account with a name. `GET /api/meals` shows the owner of each menu with their email address too
 - [ ] Android app, with `PieceOfCake.Client`. It needs its own way to sign in, an `ILoginMethod` that keeps the token. An iPhone app can come later from the same project, but needs a Mac to build it and a paid Apple developer account
 - [ ] Invite someone to a menu with a link, also when they have no account yet

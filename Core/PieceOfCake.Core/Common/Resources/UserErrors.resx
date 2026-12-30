@@ -220,10 +220,13 @@
     <value>{0} can only be changed or deleted by its owner or an editor.</value>
   </data>
   <data name="OwnAdminAccount" xml:space="preserve">
-    <value>Administrators can't delete their account. Another administrator has to take away your admin role first.</value>
+    <value>Administrators can't delete their account. Someone who can manage administrators has to take away your admin role first.</value>
   </data>
   <data name="OwnAdminRole" xml:space="preserve">
-    <value>You can't take away your own admin role. Another administrator has to do that.</value>
+    <value>You can't take away your own admin role.</value>
+  </data>
+  <data name="OwnManageAdmin" xml:space="preserve">
+    <value>You can't take away your own right to manage administrators.</value>
   </data>
   <data name="PasswordIsWrong" xml:space="preserve">
     <value>The current password is wrong.</value>

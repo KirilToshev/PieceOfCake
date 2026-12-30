@@ -56,7 +56,7 @@ Content-Type: application/json
 GET {{host}}/api/users?text=anna
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
-### Let someone edit products, measure units and meal types. The other claim is canReview. Only for administrators
+### Let someone edit products, measure units and meal types. The other claims are canReview and canManageAdmin. Only for administrators
 POST {{host}}/api/claims/canEdit/users
 Authorization: Bearer {{login.response.body.$.accessToken}}
 Content-Type: application/json
@@ -69,6 +69,10 @@ Authorization: Bearer {{login.response.body.$.accessToken}}
 Content-Type: application/json
 
 { "email": "anna@example.com" }
+
+### Take the role away again. Only with the claim canManageAdmin
+DELETE {{host}}/api/roles/admin/users/00000000-0000-0000-0000-000000000000
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
 ### The other lists: measure-units, meal-of-the-day-types, dishes and menus
 GET {{host}}/api/products

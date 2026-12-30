@@ -49,10 +49,10 @@
     <value>Администратор</value>
   </data>
   <data name="AdministratorHelp" xml:space="preserve">
-    <value>може всичко, включително да дава достъп на други тук.</value>
+    <value>може всичко, включително да избира тук кой може да редактира и да одобрява и да дава тази роля на други.</value>
   </data>
   <data name="AdminKeepsAccount" xml:space="preserve">
-    <value>Администраторите не могат да изтрият профила си. Първо друг администратор трябва да отнеме администраторската Ви роля.</value>
+    <value>Администраторите не могат да изтрият профила си. Първо някой, който може да управлява администраторите, трябва да отнеме администраторската Ви роля.</value>
   </data>
   <data name="Cancel" xml:space="preserve">
     <value>Отказ</value>
@@ -62,6 +62,12 @@
   </data>
   <data name="CanEditHelp" xml:space="preserve">
     <value>може да променя и изтрива продукти, публични ястия, хранения и мерки.</value>
+  </data>
+  <data name="CanManageAdmin" xml:space="preserve">
+    <value>Може да управлява администраторите</value>
+  </data>
+  <data name="CanManageAdminHelp" xml:space="preserve">
+    <value>може също да отнема администраторската роля от други и да избира кои администратори също имат това право.</value>
   </data>
   <data name="CanReview" xml:space="preserve">
     <value>Може да одобрява</value>
@@ -158,6 +164,15 @@
   </data>
   <data name="FreePlace" xml:space="preserve">
     <value>Свободно място {0}</value>
+  </data>
+  <data name="GiveAdminRole" xml:space="preserve">
+    <value>Даване на администраторска роля</value>
+  </data>
+  <data name="GiveAdminRoleForGoodQuestion" xml:space="preserve">
+    <value>Да се даде ли администраторска роля на „{0}“? Тогава този човек ще може да вижда, променя и изтрива всичко, включително чуждите лични ястия и менюта. Вие няма да можете да отнемете ролята след това. Това може само някой, който може да управлява администраторите.</value>
+  </data>
+  <data name="GiveAdminRoleQuestion" xml:space="preserve">
+    <value>Да се даде ли администраторска роля на „{0}“? Тогава този човек ще може да вижда, променя и изтрива всичко, включително чуждите лични ястия и менюта.</value>
   </data>
   <data name="IncludePrivate" xml:space="preserve">
     <value>Търсене и в личните ястия на другите</value>
@@ -362,6 +377,12 @@
   </data>
   <data name="SuitableFor" xml:space="preserve">
     <value>Подходящо за</value>
+  </data>
+  <data name="TakeAdminRole" xml:space="preserve">
+    <value>Отнемане на администраторската роля</value>
+  </data>
+  <data name="TakeAdminRoleQuestion" xml:space="preserve">
+    <value>Да се отнеме ли администраторската роля на „{0}“?</value>
   </data>
   <data name="Today" xml:space="preserve">
     <value>Днес, {0}</value>

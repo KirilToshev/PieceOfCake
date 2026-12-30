@@ -1,4 +1,6 @@
--- Makes someone an administrator. Only needed for the first one: after that, administrators do it in the app.
+-- Makes someone the first administrator: they get the role, and the claim canManageAdmin.
+-- Every administrator can give the role to others in the app. Only with that claim, they can also take it away,
+-- and give and take away the claim itself.
 -- 1. Register in the app with your email address, and confirm it with the code from the email.
 -- 2. Fill in that address below and run this by hand in SSMS. Don't save it here: this file is public.
 -- 3. Sign in to the app again.
@@ -25,8 +27,14 @@ INSERT INTO AspNetUserRoles (UserId, RoleId)
 SELECT @userId, @roleId
 WHERE NOT EXISTS (SELECT 1 FROM AspNetUserRoles WHERE UserId = @userId AND RoleId = @roleId);
 
--- Shows all administrators.
-SELECT u.Email AS [administrator]
+INSERT INTO AspNetUserClaims (UserId, ClaimType, ClaimValue)
+SELECT @userId, N'canManageAdmin', N'true'
+WHERE NOT EXISTS (SELECT 1 FROM AspNetUserClaims WHERE UserId = @userId AND ClaimType = N'canManageAdmin' AND ClaimValue = N'true');
+
+-- Shows all administrators, and which of them can manage the others.
+SELECT u.Email AS [administrator],
+    CASE WHEN EXISTS (SELECT 1 FROM AspNetUserClaims AS uc WHERE uc.UserId = u.Id AND uc.ClaimType = N'canManageAdmin' AND uc.ClaimValue = N'true')
+        THEN N'yes' ELSE N'no' END AS [canManageAdmin]
 FROM AspNetUserRoles AS ur
 JOIN AspNetUsers AS u ON u.Id = ur.UserId
 WHERE ur.RoleId = @roleId

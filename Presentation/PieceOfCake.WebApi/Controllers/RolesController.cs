@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -33,7 +34,7 @@ public class RolesController(
     }
 
     /// <summary>
-    /// Gives the role to someone who already has an account.
+    /// Gives the role to someone who already has an account. Every administrator can do this, but not everyone can take it away again.
     /// </summary>
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -52,9 +53,11 @@ public class RolesController(
     }
 
     /// <summary>
-    /// Takes the role away. Administrators can't do this to themselves, so there is always one left.
+    /// Takes the role away, and the claim "canManageAdmin", because that means nothing without the role. Only for administrators with that claim.
+    /// Nobody can do this to themselves, so there is always one left.
     /// </summary>
     [HttpDelete("{userId:guid}")]
+    [Authorize(Policies.ManageAdmins)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -67,9 +70,11 @@ public class RolesController(
         if (role.Equals(Roles.Admin, StringComparison.OrdinalIgnoreCase) && userManager.GetUserId(User) == userId.ToString())
             return Problem(resources.UserErrors.OwnAdminRole, statusCode: StatusCodes.Status400BadRequest);
 
-        return await userManager.IsInRoleAsync(user, role)
-            ? Answer(await userManager.RemoveFromRoleAsync(user, role))
-            : NoContent();
+        // Otherwise they would get it back unnoticed, when someone gives them the role again. Does nothing when the user doesn't have it.
+        var result = await userManager.RemoveClaimAsync(user, new Claim(Claims.CanManageAdmin, Claims.Yes));
+        if (result.Succeeded && await userManager.IsInRoleAsync(user, role))
+            result = await userManager.RemoveFromRoleAsync(user, role);
+        return Answer(result);
     }
 
     private ObjectResult Missing (string message, object value) =>
