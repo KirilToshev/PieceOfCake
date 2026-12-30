@@ -54,8 +54,17 @@
   <data name="AdminKeepsAccount" xml:space="preserve">
     <value>Администраторите не могат да изтрият профила си. Първо някой, който може да управлява администраторите, трябва да отнеме администраторската Ви роля.</value>
   </data>
+  <data name="AlreadyInMenu" xml:space="preserve">
+    <value>Вече сте в това меню. Поканата е за друг човек.</value>
+  </data>
   <data name="Cancel" xml:space="preserve">
     <value>Отказ</value>
+  </data>
+  <data name="CancelInvitation" xml:space="preserve">
+    <value>Отмяна на поканата</value>
+  </data>
+  <data name="CancelInvitationQuestion" xml:space="preserve">
+    <value>Да се отмени ли поканата за „{0}“? Линкът ѝ ще спре да работи.</value>
   </data>
   <data name="CanEdit" xml:space="preserve">
     <value>Може да редактира</value>
@@ -104,6 +113,15 @@
   </data>
   <data name="ConfirmEmail" xml:space="preserve">
     <value>Потвърдете имейл адреса си</value>
+  </data>
+  <data name="Copied" xml:space="preserve">
+    <value>Линкът е копиран.</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Копиране</value>
+  </data>
+  <data name="CopyFailed" xml:space="preserve">
+    <value>Копирането не успя. Маркирайте линка и го копирайте сами.</value>
   </data>
   <data name="CreateAccount" xml:space="preserve">
     <value>Създаване на профил</value>
@@ -195,8 +213,47 @@
   <data name="Ingredients" xml:space="preserve">
     <value>Съставки</value>
   </data>
+  <data name="InvitationCancelled" xml:space="preserve">
+    <value>Поканата за „{0}“ е отменена.</value>
+  </data>
+  <data name="InvitationLink" xml:space="preserve">
+    <value>Линк за „{0}“</value>
+  </data>
+  <data name="InvitationLinkHelp" xml:space="preserve">
+    <value>Изпратете сами този линк на човека. Той работи веднъж, в рамките на 7 дни. Копирайте го сега, защото няма да се покаже отново.</value>
+  </data>
+  <data name="InvitationPage" xml:space="preserve">
+    <value>Покана</value>
+  </data>
+  <data name="InvitationReady" xml:space="preserve">
+    <value>Линкът за „{0}“ е готов.</value>
+  </data>
+  <data name="Invite" xml:space="preserve">
+    <value>Поканване</value>
+  </data>
+  <data name="Invited" xml:space="preserve">
+    <value>Поканени сте в това меню:</value>
+  </data>
+  <data name="InvitedBy" xml:space="preserve">
+    <value>{0} Ви кани в това меню:</value>
+  </data>
+  <data name="InvitedInPlaceOf" xml:space="preserve">
+    <value>Ще заемете мястото на „{0}“ и ще получите ястията, планирани за него.</value>
+  </data>
+  <data name="InvitedSignInFirst" xml:space="preserve">
+    <value>Поканени сте в меню. Влезте, за да го видите, или създайте профил, ако още нямате.</value>
+  </data>
+  <data name="InvitedUntil" xml:space="preserve">
+    <value>Има покана. Линкът работи до {0}.</value>
+  </data>
+  <data name="InviteHelp" xml:space="preserve">
+    <value>С „Поканване“ получавате линк за едно място. Който го отвори, заема мястото, дори ако тепърва трябва да си създаде профил.</value>
+  </data>
   <data name="ItemNotFound" xml:space="preserve">
     <value>„{0}“ вече не съществува. Може би някой го е изтрил.</value>
+  </data>
+  <data name="JoinMenu" xml:space="preserve">
+    <value>Присъединяване към менюто</value>
   </data>
   <data name="Language" xml:space="preserve">
     <value>Език</value>
@@ -252,6 +309,9 @@
   <data name="NewCodeSent" xml:space="preserve">
     <value>Изпратихме нов код. Предишният вече не е валиден.</value>
   </data>
+  <data name="NewLink" xml:space="preserve">
+    <value>Нов линк</value>
+  </data>
   <data name="NewNameHelp" xml:space="preserve">
     <value>Всички ще виждат новото име, също и в ястията.</value>
   </data>
@@ -274,7 +334,7 @@
     <value>Няма намерени ястия.</value>
   </data>
   <data name="NoFreePlace" xml:space="preserve">
-    <value>Всички места са заети. За да добавите някого, премахнете човек или увеличете броя на хората.</value>
+    <value>Всички места са заети или имат покана. За да добавите някого, премахнете човек, отменете покана или увеличете броя на хората.</value>
   </data>
   <data name="NoMenus" xml:space="preserve">
     <value>Все още нямате менюта. Добавете първото си.</value>
@@ -302,6 +362,9 @@
   </data>
   <data name="NumberOfServings" xml:space="preserve">
     <value>Брой порции</value>
+  </data>
+  <data name="OpenMenu" xml:space="preserve">
+    <value>Отваряне на менюто</value>
   </data>
   <data name="Owner" xml:space="preserve">
     <value>Собственик: {0}</value>

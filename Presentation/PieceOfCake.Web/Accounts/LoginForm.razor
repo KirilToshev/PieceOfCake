@@ -8,6 +8,10 @@ else
 {
     <PageTitle>@Texts["SignIn"] - PieceOfCake</PageTitle>
     <h1>@Texts["SignIn"]</h1>
+    @if (Invitation is not null)
+    {
+        <p>@Texts["InvitedSignInFirst"]</p>
+    }
 
     <form class="card" @onsubmit="() => Model.SignInCommand.ExecuteAsync(null)">
         <label>
@@ -23,7 +27,15 @@ else
     </form>
 
     <p class="links">
-        <a href="register">@Texts["CreateAccount"]</a>
-        <a href="forgot-password">@Texts["ForgotPassword"]</a>
+        <a href="@SignInPages.Register(Invitation)">@Texts["CreateAccount"]</a>
+        <a href="@SignInPages.ForgotPassword(Invitation)">@Texts["ForgotPassword"]</a>
     </p>
+}
+
+@code {
+    /// <summary>
+    /// The code of the invitation that brought someone here.
+    /// </summary>
+    [Parameter]
+    public string? Invitation { get; set; }
 }

@@ -51,6 +51,17 @@ internal class MenuConfiguration : IEntityTypeConfiguration<Menu>
             person.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
         });
 
+        builder.OwnsMany(x => x.Invitations, invitation =>
+        {
+            invitation.ToTable("MenuInvitation");
+            invitation.WithOwner().HasForeignKey("MenuId");
+            invitation.HasKey("MenuId", nameof(MenuInvitation.Place));
+            invitation.Property(x => x.Place).ValueGeneratedNever();
+            // SHA-256 as text.
+            invitation.Property(x => x.CodeHash).HasMaxLength(64).IsUnicode(false).IsFixedLength();
+            invitation.HasIndex(x => x.CodeHash).IsUnique();
+        });
+
         builder.HasMany(x => x.MealOfTheDayTypes)
             .WithMany()
             .UsingEntity(

@@ -158,6 +158,23 @@ Content-Type: application/json
 
 { "email": "boris@example.com" }
 
+### Make a link for a free place, or the place of a name. The web app shows it as /invitation/{code}
+# @name invitation
+POST {{host}}/api/menus/{{id}}/invitations/2
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Cancel that link
+DELETE {{host}}/api/menus/{{id}}/invitations/2
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Which menu an invitation is for
+GET {{host}}/api/invitations/{{invitation.response.body.$.code}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Join that menu. Sign in as someone else first, because the owner is in it already
+POST {{host}}/api/invitations/{{invitation.response.body.$.code}}/accept
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
 ### Fill the calendar of the menu
 POST {{host}}/api/menus/{{id}}/calendar
 Authorization: Bearer {{login.response.body.$.accessToken}}

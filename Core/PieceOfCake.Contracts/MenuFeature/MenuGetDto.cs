@@ -23,6 +23,11 @@ public record MenuGetDto : IdDto<Guid>, IOwnedDto
     /// </summary>
     public required IEnumerable<MenuPersonGetDto> People { get; init; }
 
+    /// <summary>
+    /// The open invitations. Only for who can change the menu, and empty for others.
+    /// </summary>
+    public required IEnumerable<MenuInvitationGetDto> Invitations { get; init; }
+
     public required bool CanChange { get; init; }
     public IEnumerable<MealOfTheDayTypeDto> MealOfTheDayTypes { get; init; } = Enumerable.Empty<MealOfTheDayTypeDto>();
     public IEnumerable<CalendarItemDto> CalendarItems { get; init; } = Enumerable.Empty<CalendarItemDto>(); 

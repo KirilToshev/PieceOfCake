@@ -35,6 +35,10 @@ public interface IUserErrors
     public string MenuHasNoFreePlace { get; }
     public string MenuPeopleMustBeUnique { get; }
     public string MenuPersonNeedsUserOrName { get; }
+    public string MenuPlaceHasUser { get; }
+    public string MenuPlaceNotFound { get; }
+    public string AlreadyInMenu { get; }
+    public string InvitationNotFound { get; }
     public string CodeIsWrong { get; }
     public string DisplayNameHasAtSign { get; }
     public string EmailAlreadyExists { get; }

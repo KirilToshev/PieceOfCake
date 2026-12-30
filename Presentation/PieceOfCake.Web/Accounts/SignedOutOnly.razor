@@ -1,6 +1,6 @@
 @inject NavigationManager Navigation
 
-@* For pages such as registering. Whoever is signed in, or just became so there, goes to the first page. *@
+@* For pages such as registering. Whoever is signed in, or just became so there, goes to the first page, or to their invitation. *@
 <AuthorizeView>
     <Authorizing>
         <p>@Texts["Loading"]</p>
@@ -14,12 +14,18 @@
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>
+    /// The code of the invitation that brought someone here.
+    /// </summary>
+    [Parameter]
+    public string? Invitation { get; set; }
+
     [CascadingParameter]
     private Task<AuthenticationState> State { get; set; } = default!;
 
     protected override async Task OnParametersSetAsync()
     {
         if ((await State).User.Identity is { IsAuthenticated: true })
-            Navigation.NavigateTo("", replace: true);
+            Navigation.NavigateTo(SignInPages.SignIn(Invitation), replace: true);
     }
 }
