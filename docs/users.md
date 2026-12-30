@@ -8,6 +8,7 @@ What people can do in PieceOfCake, seen from the business side. Agreed on 2026-1
 
 - People register with an email address and a password. They can only sign in after **confirming the address**: we email a code of 6 digits, and they type it in the app.
 - Whoever forgot their password gets a code in the same way, and chooses a new password with it. Their other devices then have to sign in again, within an hour.
+- Whoever knows their password changes it on the page `/account`. They stay signed in there, and their other devices have to sign in again too.
 - A code works for 15 minutes and for 5 tries. After that, or when the email never came, people ask for a new one. Only the newest code works.
 - We send codes and not links, because they work the same in both apps, and don't need a web page.
 - When someone registers with the address of someone else, they can't use the account. The real owner can take it over with "forgot password".
@@ -105,7 +106,7 @@ Nobody can delete something that is still in use, not even an administrator, bec
 
 ### Deleting an account
 
-People can delete their own account, which the app stores require too. They have to type their password, because it can't be undone. Private things go, and shared things stay:
+People can delete their own account on the page `/account`, which the app stores require too. They have to type their password, because it can't be undone. Private things go, and shared things stay:
 
 - Their menus are deleted, also for the people linked to them.
 - Their public dishes stay without an owner, and so do the private ones that menus of others contain. Changing the public ones needs `canEdit`, and only an administrator can change the private ones. Their other dishes are deleted.

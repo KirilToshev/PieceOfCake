@@ -50,6 +50,12 @@ public class Session
     public Task<UnitResult<ApiError>> SignOutAsync() =>
         _loginMethod.SignOutAsync().Tap(() => SetUser(null));
 
+    /// <summary>
+    /// Deletes the account of the user for good. The API ends the login too.
+    /// </summary>
+    public Task<UnitResult<ApiError>> DeleteAccountAsync(string password) =>
+        _api.PostAsync("api/account/delete", new AccountDeleteDto(password)).Tap(() => SetUser(null));
+
     private void SetUser(AccountGetDto? user)
     {
         if (user is null && User is null)

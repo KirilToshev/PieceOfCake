@@ -1,0 +1,52 @@
+@inject DeleteAccountViewModel Model
+@inject NavigationManager Navigation
+
+@if (!Model.CanDelete)
+{
+    <p>@Texts["AdminKeepsAccount"]</p>
+}
+else
+{
+    <p>@Texts["DeleteAccountHelp"]</p>
+    @if (Model.IsConfirming)
+    {
+        <form class="card" @onsubmit="DeleteAsync">
+            <label>
+                @Texts["CurrentPassword"]
+                <input @ref="_password" type="password" name="password" autocomplete="current-password" required @bind="Model.Password" />
+            </label>
+            <FormStatus Error="@Model.Error" />
+            <button type="submit" class="danger" disabled="@Model.DeleteCommand.IsRunning">@Texts["DeleteAccountForGood"]</button>
+            <button type="button" class="quiet" disabled="@Model.DeleteCommand.IsRunning"
+                    @onclick="() => Model.CancelCommand.Execute(null)">@Texts["Cancel"]</button>
+        </form>
+    }
+    else
+    {
+        <button @ref="_ask" type="button" class="danger" @onclick="() => Model.AskCommand.Execute(null)">@Texts["DeleteAccount"]</button>
+    }
+}
+
+@code {
+    private ElementReference _ask;
+    private ElementReference _password;
+    private bool _isFormShown;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_isFormShown == Model.IsConfirming)
+            return;
+
+        // The button with the focus is gone.
+        _isFormShown = Model.IsConfirming;
+        await (_isFormShown ? _password : _ask).FocusAsync();
+    }
+
+    private async Task DeleteAsync()
+    {
+        await Model.DeleteCommand.ExecuteAsync(null);
+        // In place of this page, so the back button doesn't open it again.
+        if (Model.IsDeleted)
+            Navigation.NavigateTo("account/deleted", replace: true);
+    }
+}

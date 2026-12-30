@@ -15,6 +15,15 @@
   <data name="AccessSaved" xml:space="preserve">
     <value>Запазено за {0}.</value>
   </data>
+  <data name="Account" xml:space="preserve">
+    <value>Вашият профил</value>
+  </data>
+  <data name="AccountDeleted" xml:space="preserve">
+    <value>Профилът Ви е изтрит</value>
+  </data>
+  <data name="AccountDeletedHelp" xml:space="preserve">
+    <value>Можете да създадете нов по всяко време, също и със същия имейл адрес.</value>
+  </data>
   <data name="AddDish" xml:space="preserve">
     <value>Добавяне на ястие</value>
   </data>
@@ -42,6 +51,9 @@
   <data name="AdministratorHelp" xml:space="preserve">
     <value>може всичко, включително да дава достъп на други тук.</value>
   </data>
+  <data name="AdminKeepsAccount" xml:space="preserve">
+    <value>Администраторите не могат да изтрият профила си. Първо друг администратор трябва да отнеме администраторската Ви роля.</value>
+  </data>
   <data name="Cancel" xml:space="preserve">
     <value>Отказ</value>
   </data>
@@ -66,6 +78,9 @@
   <data name="ChangeMenu" xml:space="preserve">
     <value>Промяна на менюто</value>
   </data>
+  <data name="ChangePassword" xml:space="preserve">
+    <value>Смяна на паролата</value>
+  </data>
   <data name="ChoosePassword" xml:space="preserve">
     <value>Изберете нова парола</value>
   </data>
@@ -87,8 +102,20 @@
   <data name="CreateAccount" xml:space="preserve">
     <value>Създаване на профил</value>
   </data>
+  <data name="CurrentPassword" xml:space="preserve">
+    <value>Текуща парола</value>
+  </data>
   <data name="Delete" xml:space="preserve">
     <value>Изтриване</value>
+  </data>
+  <data name="DeleteAccount" xml:space="preserve">
+    <value>Изтриване на профила</value>
+  </data>
+  <data name="DeleteAccountForGood" xml:space="preserve">
+    <value>Окончателно изтриване на профила</value>
+  </data>
+  <data name="DeleteAccountHelp" xml:space="preserve">
+    <value>Изтриват се и Вашите менюта, също и за другите хора, които се хранят от тях, както и личните Ви ястия. Публичните ястия остават, както и личните, които са в чужди менюта. Това не може да се отмени.</value>
   </data>
   <data name="Deleted" xml:space="preserve">
     <value>Изтрито: „{0}“.</value>
@@ -251,6 +278,9 @@
   </data>
   <data name="Password" xml:space="preserve">
     <value>Парола</value>
+  </data>
+  <data name="PasswordChanged" xml:space="preserve">
+    <value>Паролата Ви е сменена. На другите си устройства ще трябва да влезете отново, до един час.</value>
   </data>
   <data name="PasswordRules" xml:space="preserve">
     <value>Поне 6 символа, с малка и главна латинска буква, цифра и символ, например ! или #.</value>
