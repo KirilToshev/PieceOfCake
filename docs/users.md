@@ -36,7 +36,7 @@ A family or an office often shares one internet address, so these limits are hig
 - Everyone can see a **public** dish. The owner and people with `canEdit` can change and delete it.
 - The list of dishes shows your own ones. A search looks through your own and all public ones. This is the same for administrators, so their own dishes don't get lost. They open a private dish of someone else by its address, or ask the search explicitly to include private dishes.
 - A menu is planned from the public dishes and the private ones of its owner. Everyone who eats from the menu can open the recipe of such a private dish. So can the owner of an older menu, which can still contain private dishes of others. They can't change it, and don't find it in their own list or search.
-- The owner can ask to make a dish public. Then someone with `canReview` **approves** or **rejects** it. It stays private while it waits, and also after a rejection. This review comes after the first version of the apps. Until then every new dish stays private, and only the starting dishes are public.
+- The owner can ask to make a dish public. Then someone with `canReview` **approves** or **rejects** it. It stays private while it waits, and also after a rejection. This review comes after the first version of the web app. Until then every new dish stays private, and only the starting dishes are public.
 - An approved dish also stores **who approved it and when**.
 - A rejected dish stores **who rejected it, when and why**. The reason is required, and the owner can see it.
 - When the owner changes a public dish, it becomes private and needs a new review. Who approved it and when is cleared. When someone with `canEdit` or an administrator changes it, it stays public, because we trust them.
@@ -67,7 +67,7 @@ A family or an office often shares one internet address, so these limits are hig
 
 ### Friends
 
-Not in the first version. It comes after the web and mobile apps, see section 5 of [TODO.md](../TODO.md). Until then, the owner of a menu can add anyone by name, and everyone who has an account.
+Not in the first version. It comes after the first version of the web app, see section 5 of [TODO.md](../TODO.md). Until then, the owner of a menu can add anyone by name, and everyone who has an account.
 
 - Users can link to one another, as **friends**. The other person has to accept first.
 - You find a friend by their **exact email address**, so nobody can browse the users.

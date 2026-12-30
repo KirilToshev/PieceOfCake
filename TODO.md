@@ -61,15 +61,15 @@ What users and roles can do is in [docs/users.md](docs/users.md).
 - [ ] Stop bots with many internet addresses, for example with [Cloudflare Turnstile](https://www.cloudflare.com/products/turnstile/). They can still register many accounts and use up the 200 emails of the day. It needs a part in the web app and the mobile app, so do it with those
 - [ ] Before real users come: decide whether to pay for the database. The free one is only awake for about 55 hours a month, and then pauses until the next month, see "Paused at the limit" in [docs/azure.md](docs/azure.md#expect)
 
-## 3. Web and mobile apps
+## 3. Web app
 
-Two apps in .NET that use the Web API. The web app comes first.
+The first of two apps in .NET that use the Web API. The mobile app comes later, see section 6.
 
-**Decided:** a [Blazor Web App](https://learn.microsoft.com/en-us/aspnet/core/blazor/) for the browser, and a native Android app with [.NET MAUI](https://learn.microsoft.com/en-us/dotnet/maui/what-is-maui). Each has its own pages, because MAUI can't make a web app. They share everything that doesn't draw a page: the DTOs, the code that calls the API, and the logic behind the pages. So when building the web app, keep that logic out of the `.razor` files, in a library that knows nothing about Blazor.
+**Decided:** a [Blazor Web App](https://learn.microsoft.com/en-us/aspnet/core/blazor/) for the browser, and a native mobile app for Android and iOS with [.NET MAUI](https://learn.microsoft.com/en-us/dotnet/maui/what-is-maui). Each has its own pages, because MAUI can't make a web app. They share everything that doesn't draw a page: the DTOs, the code that calls the API, and the logic behind the pages. So when building the web app, keep that logic out of the `.razor` files, in a library that knows nothing about Blazor.
 
 - [x] Agree on how they share code
 - [x] Move the DTOs to their own project, `PieceOfCake.Contracts`, so the apps don't have to include the business logic
-- [x] Decide where the web app runs. **Decided:** its code runs in the browser (WebAssembly), so it uses the API in the same way as the Android app. The Web API serves it, so there is one container and one deployment. Running it on the server would need a constant connection, which keeps the container awake
+- [x] Decide where the web app runs. **Decided:** its code runs in the browser (WebAssembly), so it uses the API in the same way as the mobile app. The Web API serves it, so there is one container and one deployment. Running it on the server would need a constant connection, which keeps the container awake
 - [x] A shared library for both apps, `PieceOfCake.Client`: the code that calls the API, signing in, the logic behind the pages, and the texts in English and Bulgarian
 - [x] The first version of the web app, `PieceOfCake.Web`: signing in and out, and the list of dishes
 - [x] Give the web app its address, `piece-of-cake.app`, in `infra/main/addresses.tf`. `api.piece-of-cake.app` leads to the same container
@@ -116,15 +116,14 @@ Two apps in .NET that use the Web API. The web app comes first.
   - [x] The claim `canManageAdmin`: only administrators with this claim can take the role `admin` away, and give and take away the claim itself. Every administrator can give the role. The first one gets it from `infra/main/first-admin.sql`
   - [ ] When it is released: run `infra/main/first-admin.sql` again in SSMS, with the address of the first administrator, and sign in again. Until then nobody can take away the role
 - [x] Give accounts a display name (new migration), which others see in menus instead of the email address. People choose it when they register or on `/account`. It is optional, because older accounts have none: others then still see the address
-- [ ] **This is the next step.** Android app, with `PieceOfCake.Client`. It needs its own way to sign in, an `ILoginMethod` that keeps the token, and an `ILanguageSwitcher`. An iPhone app can come later from the same project, but needs a Mac to build it and a paid Apple developer account
-- [ ] Invite someone to a menu with a link, also when they have no account yet
+- [ ] **This is the next step.** Invite someone to a menu with a link, also when they have no account yet
 - [ ] Turn a name in a menu into a user, for when they get an account. They keep their place and dishes. The invite link may do this already: whoever opens it takes the place. Never match names automatically, because a stranger with the same name would see the menu. Until then, the owner can remove the name and add the user by email address
 
 ## 4. Dish approval
 
 The owner of a private dish asks to make it public, and someone with `canReview` decides.
 
-**Decided:** this comes after the first version of the apps. Until then new dishes stay private, see "Private and public dishes" in section 3.
+**Decided:** this comes after the first version of the web app. Until then new dishes stay private, see "Private and public dishes" in section 3.
 
 - [ ] Endpoints to ask for a public dish, and to approve or reject it, with a required reason for rejecting, and a policy for the claim `canReview`. Approving makes the dish public, which `Appove` already does. While it waits and after a rejection it stays private. `Dish` already has the transitions (`SubmitForApproval`, `Appove`, `Reject`), but the API can't reach them
 - [ ] Buttons for this in the web app: the owner asks and sees the answer, and reviewers get a list of the dishes that wait. The text `CanReviewHelp` on `/users` says that there is no page for this yet, so change it then
@@ -140,14 +139,33 @@ The owner of a private dish asks to make it public, and someone with `canReview`
 
 Users link to one another, and the owner of a menu can then only add their friends to it. The rules are in [docs/users.md](docs/users.md#friends).
 
-**Decided:** this is a large feature, so it comes after the first version of the apps. Until then the owner of a menu adds people as they can now: by name, or by email address when they have an account.
+**Decided:** this is a large feature, so it comes after the first version of the web app. Until then the owner of a menu adds people as they can now: by name, or by email address when they have an account.
 
 - [ ] Friend requests: ask someone by their exact email address (new table)
 - [ ] Accept or refuse a request, and stop being friends. Agree first on which states a request can have, and whether someone can ask again after a refusal
 - [ ] A list of your friends with their user ids, which a new menu needs, and of the requests that wait for an answer
 - [ ] Only let the owner of a menu add friends to it, or people by name. Also when they create it. Everyone who is already in a menu keeps their place
 - [ ] Save family members without an account next to your friends, to pick them for a menu instead of typing their names again
-- [ ] Pages for all of this in both apps
+- [ ] Pages for all of this in the web app
+
+## 6. Mobile app
+
+One app for Android and iOS, with .NET MAUI and `PieceOfCake.Client`. Why, and what it shares with the web app, is in section 3.
+
+**Decided:** it comes after everything above. Then its pages can follow the finished ones of the web app.
+
+Android can be built and tried on our own computer. iOS needs a Mac to build it, and a paid Apple developer account to give it to others.
+
+- [ ] A new project, `PieceOfCake.Mobile`, that starts on an Android emulator and calls the API
+- [ ] Sign in: an `ILoginMethod` that keeps the token safely on the phone, and renews it with `POST /api/account/refresh`
+- [ ] The language: an `ILanguageSwitcher`. It uses the language of the account, or else the one of the phone
+- [ ] What you eat today, as the first page
+- [ ] Menus and dishes: first only to read them, then to add and change them
+- [ ] Register, confirm the email address, choose a new password, and the page of your account
+- [ ] The pages for dish approval and friends
+- [ ] Try it on an iPhone. Agree first on which Mac builds it
+- [ ] Build both versions in CI
+- To decide: how people get the app, for example from Google Play and the App Store. Both ask for a developer account
 
 ## Later
 
