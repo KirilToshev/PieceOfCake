@@ -1,0 +1,74 @@
+@page "/menus/new"
+@page "/menus/{Id:guid}/edit"
+@inject MenuFormViewModel Model
+@inject NavigationManager Navigation
+
+<PageTitle>@Title - PieceOfCake</PageTitle>
+<h1>@Title</h1>
+
+<LoadStatus Command="Model.LoadCommand" Error="@Model.Error" TryAgain="LoadAsync">
+    <form class="card wide" @onsubmit="SaveAsync">
+        <label>
+            @Texts["NameOptional"]
+            <input name="name" autocomplete="off" @bind="Model.Name" />
+        </label>
+        <div class="period">
+            <label>
+                @Texts["FirstDay"]
+                <input type="date" name="start" required @bind="Model.StartDate" />
+            </label>
+            <label>
+                @Texts["LastDay"]
+                <input type="date" name="end" required @bind="Model.EndDate" />
+            </label>
+        </div>
+        <fieldset>
+            <legend>@Texts["MealTypes"]</legend>
+            @foreach (var mealType in Model.MealTypes)
+            {
+                <label class="choice"><input type="checkbox" @bind="mealType.IsChosen" /> @mealType.Name</label>
+            }
+        </fieldset>
+        <label>
+            @Texts["NumberOfPeople"]
+            <input type="number" name="people" min="1" required @bind="Model.NumberOfPeople" />
+        </label>
+        @if (Id is null)
+        {
+            <label class="choice"><input type="checkbox" name="eats" @bind="Model.IsUserEating" /> @Texts["UserEats"]</label>
+            <small>@Texts["PlacesHelp"]</small>
+        }
+        @* Always there, because screen readers only read what changes in it. *@
+        <p role="status">
+            @if (Model.WillEmptyCalendar)
+            {
+                @Texts["WillEmptyCalendar"]
+            }
+        </p>
+        <FormStatus Error="@Model.SaveError" />
+        <button type="submit" disabled="@Model.SaveCommand.IsRunning">@Texts["Save"]</button>
+        <a href="@(Id is null ? "menus" : $"menus/{Id}")">@Texts["Cancel"]</a>
+    </form>
+</LoadStatus>
+
+@code {
+    /// <summary>
+    /// Empty for a new menu.
+    /// </summary>
+    [Parameter]
+    public Guid? Id { get; set; }
+
+    private string Title => Texts[Id is null ? "AddMenu" : "ChangeMenu"];
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private Task LoadAsync() => Model.LoadCommand.ExecuteAsync(Id);
+
+    private async Task SaveAsync()
+    {
+        await Model.SaveCommand.ExecuteAsync(null);
+        // In place of the form, so the back button doesn't open it again.
+        if (Model.SavedId is { } id)
+            Navigation.NavigateTo($"menus/{id}", replace: true);
+    }
+}

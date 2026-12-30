@@ -1,0 +1,63 @@
+@* Where the owner of a menu chooses who eats from it. *@
+<h2>@Texts["WhoEats"]</h2>
+<ul class="card items">
+    @foreach (var place in Model.Places)
+    {
+        <li @key="place.Number">
+            <span>@place.Name</span>
+            @if (place.Removal is not null)
+            {
+                <DeleteButton @key="place.Removal" Model="place.Removal" Action="@Texts["Remove"]" HasIcon ItemName="@place.Name"
+                              Question="@Texts["RemovePersonQuestion", place.Name]" Deleted="() => RemoveAsync(place)" />
+            }
+        </li>
+    }
+</ul>
+<p @ref="_status" role="status" tabindex="-1">@Model.PersonStatus</p>
+
+@if (Model.HasFreePlace)
+{
+    <form class="card" @onsubmit="AddAsync">
+        <label>
+            @Texts["PersonNameOrEmail"]
+            <input name="person" autocomplete="off" required aria-describedby="person-help" @bind="Model.NewPerson" />
+        </label>
+        <small id="person-help">@Texts["PersonHelp"]</small>
+        <FormStatus Error="@Model.PersonError" />
+        <button type="submit" disabled="@Model.AddPersonCommand.IsRunning">@Texts["AddPerson"]</button>
+    </form>
+}
+else
+{
+    <p>@Texts["NoFreePlace"]</p>
+}
+
+@code {
+    private ElementReference _status;
+
+    [Parameter, EditorRequired]
+    public required MenuViewModel Model { get; set; }
+
+    /// <summary>
+    /// The rest of the page shows the names too, but Blazor only draws this list again by itself.
+    /// </summary>
+    [Parameter]
+    public EventCallback Changed { get; set; }
+
+    private async Task AddAsync()
+    {
+        await Model.AddPersonCommand.ExecuteAsync(null);
+        await Changed.InvokeAsync();
+        // The form with the focus is gone.
+        if (!Model.HasFreePlace)
+            await _status.FocusAsync(preventScroll: true);
+    }
+
+    private async Task RemoveAsync(MenuPlace place)
+    {
+        Model.RemovePersonCommand.Execute(place);
+        await Changed.InvokeAsync();
+        // The button with the focus is gone. Not the text field, because that opens the keyboard on a phone.
+        await _status.FocusAsync(preventScroll: true);
+    }
+}

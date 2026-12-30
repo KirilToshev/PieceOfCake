@@ -189,7 +189,7 @@ public class MenuServiceTests : TestsBase
             MealOfTheDayTypes = [_mealOfTheDayTypeFakes.Breakfast.Id]
         };
         _uowMock.UserRepository.GetEmailsAsync(default!, default)
-            .ReturnsForAnyArgs(new Dictionary<Guid, string> { [userId] = "anna@example.com" });
+            .ReturnsForAnyArgs(new Dictionary<Guid, string> { [userId] = "anna@example.com", [CurrentUser.Id] = "owner@example.com" });
 
         _mealOfTheDayTypeRepoMock.GetAsync(Arg.Any<Specification<MealOfTheDayType>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new MealOfTheDayType[] { _mealOfTheDayTypeFakes.Breakfast }
@@ -208,6 +208,7 @@ public class MenuServiceTests : TestsBase
         Assert.Equal(DateOnly.FromDateTime(createDto.EndDate),  resultDto.EndDate);
         Assert.Equal(2,  resultDto.DaysDifference);
         Assert.Equal(2, resultDto.NumberOfPeople);
+        Assert.Equal("owner@example.com", resultDto.OwnerEmail);
         Assert.Equal(
             [new MenuPersonGetDto(1, userId, "anna@example.com", null), new MenuPersonGetDto(2, null, null, "Maria")],
             resultDto.People);

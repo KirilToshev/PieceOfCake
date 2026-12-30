@@ -38,7 +38,8 @@ public class OwnerTests(SqlServerFixture sqlServer) : DatabaseTests(sqlServer)
         Assert.Equal(1, await CountMenus(CurrentUser));
         Assert.Equal(1, await CountMenus(other));
         Assert.Equal(1, await CountMenus(other with { CanEdit = true }));
-        Assert.Equal(2, await CountMenus(other with { IsAdmin = true }));
+        // They can open the menus of others, but then their own would get lost in this list.
+        Assert.Equal(1, await CountMenus(other with { IsAdmin = true }));
     }
 
     [Fact]
