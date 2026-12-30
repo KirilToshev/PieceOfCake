@@ -1,4 +1,3 @@
-@page "/"
 @page "/dishes"
 @inject DishListViewModel Model
 
@@ -8,7 +7,19 @@
 <p><a href="dishes/new" class="button">@Texts["AddDish"]</a></p>
 
 <LoadStatus Command="Model.LoadCommand" Error="@Model.Error" TryAgain="LoadAsync">
-    <input type="search" placeholder="@Texts["Search"]" aria-label="@Texts["Search"]" @bind="Model.Search" @bind:event="oninput" />
+    <input type="search" placeholder="@Texts["SearchDishes"]" aria-label="@Texts["SearchDishes"]"
+           @bind="Model.Search" @bind:event="oninput" @bind:after="WaitForSearch" />
+    @if (Model.CanIncludePrivate)
+    {
+        <label class="choice">
+            <input type="checkbox" @bind="Model.IncludePrivate" @bind:after="WaitForSearch" /> @Texts["IncludePrivate"]
+        </label>
+    }
+    @if (Model.SearchError is not null)
+    {
+        <p class="error" role="alert">@Model.SearchError</p>
+    }
+    <p role="status">@Model.Hint</p>
 
     <ul class="cards">
         @foreach (var dish in Model.Dishes)
@@ -17,17 +28,17 @@
                 <h2><a href="dishes/@dish.Id">@dish.Name</a></h2>
                 <p>@string.Join(", ", dish.MealOfTheDayTypes.Select(x => x.Name))</p>
                 <p>@Texts["Servings", dish.ServingSize]</p>
+                <PrivateMark Dish="dish" />
             </li>
         }
     </ul>
-    @if (Model.Dishes.Count == 0)
-    {
-        <p>@Texts["NoDishes"]</p>
-    }
 </LoadStatus>
 
 @code {
     protected override Task OnInitializedAsync() => LoadAsync();
 
     private Task LoadAsync() => Model.LoadCommand.ExecuteAsync(null);
+
+    // Blazor draws the page again after this.
+    private Task WaitForSearch() => Model.Searching;
 }

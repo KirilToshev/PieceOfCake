@@ -1,0 +1,10 @@
+@* Says that most people can't see this dish. *@
+@if (Dish.IsPrivate)
+{
+    <p><span class="mark">@Texts["Private"]</span></p>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public required DishDto Dish { get; set; }
+}

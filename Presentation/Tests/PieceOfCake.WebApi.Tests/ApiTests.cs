@@ -98,7 +98,11 @@ public class ApiTests(ApiFixture api)
     [Theory]
     [InlineData("en-US", "Product must have a name.")]
     [InlineData("bg-BG", "Продукт трябва да има име.")]
+    [InlineData("bg", "Продукт трябва да има име.")]
     [InlineData("fr-FR", "Product must have a name.")]
+    // The first language that we have.
+    [InlineData("fr-FR,bg;q=0.9,en;q=0.8", "Продукт трябва да има име.")]
+    [InlineData("en-GB,bg;q=0.9", "Product must have a name.")]
     public async Task Error_Should_Use_The_Requested_Language (string language, string expected)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/products") { Content = JsonContent.Create(new { name = "" }) };
@@ -170,11 +174,11 @@ public class ApiTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task Starting_Dishes_Should_Be_Listed ()
+    public async Task Starting_Dishes_Should_Only_Be_Found_By_Searching ()
     {
-        var dishes = await _client.GetFromJsonAsync<DishDto[]>("/api/dishes");
-
-        Assert.Contains("Lentil soup", dishes!.Select(x => x.Name));
+        Assert.Contains("Lentil soup", (await _client.GetFromJsonAsync<DishDto[]>("/api/dishes/search?text=TIL S"))!.Select(x => x.Name));
+        Assert.DoesNotContain("Lentil soup", (await _client.GetFromJsonAsync<DishDto[]>("/api/dishes"))!.Select(x => x.Name));
+        Assert.Empty((await _client.GetFromJsonAsync<DishDto[]>("/api/dishes/search"))!);
     }
 
     [Fact]

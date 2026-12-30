@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using PieceOfCake.Client.Api;
+using PieceOfCake.Client.Common;
 using PieceOfCake.Contracts.IngredientFeature;
 
 namespace PieceOfCake.Client.Dishes;
@@ -11,12 +12,7 @@ public partial class IngredientViewModel(ApiClient api) : ObservableObject
 {
     private const int MinLengthToSearch = 2;
 
-    /// <summary>
-    /// Without typing for this long, people are waiting for the products. So there is one request, and not one per letter.
-    /// </summary>
-    private static readonly TimeSpan TypingPause = TimeSpan.FromMilliseconds(300);
-
-    private CancellationTokenSource _search = new();
+    private readonly TypingSearch _search = new();
 
     [ObservableProperty]
     public partial string ProductName { get; set; } = "";
@@ -48,7 +44,7 @@ public partial class IngredientViewModel(ApiClient api) : ObservableObject
     /// <summary>
     /// The latest search. Ends when it is finished, or when people type on.
     /// </summary>
-    public Task Search { get; private set; } = Task.CompletedTask;
+    public Task Search => _search.Latest;
 
     /// <summary>
     /// Saving skips these, so nobody has to remove a row that they added for nothing.
@@ -91,35 +87,20 @@ public partial class IngredientViewModel(ApiClient api) : ObservableObject
         _search.Cancel();
         (Product, IsProductUnknown, SearchError) = (null, false, null);
         if (value.Trim().Length >= MinLengthToSearch)
-            StartSearch(TypingPause);
+            StartSearch(TypingSearch.TypingPause);
         else
             Suggestions = [];
     }
 
     private void StartSearch(TimeSpan pause)
     {
-        _search.Cancel();
-        _search = new CancellationTokenSource();
-        Search = SearchAsync(ProductName.Trim(), pause, _search.Token);
-    }
-
-    private async Task SearchAsync(string text, TimeSpan pause, CancellationToken cancellationToken)
-    {
-        try
+        var url = $"api/products/search?text={Uri.EscapeDataString(ProductName.Trim())}";
+        _search.Start(pause, cancellationToken => api.GetAsync<ProductGetDto[]>(url, cancellationToken), result =>
         {
-            await Task.Delay(pause, cancellationToken);
-            var result = await api.GetAsync<ProductGetDto[]>(
-                $"api/products/search?text={Uri.EscapeDataString(text)}", cancellationToken);
-            cancellationToken.ThrowIfCancellationRequested();
-
             Suggestions = result.IsSuccess ? result.Value : [];
             Product = Suggestions.FirstOrDefault(IsNamed);
             IsProductUnknown = result.IsSuccess && Product is null;
             SearchError = result.IsFailure ? result.Error.Text : null;
-        }
-        catch (OperationCanceledException)
-        {
-            // People typed on or chose a product, so nobody needs this answer.
-        }
+        });
     }
 }

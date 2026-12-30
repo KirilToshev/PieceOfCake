@@ -12,6 +12,18 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="AccessSaved" xml:space="preserve">
+    <value>Saved for {0}.</value>
+  </data>
+  <data name="Account" xml:space="preserve">
+    <value>Your account</value>
+  </data>
+  <data name="AccountDeleted" xml:space="preserve">
+    <value>Your account is deleted</value>
+  </data>
+  <data name="AccountDeletedHelp" xml:space="preserve">
+    <value>You can create a new one at any time, also with the same email address.</value>
+  </data>
   <data name="AddDish" xml:space="preserve">
     <value>Add a dish</value>
   </data>
@@ -21,20 +33,59 @@
   <data name="AddIngredient" xml:space="preserve">
     <value>Add an ingredient</value>
   </data>
+  <data name="AddMenu" xml:space="preserve">
+    <value>Add a menu</value>
+  </data>
   <data name="AddNew" xml:space="preserve">
     <value>Add “{0}”</value>
+  </data>
+  <data name="AddPerson" xml:space="preserve">
+    <value>Add a person</value>
   </data>
   <data name="AddProduct" xml:space="preserve">
     <value>Add as a new product</value>
   </data>
+  <data name="Administrator" xml:space="preserve">
+    <value>Administrator</value>
+  </data>
+  <data name="AdministratorHelp" xml:space="preserve">
+    <value>may do everything, also choose here who can edit and review, and give others this role.</value>
+  </data>
+  <data name="AdminKeepsAccount" xml:space="preserve">
+    <value>Administrators can't delete their account. Someone who can manage administrators has to take away your admin role first.</value>
+  </data>
   <data name="Cancel" xml:space="preserve">
     <value>Cancel</value>
+  </data>
+  <data name="CanEdit" xml:space="preserve">
+    <value>Can edit</value>
+  </data>
+  <data name="CanEditHelp" xml:space="preserve">
+    <value>may change and delete products, public dishes, meal types and measure units.</value>
+  </data>
+  <data name="CanManageAdmin" xml:space="preserve">
+    <value>Can manage administrators</value>
+  </data>
+  <data name="CanManageAdminHelp" xml:space="preserve">
+    <value>may also take the admin role away from others, and choose which administrators have this right too.</value>
+  </data>
+  <data name="CanReview" xml:space="preserve">
+    <value>Can review</value>
+  </data>
+  <data name="CanReviewHelp" xml:space="preserve">
+    <value>will approve and reject new dishes. The app has no page for that yet.</value>
   </data>
   <data name="Change" xml:space="preserve">
     <value>Change</value>
   </data>
   <data name="ChangeDish" xml:space="preserve">
     <value>Change the dish</value>
+  </data>
+  <data name="ChangeMenu" xml:space="preserve">
+    <value>Change the menu</value>
+  </data>
+  <data name="ChangePassword" xml:space="preserve">
+    <value>Change password</value>
   </data>
   <data name="ChoosePassword" xml:space="preserve">
     <value>Choose a new password</value>
@@ -57,8 +108,20 @@
   <data name="CreateAccount" xml:space="preserve">
     <value>Create an account</value>
   </data>
+  <data name="CurrentPassword" xml:space="preserve">
+    <value>Current password</value>
+  </data>
   <data name="Delete" xml:space="preserve">
     <value>Delete</value>
+  </data>
+  <data name="DeleteAccount" xml:space="preserve">
+    <value>Delete account</value>
+  </data>
+  <data name="DeleteAccountForGood" xml:space="preserve">
+    <value>Delete account for good</value>
+  </data>
+  <data name="DeleteAccountHelp" xml:space="preserve">
+    <value>Your menus are deleted too, also for the other people who eat from them, and so are your private dishes. Public dishes stay, and so do private ones in menus of others. This can't be undone.</value>
   </data>
   <data name="Deleted" xml:space="preserve">
     <value>“{0}” is deleted.</value>
@@ -69,6 +132,9 @@
   <data name="DeleteItemQuestion" xml:space="preserve">
     <value>Delete “{0}”? This can't be undone.</value>
   </data>
+  <data name="DeleteMenuQuestion" xml:space="preserve">
+    <value>Delete this menu for everyone? This can't be undone.</value>
+  </data>
   <data name="Dish" xml:space="preserve">
     <value>Dish</value>
   </data>
@@ -78,11 +144,38 @@
   <data name="Dishes" xml:space="preserve">
     <value>Dishes</value>
   </data>
+  <data name="EarlierDays" xml:space="preserve">
+    <value>Earlier days</value>
+  </data>
   <data name="Email" xml:space="preserve">
     <value>Email address</value>
   </data>
+  <data name="Everyone" xml:space="preserve">
+    <value>Everyone</value>
+  </data>
+  <data name="FillCalendar" xml:space="preserve">
+    <value>Fill the menu</value>
+  </data>
+  <data name="FirstDay" xml:space="preserve">
+    <value>First day</value>
+  </data>
   <data name="ForgotPassword" xml:space="preserve">
     <value>Forgot your password?</value>
+  </data>
+  <data name="FreePlace" xml:space="preserve">
+    <value>Free place {0}</value>
+  </data>
+  <data name="GiveAdminRole" xml:space="preserve">
+    <value>Give admin role</value>
+  </data>
+  <data name="GiveAdminRoleForGoodQuestion" xml:space="preserve">
+    <value>Give “{0}” the admin role? They can then see, change and delete everything, also private dishes and menus of others. You can't take the role away again. Only someone who can manage administrators can do that.</value>
+  </data>
+  <data name="GiveAdminRoleQuestion" xml:space="preserve">
+    <value>Give “{0}” the admin role? They can then see, change and delete everything, also private dishes and menus of others.</value>
+  </data>
+  <data name="IncludePrivate" xml:space="preserve">
+    <value>Also search the private dishes of others</value>
   </data>
   <data name="IngredientIncomplete" xml:space="preserve">
     <value>Fill in the product, quantity and unit of every ingredient.</value>
@@ -92,6 +185,18 @@
   </data>
   <data name="ItemNotFound" xml:space="preserve">
     <value>“{0}” no longer exists. Maybe someone deleted it.</value>
+  </data>
+  <data name="Language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="LastDay" xml:space="preserve">
+    <value>Last day</value>
+  </data>
+  <data name="Leave" xml:space="preserve">
+    <value>Leave the menu</value>
+  </data>
+  <data name="LeaveMenuQuestion" xml:space="preserve">
+    <value>Leave this menu? Only its owner can add you again.</value>
   </data>
   <data name="Loading" xml:space="preserve">
     <value>Loading. After a quiet period this can take a minute.</value>
@@ -105,6 +210,18 @@
   <data name="MeasureUnits" xml:space="preserve">
     <value>Units</value>
   </data>
+  <data name="Menu" xml:space="preserve">
+    <value>Menu</value>
+  </data>
+  <data name="MenuNotFound" xml:space="preserve">
+    <value>This menu doesn't exist. Maybe someone deleted it, or you are no longer in it.</value>
+  </data>
+  <data name="Menus" xml:space="preserve">
+    <value>Menus</value>
+  </data>
+  <data name="MoreUsers" xml:space="preserve">
+    <value>There are more people than these. Search to find someone.</value>
+  </data>
   <data name="MoveDown" xml:space="preserve">
     <value>Move down</value>
   </data>
@@ -116,6 +233,9 @@
   </data>
   <data name="Name" xml:space="preserve">
     <value>Name</value>
+  </data>
+  <data name="NameOptional" xml:space="preserve">
+    <value>Name (optional)</value>
   </data>
   <data name="NewCodeSent" xml:space="preserve">
     <value>We sent a new code. The previous one no longer works.</value>
@@ -132,29 +252,77 @@
   <data name="NoAccessHelp" xml:space="preserve">
     <value>If someone just gave you access, sign out and in again.</value>
   </data>
+  <data name="NoCalendar" xml:space="preserve">
+    <value>This menu has no dishes yet.</value>
+  </data>
   <data name="NoConnection" xml:space="preserve">
     <value>The server can't be reached. Check your internet connection and try again.</value>
   </data>
   <data name="NoDishes" xml:space="preserve">
     <value>No dishes found.</value>
   </data>
+  <data name="NoFreePlace" xml:space="preserve">
+    <value>All places are taken. To add someone, remove a person or raise the number of people.</value>
+  </data>
+  <data name="NoMenus" xml:space="preserve">
+    <value>You don't have any menus yet. Add your first.</value>
+  </data>
+  <data name="NoOwnDishes" xml:space="preserve">
+    <value>You don't have any dishes of your own yet. Search for a public one, or add your first.</value>
+  </data>
   <data name="NotFound" xml:space="preserve">
     <value>This page doesn't exist.</value>
+  </data>
+  <data name="NothingToday" xml:space="preserve">
+    <value>Nothing is planned for you today. Add a menu, or fill one that you already have.</value>
   </data>
   <data name="NotYourDish" xml:space="preserve">
     <value>Only the owner of this dish or an editor can change it.</value>
   </data>
+  <data name="NotYourMenu" xml:space="preserve">
+    <value>Only the owner of this menu can change it.</value>
+  </data>
+  <data name="NoUsers" xml:space="preserve">
+    <value>Nobody has this in their email address.</value>
+  </data>
+  <data name="NumberOfPeople" xml:space="preserve">
+    <value>Number of people</value>
+  </data>
   <data name="NumberOfServings" xml:space="preserve">
     <value>Number of servings</value>
+  </data>
+  <data name="Owner" xml:space="preserve">
+    <value>Owner: {0}</value>
   </data>
   <data name="Password" xml:space="preserve">
     <value>Password</value>
   </data>
+  <data name="PasswordChanged" xml:space="preserve">
+    <value>Your password is changed. Your other devices have to sign in again, within an hour.</value>
+  </data>
   <data name="PasswordRules" xml:space="preserve">
     <value>At least 6 characters, with a small letter, a capital letter, a digit and a symbol such as ! or #.</value>
   </data>
+  <data name="People" xml:space="preserve">
+    <value>People: {0}</value>
+  </data>
+  <data name="PeriodIncomplete" xml:space="preserve">
+    <value>Choose the first and the last day.</value>
+  </data>
+  <data name="PersonHelp" xml:space="preserve">
+    <value>With the email address of their account, people also see the menu themselves.</value>
+  </data>
+  <data name="PersonNameOrEmail" xml:space="preserve">
+    <value>Name or email address</value>
+  </data>
+  <data name="PlacesHelp" xml:space="preserve">
+    <value>You choose the other people after saving.</value>
+  </data>
   <data name="Preparation" xml:space="preserve">
     <value>Preparation</value>
+  </data>
+  <data name="Private" xml:space="preserve">
+    <value>Private</value>
   </data>
   <data name="Product" xml:space="preserve">
     <value>Product</value>
@@ -171,17 +339,26 @@
   <data name="Remove" xml:space="preserve">
     <value>Remove</value>
   </data>
+  <data name="Removed" xml:space="preserve">
+    <value>“{0}” is removed.</value>
+  </data>
+  <data name="RemovePersonQuestion" xml:space="preserve">
+    <value>Remove “{0}” from this menu? The place stays free.</value>
+  </data>
   <data name="Save" xml:space="preserve">
     <value>Save</value>
   </data>
   <data name="SavePassword" xml:space="preserve">
     <value>Save and sign in</value>
   </data>
-  <data name="Search" xml:space="preserve">
-    <value>Search</value>
+  <data name="SearchDishes" xml:space="preserve">
+    <value>Search own and public dishes</value>
   </data>
   <data name="SearchOrAdd" xml:space="preserve">
     <value>Search or add</value>
+  </data>
+  <data name="SearchUsers" xml:space="preserve">
+    <value>Search by email address</value>
   </data>
   <data name="SendCode" xml:space="preserve">
     <value>Email me a code</value>
@@ -204,10 +381,40 @@
   <data name="SuitableFor" xml:space="preserve">
     <value>Suitable for</value>
   </data>
+  <data name="TakeAdminRole" xml:space="preserve">
+    <value>Take away admin role</value>
+  </data>
+  <data name="TakeAdminRoleQuestion" xml:space="preserve">
+    <value>Take away the admin role from “{0}”?</value>
+  </data>
+  <data name="Today" xml:space="preserve">
+    <value>Today, {0}</value>
+  </data>
+  <data name="TodayPage" xml:space="preserve">
+    <value>Today</value>
+  </data>
   <data name="TryAgain" xml:space="preserve">
     <value>Try again</value>
   </data>
   <data name="UnknownError" xml:space="preserve">
     <value>Something went wrong. Try again later.</value>
+  </data>
+  <data name="UserEats" xml:space="preserve">
+    <value>I eat from this menu too</value>
+  </data>
+  <data name="Users" xml:space="preserve">
+    <value>Users</value>
+  </data>
+  <data name="UsersHelp" xml:space="preserve">
+    <value>Choose who may do more than others. A change counts when they sign in again, or within an hour.</value>
+  </data>
+  <data name="WhoEats" xml:space="preserve">
+    <value>Who eats</value>
+  </data>
+  <data name="WillEmptyCalendar" xml:space="preserve">
+    <value>Saving this removes all dishes from the menu, because they no longer fit. You can fill it again afterwards.</value>
+  </data>
+  <data name="You" xml:space="preserve">
+    <value>You</value>
   </data>
 </root>

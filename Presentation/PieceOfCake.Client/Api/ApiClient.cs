@@ -32,6 +32,12 @@ public class ApiClient(HttpClient http, IStringLocalizer<AppTexts> texts)
     public Task<Result<T, ApiError>> PutAsync<T>(string url, object body, CancellationToken cancellationToken = default) =>
         SendAsync<T>(HttpMethod.Put, url, body, cancellationToken);
 
+    public async Task<UnitResult<ApiError>> PutAsync(string url, object body, CancellationToken cancellationToken = default)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Put, url) { Content = JsonContent.Create(body) };
+        return await SendAsync(request, _ => Task.FromResult(true), cancellationToken);
+    }
+
     public async Task<UnitResult<ApiError>> DeleteAsync(string url, CancellationToken cancellationToken = default)
     {
         using var request = new HttpRequestMessage(HttpMethod.Delete, url);

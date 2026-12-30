@@ -1,0 +1,22 @@
+@* The meals of one day, with their dishes. *@
+<dl>
+    @foreach (var meal in Meals)
+    {
+        <dt>@meal.Name</dt>
+        @foreach (var dish in meal.Dishes)
+        {
+            <dd>
+                <a href="dishes/@dish.Id">@dish.Name</a>
+                @if (dish.People is not null)
+                {
+                    <small>@dish.People</small>
+                }
+            </dd>
+        }
+    }
+</dl>
+
+@code {
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<MenuMeal> Meals { get; set; }
+}

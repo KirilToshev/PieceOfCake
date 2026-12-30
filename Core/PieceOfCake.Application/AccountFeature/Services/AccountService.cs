@@ -1,6 +1,5 @@
 using PieceOfCake.Application.Common.Services;
 using PieceOfCake.Core.Common.Persistence;
-using PieceOfCake.Core.DishFeature.Enumerations;
 using PieceOfCake.Core.DishFeature.Specifications;
 using PieceOfCake.Core.MenuFeature.Specifications;
 
@@ -9,7 +8,7 @@ namespace PieceOfCake.Application.AccountFeature.Services;
 public class AccountService(IUnitOfWork unitOfWork, ICurrentUser currentUser) : IAccountService
 {
     /// <summary>
-    /// Deletes the account of the user, with their menus and the dishes that nobody else uses.
+    /// Deletes the account of the user, with their menus and their private dishes.
     /// Everything is saved at once, so it either all happens or nothing does.
     /// </summary>
     public async Task DeleteMyAccountAsync (CancellationToken cancellationToken)
@@ -30,12 +29,12 @@ public class AccountService(IUnitOfWork unitOfWork, ICurrentUser currentUser) : 
             unitOfWork.MenuRepository.Update(menu);
         }
 
-        // Approved dishes are for everyone, and menus of others need theirs. Those stay, without an owner.
-        var ownDishes = new DishOwnedBySpecification(userId);
-        var dishes = await unitOfWork.DishRepository.GetAsync(ownDishes, cancellationToken);
+        // Public dishes are for everyone, and menus of others need theirs. Those stay, without an owner.
+        var privateDishes = new DishOwnedBySpecification(userId).And(new DishIsPrivateSpecification());
+        var dishes = await unitOfWork.DishRepository.GetAsync(privateDishes, cancellationToken);
         var usedByOthers = await unitOfWork.DishRepository.GetAsync(
-            ownDishes.And(new DishInMenuOfOthersSpecification(userId)), cancellationToken);
-        foreach (var dish in dishes.Except(usedByOthers).Where(x => x.DishState.State != DishState.Active))
+            privateDishes.And(new DishInMenuOfOthersSpecification(userId)), cancellationToken);
+        foreach (var dish in dishes.Except(usedByOthers))
             unitOfWork.DishRepository.Delete(dish);
 
         await unitOfWork.UserRepository.DeleteAsync(userId, cancellationToken);

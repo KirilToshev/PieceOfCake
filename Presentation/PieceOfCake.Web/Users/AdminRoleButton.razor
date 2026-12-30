@@ -1,0 +1,43 @@
+@* The button to give someone the admin role or to take it away, and the question that comes after it. *@
+@if (User.IsConfirmingRole)
+{
+    <div role="group" aria-labelledby="@_questionId">
+        <p id="@_questionId">@User.RoleQuestion</p>
+        <button type="button" class="danger" disabled="@User.IsChangingRole" @onclick="Confirmed">@Label</button>
+        <button @ref="_cancel" type="button" class="quiet" disabled="@User.IsChangingRole"
+                aria-describedby="@_questionId" @onclick="() => User.CancelRoleCommand.Execute(null)">@Texts["Cancel"]</button>
+    </div>
+}
+else
+{
+    <button @ref="_ask" type="button" class="quiet" aria-label="@Label: @User.Email"
+            @onclick="() => User.AskRoleCommand.Execute(null)">@Label</button>
+}
+
+@code {
+    private readonly string _questionId = $"role-{Guid.NewGuid():N}";
+    private ElementReference _ask;
+    private ElementReference _cancel;
+    private bool _isQuestionShown;
+
+    [Parameter, EditorRequired]
+    public required UserViewModel User { get; set; }
+
+    /// <summary>
+    /// The answer is yes. The page saves it, because the rest of the row changes too.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public EventCallback Confirmed { get; set; }
+
+    private string Label => Texts[User.IsAdmin ? "TakeAdminRole" : "GiveAdminRole"];
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_isQuestionShown == User.IsConfirmingRole)
+            return;
+
+        // The button with the focus is gone. Without this, people who use the keyboard start at the top of the page again.
+        _isQuestionShown = User.IsConfirmingRole;
+        await (_isQuestionShown ? _cancel : _ask).FocusAsync();
+    }
+}

@@ -1,0 +1,14 @@
+@inject LanguageViewModel Model
+
+@* The names are not translated, so people always recognize their own language. *@
+<div class="languages" role="group" aria-label="@Texts["Language"]">
+    <button type="button" lang="en" title="English" aria-label="English" aria-pressed="@IsCurrent(Languages.English)"
+            disabled="@Model.ChooseCommand.IsRunning" @onclick="() => Model.ChooseCommand.ExecuteAsync(Languages.English)"><BritishFlag /></button>
+    <button type="button" lang="bg" title="Български" aria-label="Български" aria-pressed="@IsCurrent(Languages.Bulgarian)"
+            disabled="@Model.ChooseCommand.IsRunning" @onclick="() => Model.ChooseCommand.ExecuteAsync(Languages.Bulgarian)"><BulgarianFlag /></button>
+</div>
+<FormStatus Error="@Model.Error" />
+
+@code {
+    private string IsCurrent(string language) => Model.Current == language ? "true" : "false";
+}

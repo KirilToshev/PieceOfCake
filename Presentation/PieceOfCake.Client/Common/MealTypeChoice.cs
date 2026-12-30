@@ -1,9 +1,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 
-namespace PieceOfCake.Client.Dishes;
+namespace PieceOfCake.Client.Common;
 
 /// <summary>
-/// A meal such as lunch, and whether the dish suits it.
+/// A meal such as lunch, and whether it is chosen for a dish or a menu.
 /// </summary>
 public partial class MealTypeChoice(Guid id, string name) : ObservableObject
 {

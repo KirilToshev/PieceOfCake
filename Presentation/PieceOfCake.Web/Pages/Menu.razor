@@ -1,0 +1,86 @@
+@page "/menus/{Id:guid}"
+@inject MenuViewModel Model
+@inject NavigationManager Navigation
+
+<PageTitle>@(Model.Menu?.Title ?? Texts["Menu"]) - PieceOfCake</PageTitle>
+<h1 @ref="_title" tabindex="-1">@(Model.Menu?.Title ?? Texts["Menu"])</h1>
+
+<LoadStatus Command="Model.LoadCommand" Error="@Model.Error" TryAgain="LoadAsync">
+    @if (Model.Menu is { } menu)
+    {
+        @if (menu.Period is not null)
+        {
+            <p>@menu.Period</p>
+        }
+        <p>@menu.MealTypes</p>
+        <p>@Texts["People", Model.People]</p>
+        @if (menu.OtherOwner is not null)
+        {
+            <p>@Texts["Owner", menu.OtherOwner]</p>
+        }
+
+        @if (Model.EarlierDays.Count > 0)
+        {
+            <details>
+                <summary>@Texts["EarlierDays"]</summary>
+                <DayCards Days="Model.EarlierDays" />
+            </details>
+        }
+        @if (Model.Days.Count > 0)
+        {
+            <DayCards Days="Model.Days" />
+        }
+        else
+        {
+            <p>@Texts["NoCalendar"]</p>
+        }
+
+        @if (Model.CanFill)
+        {
+            <p><button type="button" disabled="@Model.FillCommand.IsRunning" @onclick="FillAsync">@Texts["FillCalendar"]</button></p>
+        }
+        @if (Model.FillError is not null)
+        {
+            <p class="error" role="alert">@Model.FillError</p>
+        }
+
+        @if (Model.Places.Count > 0)
+        {
+            <PeopleList Model="Model" Changed="StateHasChanged" />
+        }
+
+        <div class="actions">
+            @if (Model.Leaving is not null)
+            {
+                <DeleteButton Model="Model.Leaving" Action="@Texts["Leave"]" Question="@Texts["LeaveMenuQuestion"]" Deleted="OpenList" />
+            }
+            @if (Model.Deletion is not null)
+            {
+                <a href="menus/@menu.Id/edit" class="button edit" title="@Texts["ChangeMenu"]" aria-label="@Texts["ChangeMenu"]"><PencilIcon /></a>
+                <DeleteButton Model="Model.Deletion" Question="@Texts["DeleteMenuQuestion"]" Deleted="OpenList" />
+            }
+        </div>
+    }
+</LoadStatus>
+
+@code {
+    private ElementReference _title;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private Task LoadAsync() => Model.LoadCommand.ExecuteAsync(Id);
+
+    private async Task FillAsync()
+    {
+        await Model.FillCommand.ExecuteAsync(null);
+        // The button with the focus is gone, and the new dishes come after the title.
+        if (!Model.CanFill)
+            await _title.FocusAsync();
+    }
+
+    // In place of the menu that is gone, so the back button doesn't open it again.
+    private void OpenList() => Navigation.NavigateTo("menus", replace: true);
+}

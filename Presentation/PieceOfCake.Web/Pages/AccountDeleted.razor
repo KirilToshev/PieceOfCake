@@ -1,0 +1,12 @@
+@page "/account/deleted"
+@attribute [AllowAnonymous]
+
+<SignedOutOnly>
+    <PageTitle>@Texts["AccountDeleted"] - PieceOfCake</PageTitle>
+    <h1>@Texts["AccountDeleted"]</h1>
+    <p>@Texts["AccountDeletedHelp"]</p>
+    <p class="links">
+        <a href="">@Texts["SignIn"]</a>
+        <a href="register">@Texts["CreateAccount"]</a>
+    </p>
+</SignedOutOnly>

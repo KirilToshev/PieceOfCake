@@ -162,6 +162,9 @@
   <data name="ItemIsInUse" xml:space="preserve">
     <value>{0} не може да се изтрие, защото се използва в {1}.</value>
   </data>
+  <data name="LanguageNotFound" xml:space="preserve">
+    <value>Този език не се поддържа. Изберете един от следните: {0}.</value>
+  </data>
   <data name="LoginFailed" xml:space="preserve">
     <value>Грешен имейл адрес или парола.</value>
   </data>
@@ -207,8 +210,11 @@
   <data name="NameIsMandatory" xml:space="preserve">
     <value>{0} трябва да има име.</value>
   </data>
-  <data name="NotEnoughDishesOfMenuType" xml:space="preserve">
-    <value>Не съществуват достатъчен брой ястия от тип {0} за създаването на вашето меню.</value>
+  <data name="MealsWithoutDishes" xml:space="preserve">
+    <value>Първо добавете ястие за тези хранения: {0}.</value>
+  </data>
+  <data name="OnlyAdminCanSearchPrivateDishes" xml:space="preserve">
+    <value>Само администратор може да търси в личните ястия на другите.</value>
   </data>
   <data name="OnlyOwnerCanChange" xml:space="preserve">
     <value>{0}: само собственикът или администратор може да го променя или изтрива.</value>
@@ -217,10 +223,13 @@
     <value>{0}: само собственикът или редактор може да го променя или изтрива.</value>
   </data>
   <data name="OwnAdminAccount" xml:space="preserve">
-    <value>Администраторите не могат да изтрият профила си. Първо друг администратор трябва да отнеме администраторската ви роля.</value>
+    <value>Администраторите не могат да изтрият профила си. Първо някой, който може да управлява администраторите, трябва да отнеме администраторската ви роля.</value>
   </data>
   <data name="OwnAdminRole" xml:space="preserve">
-    <value>Не можете да отнемете собствената си администраторска роля. Това трябва да направи друг администратор.</value>
+    <value>Не можете да отнемете собствената си администраторска роля.</value>
+  </data>
+  <data name="OwnManageAdmin" xml:space="preserve">
+    <value>Не можете да отнемете собственото си право да управлявате администраторите.</value>
   </data>
   <data name="PasswordIsWrong" xml:space="preserve">
     <value>Текущата парола е грешна.</value>

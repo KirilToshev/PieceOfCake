@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PieceOfCake.Contracts.AccountFeature;
+using PieceOfCake.Contracts.Common;
 using PieceOfCake.DAL;
 using PieceOfCake.DAL.Identity;
 using PieceOfCake.WebApi.Accounts;
@@ -121,7 +122,7 @@ public class AccountTests(ApiFixture api)
 
     [Theory]
     [InlineData("en-US", "Confirm your email address", "Welcome to PieceOfCake!", "Choose a new password")]
-    [InlineData("bg-BG", "Потвърдете имейл адреса си", "Добре дошли в PieceOfCake!", "Изберете нова парола")]
+    [InlineData("bg", "Потвърдете имейл адреса си", "Добре дошли в PieceOfCake!", "Изберете нова парола")]
     public async Task Emails_Should_Be_In_The_Language_Of_The_Request (string language, string subject, string text, string resetSubject)
     {
         var email = NewEmail();
@@ -260,6 +261,28 @@ public class AccountTests(ApiFixture api)
 
         Assert.Equal(HttpStatusCode.NoContent, (await _client.PostAsync("/api/account/logout", null)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync(AccountUrl)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Settings_Should_Be_Saved_With_The_Account ()
+    {
+        const string settingsUrl = $"{AccountUrl}/settings";
+        await Login(await RegisterNewUser(), query: "?useCookies=true");
+        async Task<string?> ReadLanguage () => (await _client.GetFromJsonAsync<AccountGetDto>(AccountUrl))!.Settings.Language;
+        Assert.Null(await ReadLanguage());
+
+        foreach (var language in Languages.All)
+        {
+            Assert.Equal(HttpStatusCode.NoContent, (await _client.PutAsJsonAsync(settingsUrl, new { language })).StatusCode);
+            Assert.Equal(language, await ReadLanguage());
+        }
+
+        foreach (var language in new[] { "fr", "BG", "" })
+            Assert.Equal(HttpStatusCode.BadRequest, (await _client.PutAsJsonAsync(settingsUrl, new { language })).StatusCode);
+        Assert.Equal(Languages.All[^1], await ReadLanguage());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await _client.PutAsJsonAsync(settingsUrl, new { language = (string?)null })).StatusCode);
+        Assert.Null(await ReadLanguage());
     }
 
     [Fact]

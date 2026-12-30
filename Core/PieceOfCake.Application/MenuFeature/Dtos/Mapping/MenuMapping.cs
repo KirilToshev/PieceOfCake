@@ -11,12 +11,14 @@ public static class MenuMapping
         IEnumerable<MealOfTheDayType> mealOfTheDayTypesList,
         IEnumerable<Dish> dishesList,
         IEnumerable<MenuPersonGetDto> people,
+        string? ownerEmail,
         bool canChange)
     {
         return new MenuGetDto
         {
             Id = menu.Id,
             Name = menu.Name?.Value,
+            OwnerEmail = ownerEmail,
             StartDate = menu.Duration.StartDate,
             EndDate = menu.Duration.EndDate,
             DaysDifference = menu.Duration.DaysDifference,

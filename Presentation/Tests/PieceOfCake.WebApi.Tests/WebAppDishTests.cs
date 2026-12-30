@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.Extensions.DependencyInjection;
+using PieceOfCake.Client.Accounts;
 using PieceOfCake.Client.Api;
 using PieceOfCake.Client.Dishes;
 using PieceOfCake.Contracts.DishFeature;
@@ -41,13 +42,6 @@ public class WebAppDishTests(ApiFixture api) : IAsyncLifetime
         return page;
     }
 
-    private async Task<Guid> FindStartingDish()
-    {
-        var list = _app.GetRequiredService<DishListViewModel>();
-        await list.LoadCommand.ExecuteAsync(null);
-        return list.Dishes.Single(x => x.Name == "Lentil soup").Id;
-    }
-
     private static void Fill(DishFormViewModel form, IngredientViewModel row, string product, float quantity, string unit) =>
         (row.ProductName, row.Quantity, row.MeasureUnitId) = (product, quantity, form.MeasureUnits.Single(x => x.Name == unit).Id);
 
@@ -64,10 +58,106 @@ public class WebAppDishTests(ApiFixture api) : IAsyncLifetime
         return form;
     }
 
+    private static async Task<DishListViewModel> OpenList(IServiceProvider app)
+    {
+        var list = app.GetRequiredService<DishListViewModel>();
+        await list.LoadCommand.ExecuteAsync(null);
+        Assert.Null(list.Error);
+        return list;
+    }
+
+    private static async Task<IEnumerable<string>> Search(DishListViewModel list, string text)
+    {
+        list.Search = text;
+        await list.Searching;
+        Assert.False(list.IsSearching);
+        return list.Dishes.Select(x => x.Name);
+    }
+
+    [Fact]
+    public async Task New_User_Should_Find_Public_Dishes_And_See_Which_Are_Private()
+    {
+        var list = await OpenList(_app);
+        Assert.Empty(list.Dishes);
+        Assert.StartsWith("You don't have any dishes of your own yet.", list.Hint);
+
+        // One letter is enough, and nothing says that there are no dishes while the app is still looking.
+        list.Search = "l";
+        Assert.Equal((true, null), (list.IsSearching, list.Hint));
+        await list.Searching;
+        Assert.Contains("Lentil soup", list.Dishes.Select(x => x.Name));
+        Assert.Equal(["Lentil soup"], await Search(list, "LENTIL s"));
+        Assert.False(list.Dishes[0].IsPrivate);
+        Assert.Empty(await Search(list, "no such dish"));
+        Assert.Equal("No dishes found.", list.Hint);
+
+        var id = (await SaveNewDish(_app)).SavedId!.Value;
+        list = await OpenList(_app);
+        Assert.Equal((id, true, null), (list.Dishes.Single().Id, list.Dishes.Single().IsPrivate, list.Hint));
+        // Other tests can add public dishes with this text too.
+        var found = (await Search(list, "soup")).ToList();
+        Assert.Equal("Test soup", found[0]);
+        Assert.Contains("Lentil soup", found);
+        Assert.Equal(["Test soup"], await Search(list, " "));
+    }
+
+    [Fact]
+    public async Task Dishes_Should_Only_Be_Searched_After_Typing_Stops()
+    {
+        var requests = new RequestLog();
+        await using var app = WebAppTests.NewWebApp(api.CreateDefaultClient(new CookieContainerHandler(), requests));
+        await SignInNewUser(app);
+        var list = await OpenList(app);
+
+        foreach (var text in new[] { "s", "so", "sou" })
+            list.Search = text;
+        await Search(list, " soup & more ");
+        // Emptying the box also stops the search that was waiting.
+        list.Search = "salad";
+        Assert.Empty(await Search(list, ""));
+
+        Assert.Equal(["/api/dishes", "/api/dishes/search?text=soup%20%26%20more"], requests.Urls.Where(x => x.StartsWith("/api/dishes")));
+    }
+
+    [Fact]
+    public async Task Administrator_Should_Only_Find_Private_Dishes_Of_Others_When_Asked()
+    {
+        var id = (await SaveNewDish(_app)).SavedId!.Value;
+        var name = $"Dish {Guid.NewGuid():N}";
+        var form = await OpenForm(_app, id);
+        form.Name = name;
+        await form.SaveCommand.ExecuteAsync(null);
+        await using var admin = WebAppTests.NewWebApp(api.CreateClient());
+        Assert.Null(await WebAppTests.SignIn(admin, $"test-{Roles.Admin}@example.com", "Correct-horse-1"));
+        var list = await OpenList(admin);
+
+        Assert.Empty(await Search(list, name));
+        list.IncludePrivate = true;
+        await list.Searching;
+        Assert.Equal((id, true), (Assert.Single(list.Dishes).Id, list.Dishes[0].IsPrivate));
+        list.IncludePrivate = false;
+        await list.Searching;
+        Assert.Empty(list.Dishes);
+    }
+
+    [Fact]
+    public async Task Failed_Search_Should_Be_Explained_And_Keep_Own_Dishes()
+    {
+        await SaveNewDish(_app);
+        var list = await OpenList(_app);
+
+        Assert.True((await _app.GetRequiredService<Session>().SignOutAsync()).IsSuccess);
+        Assert.Equal(["Test soup"], await Search(list, "soup"));
+        Assert.Equal(("Sign in first.", null), (list.SearchError, list.Hint));
+
+        await Search(list, "");
+        Assert.Null(list.SearchError);
+    }
+
     [Fact]
     public async Task User_Should_Open_A_Dish()
     {
-        var page = await OpenDish(_app, await FindStartingDish());
+        var page = await OpenDish(_app, await api.FindStartingDish());
         Assert.Null(page.Error);
         Assert.Equal("Lentil soup", page.Dish?.Name);
         Assert.Contains(page.Dish!.Ingredients, x => (x.Product.Name, x.Quantity, x.MeasureUnit.Name) == ("Lentils", 250, "g"));
@@ -233,11 +323,15 @@ public class WebAppDishTests(ApiFixture api) : IAsyncLifetime
         await using var otherApp = WebAppTests.NewWebApp(api.CreateClient());
         await SignInNewUser(otherApp);
 
-        var page = await OpenDish(otherApp, id);
+        var startingDish = await api.FindStartingDish();
+        var page = await OpenDish(otherApp, startingDish);
         Assert.False(page.Dish!.CanChange);
         Assert.Null(page.Deletion);
-        Assert.StartsWith("Only the owner", (await OpenForm(otherApp, id)).Error);
-        Assert.StartsWith("Only the owner", (await OpenForm(_app, await FindStartingDish())).Error);
+        Assert.StartsWith("Only the owner", (await OpenForm(otherApp, startingDish)).Error);
+
+        // A private one looks like it doesn't exist.
+        Assert.StartsWith("This dish doesn't exist.", (await OpenDish(otherApp, id)).Error);
+        Assert.StartsWith("This dish doesn't exist.", (await OpenForm(otherApp, id)).Error);
         Assert.StartsWith("This dish doesn't exist.", (await OpenForm(_app, Guid.NewGuid())).Error);
     }
 

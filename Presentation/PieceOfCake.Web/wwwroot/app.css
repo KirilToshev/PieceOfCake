@@ -57,6 +57,27 @@ nav {
     overflow-wrap: anywhere;
 }
 
+.languages {
+    display: flex;
+    gap: 0.25rem;
+}
+
+.languages button {
+    padding: 0.4rem;
+    background: transparent;
+}
+
+.languages button[aria-pressed=true] {
+    border-color: var(--accent);
+}
+
+/* The outline is for the white part of the Bulgarian flag. */
+.flag {
+    display: block;
+    width: 1.75rem;
+    outline: 1px solid var(--border);
+}
+
 a {
     color: var(--accent);
 }
@@ -110,6 +131,12 @@ fieldset {
 legend {
     margin-bottom: 0.25rem;
     padding: 0;
+}
+
+.period {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 1rem;
 }
 
 label.choice {
@@ -205,7 +232,7 @@ form p {
     margin: 0.25rem 0 0;
 }
 
-/* The whole card opens the dish, not only its name. */
+/* The whole card opens the dish or menu, not only its name. */
 .cards li {
     position: relative;
 }
@@ -214,6 +241,36 @@ form p {
     position: absolute;
     inset: 0;
     content: "";
+}
+
+/* Not with a list of dishes, because each of those has its own link. */
+.cards li:has(dl) h2 a::after {
+    content: none;
+}
+
+.cards dl {
+    margin: 0;
+}
+
+.cards dt {
+    margin-top: 0.5rem;
+    font-weight: 600;
+}
+
+.cards dd {
+    margin: 0;
+}
+
+.cards small {
+    display: block;
+}
+
+.today {
+    border-color: var(--accent);
+}
+
+summary {
+    cursor: pointer;
 }
 
 .ingredients {
@@ -288,6 +345,23 @@ main > [role=status] {
     flex: 1 1 10rem;
 }
 
+/* Wide enough for an email address. What the user may do goes below it on a phone. */
+.users span {
+    flex-basis: 14rem;
+}
+
+.users .mark {
+    flex: none;
+}
+
+.users .choice {
+    padding: 0.25rem 0.5rem 0.25rem 0;
+}
+
+.users .choice input {
+    flex: none;
+}
+
 .items form,
 .items li > [role=group],
 .items li > p,
@@ -300,6 +374,17 @@ main > [role=status] {
     .items input {
         flex-basis: 100%;
     }
+}
+
+.mark {
+    padding: 0.1rem 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    font-size: 0.85rem;
+}
+
+input[type=search] + .choice {
+    margin-top: 0.5rem;
 }
 
 /* Keeps the lines as the owner typed them. */

@@ -12,6 +12,8 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PieceOfCake.Contracts.AccountFeature;
+using PieceOfCake.Contracts.DishFeature;
+using PieceOfCake.Contracts.IngredientFeature;
 using PieceOfCake.DAL;
 using PieceOfCake.DAL.Identity;
 using Testcontainers.Mailpit;
@@ -35,9 +37,14 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     public const string NoClaims = "";
 
     /// <summary>
+    /// What infra/main/first-admin.sql gives: the role, and the claim to take it away from others.
+    /// </summary>
+    public const string FirstAdmin = "firstAdmin";
+
+    /// <summary>
     /// A client for the endpoints that need a login. <see cref="WebApplicationFactory{T}.CreateClient()"/> isn't signed in.
     /// </summary>
-    /// <param name="access"><see cref="Roles.Admin"/>, one of the <see cref="Claims"/> or <see cref="NoClaims"/>.</param>
+    /// <param name="access"><see cref="Roles.Admin"/>, <see cref="FirstAdmin"/>, one of the <see cref="Claims"/> or <see cref="NoClaims"/>.</param>
     public HttpClient CreateSignedInClient (string access)
     {
         var client = CreateClient();
@@ -47,6 +54,34 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 
     public static async Task<Guid> GetUserId (HttpClient client) =>
         (await client.GetFromJsonAsync<AccountGetDto>("/api/account"))!.Id;
+
+    /// <summary>
+    /// The fields of a valid dish, for lunch unless another meal type is given.
+    /// </summary>
+    public async Task<object> NewDish (string name = "Soup", Guid? mealTypeId = null)
+    {
+        var client = CreateSignedInClient(NoClaims);
+        mealTypeId ??= (await client.GetFromJsonAsync<MealOfTheDayTypeDto[]>("/api/meal-of-the-day-types"))!.Single(x => x.Name == "Lunch").Id;
+        return new
+        {
+            name, description = "Description", servingSize = 2, mealOfTheDayTypeIds = new[] { mealTypeId },
+            ingredientsDtos = new[]
+            {
+                new
+                {
+                    quantity = 1,
+                    measureUnitId = (await client.GetFromJsonAsync<MeasureUnitGetDto[]>("/api/measure-units"))![0].Id,
+                    productId = (await client.GetFromJsonAsync<ProductGetDto[]>("/api/products"))![0].Id
+                }
+            }
+        };
+    }
+
+    /// <summary>
+    /// The lentil soup of the starting data, which is public and has no owner.
+    /// </summary>
+    public async Task<Guid> FindStartingDish () =>
+        (await CreateSignedInClient(NoClaims).GetFromJsonAsync<DishDto[]>("/api/dishes/search?text=lentil soup"))!.Single(x => x.Name == "Lentil soup").Id;
 
     public async Task<AccessTokenResponse> RegisterAndLogin (string email, string access = NoClaims)
     {
@@ -60,10 +95,10 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
             var user = (await userManager.FindByEmailAsync(email))!;
             user.EmailConfirmed = true;
             await userManager.UpdateAsync(user);
-            if (access == Roles.Admin)
-                await userManager.AddToRoleAsync(user, access);
-            else if (access != NoClaims)
-                await userManager.AddClaimAsync(user, new Claim(access, Claims.Yes));
+            if (access is Roles.Admin or FirstAdmin)
+                await userManager.AddToRoleAsync(user, Roles.Admin);
+            if (access is not (Roles.Admin or NoClaims))
+                await userManager.AddClaimAsync(user, new Claim(access == FirstAdmin ? Claims.CanManageAdmin : access, Claims.Yes));
         }
 
         var login = (await client.PostAsJsonAsync("/api/account/login", credentials)).EnsureSuccessStatusCode();
@@ -117,7 +152,7 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         await using var scope = Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<PocDbContext>().Database.MigrateAsync();
 
-        foreach (var access in new[] { NoClaims, Claims.CanEdit, Claims.CanReview, Roles.Admin })
+        foreach (var access in new[] { NoClaims, Claims.CanEdit, Claims.CanReview, Claims.CanManageAdmin, Roles.Admin, FirstAdmin })
             _tokens[access] = (await RegisterAndLogin($"test-{access}@example.com", access)).AccessToken;
     }
 

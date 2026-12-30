@@ -44,11 +44,12 @@ public class DishesQueues
                 .Select(mt => mt.Id)
                 .Contains(value.Id))));
 
-        if (mealTypes.Except(dishesQueues.Keys).Any())
+        var withoutDishes = mealTypes.Except(dishesQueues.Keys).ToList();
+        if (withoutDishes.Count > 0)
         {
-            return Result.Failure<DishesQueues>(resources
-                        .GenereteSentence(x => x.UserErrors.NotEnoughDishesOfMenuType,
-                            x => string.Join(',', mealTypes.Select(x => x.Name.Value))));
+            return Result.Failure<DishesQueues>(resources.GenereteSentence(
+                x => x.UserErrors.MealsWithoutDishes,
+                x => string.Join(", ", withoutDishes.Select(mealType => mealType.Name.Value))));
         }
 
         return new DishesQueues(dishesQueues);

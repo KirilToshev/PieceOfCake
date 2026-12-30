@@ -42,6 +42,7 @@ public class PocDbContext(DbContextOptions<PocDbContext> options, IResources res
         // Adds the tables for users and roles.
         base.OnModelCreating(modelBuilder);
 
+        modelBuilder.ApplyConfiguration(new UserConfiguration());
         modelBuilder.ApplyConfiguration(new RoleConfiguration());
         modelBuilder.ApplyConfiguration(new RoleClaimConfiguration());
 

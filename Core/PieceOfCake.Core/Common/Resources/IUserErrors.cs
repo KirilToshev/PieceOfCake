@@ -17,13 +17,14 @@ public interface IUserErrors
     public string InvalidStateTransition { get; }
     public string IngredientAlreadyExists { get; }
     public string ItemIsInUse { get; }
+    public string OnlyAdminCanSearchPrivateDishes { get; }
     public string OnlyOwnerCanChange { get; }
     public string OnlyOwnerOrEditorCanChange { get; }
     public string PeriodStartDateLaterThanEndDate { get; }
     public string MenuMustHaveAtLeastOneServing { get; }
     public string StartDateIsMandatory { get; }
     public string EndDateIsMandatory { get; }
-    public string NotEnoughDishesOfMenuType { get; }
+    public string MealsWithoutDishes { get; }
     public string DishMustHaveIngredients { get; }
     public string DishMustHaveMenuOfTheDayType { get; }
     public string MealOfTheDayTypeAlreadyExists { get; }
@@ -39,10 +40,12 @@ public interface IUserErrors
     public string EmailIsInvalid { get; }
     public string EmailNotConfirmed { get; }
     public string EmailNotFound { get; }
+    public string LanguageNotFound { get; }
     public string LoginFailed { get; }
     public string LoginLockedOut { get; }
     public string OwnAdminAccount { get; }
     public string OwnAdminRole { get; }
+    public string OwnManageAdmin { get; }
     public string PasswordIsWrong { get; }
     public string PasswordRequiresDigit { get; }
     public string PasswordRequiresLower { get; }

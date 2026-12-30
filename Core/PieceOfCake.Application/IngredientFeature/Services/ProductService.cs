@@ -1,4 +1,5 @@
 ﻿using CSharpFunctionalExtensions;
+using PieceOfCake.Application.Common;
 using PieceOfCake.Application.Common.Services;
 using PieceOfCake.Contracts.IngredientFeature;
 using PieceOfCake.Application.IngredientFeature.Dtos.Mapping;
@@ -12,8 +13,6 @@ namespace PieceOfCake.Application.IngredientFeature.Services;
 
 public class ProductService : BaseService<IProductRepository, Product>, IProductService
 {
-    private const int MaxSearchResults = 10;
-
     protected override IProductRepository Repository => UnitOfWork.ProductRepository;
 
     public ProductService (
@@ -36,12 +35,7 @@ public class ProductService : BaseService<IProductRepository, Product>, IProduct
             return [];
 
         var products = await Repository.GetAsync(new ProductWithTextInNameSpecification(text), cancellationToken);
-        return products.Select(p => p.MapToGetDto())
-            .OrderByDescending(p => p.Name.Equals(text, StringComparison.CurrentCultureIgnoreCase))
-            .ThenByDescending(p => p.Name.StartsWith(text, StringComparison.CurrentCultureIgnoreCase))
-            .ThenBy(p => p.Name, StringComparer.CurrentCulture)
-            .Take(MaxSearchResults)
-            .ToArray().AsReadOnly();
+        return products.Select(p => p.MapToGetDto()).BestMatches(text);
     }
 
     public Task<Result<ProductGetDto>> GetByIdAsync (Guid id, CancellationToken cancellationToken)

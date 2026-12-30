@@ -39,6 +39,8 @@ public class UserErrors : IUserErrors
 
     public string ItemIsInUse => GetString(nameof(ItemIsInUse));
 
+    public string OnlyAdminCanSearchPrivateDishes => GetString(nameof(OnlyAdminCanSearchPrivateDishes));
+
     public string OnlyOwnerCanChange => GetString(nameof(OnlyOwnerCanChange));
 
     public string OnlyOwnerOrEditorCanChange => GetString(nameof(OnlyOwnerOrEditorCanChange));
@@ -51,7 +53,7 @@ public class UserErrors : IUserErrors
 
     public string EndDateIsMandatory => GetString(nameof(EndDateIsMandatory));
 
-    public string NotEnoughDishesOfMenuType => GetString(nameof(NotEnoughDishesOfMenuType));
+    public string MealsWithoutDishes => GetString(nameof(MealsWithoutDishes));
 
     public string DishMustHaveIngredients => GetString(nameof(DishMustHaveIngredients));
 
@@ -85,6 +87,8 @@ public class UserErrors : IUserErrors
 
     public string EmailNotFound => GetString(nameof(EmailNotFound));
 
+    public string LanguageNotFound => GetString(nameof(LanguageNotFound));
+
     public string LoginFailed => GetString(nameof(LoginFailed));
 
     public string LoginLockedOut => GetString(nameof(LoginLockedOut));
@@ -92,6 +96,8 @@ public class UserErrors : IUserErrors
     public string OwnAdminAccount => GetString(nameof(OwnAdminAccount));
 
     public string OwnAdminRole => GetString(nameof(OwnAdminRole));
+
+    public string OwnManageAdmin => GetString(nameof(OwnManageAdmin));
 
     public string PasswordIsWrong => GetString(nameof(PasswordIsWrong));
 

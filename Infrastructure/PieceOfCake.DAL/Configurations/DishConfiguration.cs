@@ -25,6 +25,9 @@ internal class DishConfiguration(IResources resources) : IEntityTypeConfiguratio
                     (left, right) => left!.State == right!.State,
                     state => state.State.GetHashCode()));
 
+        // Stored as text, so it can be read in the database.
+        builder.Property(x => x.Visibility).HasConversion<string>().HasMaxLength(20).IsUnicode(false);
+
         // Dishes are shared, so they stay when their owner deletes the account.
         builder.HasOne<User>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.SetNull);
 

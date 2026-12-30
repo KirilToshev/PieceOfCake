@@ -1,0 +1,79 @@
+@page "/users"
+@attribute [Authorize(Policy = Policies.ManageUsers)]
+@inject UserListViewModel Model
+
+<PageTitle>@Texts["Users"] - PieceOfCake</PageTitle>
+<h1>@Texts["Users"]</h1>
+
+<p>@Texts["UsersHelp"]</p>
+<ul>
+    <li><b>@Texts["CanEdit"]</b>: @Texts["CanEditHelp"]</li>
+    <li><b>@Texts["CanReview"]</b>: @Texts["CanReviewHelp"]</li>
+    <li><b>@Texts["Administrator"]</b>: @Texts["AdministratorHelp"]</li>
+    <li><b>@Texts["CanManageAdmin"]</b>: @Texts["CanManageAdminHelp"]</li>
+</ul>
+
+<LoadStatus Command="Model.LoadCommand" Error="@Model.Error" TryAgain="LoadAsync">
+    <input type="search" placeholder="@Texts["SearchUsers"]" aria-label="@Texts["SearchUsers"]"
+           @bind="Model.Search" @bind:event="oninput" @bind:after="WaitForSearch" />
+    @if (Model.SearchError is not null)
+    {
+        <p class="error" role="alert">@Model.SearchError</p>
+    }
+    <p @ref="_status" role="status" tabindex="-1">@(Model.Status ?? Model.Hint)</p>
+
+    @if (Model.Users.Count > 0)
+    {
+        <ul class="card items users">
+            @foreach (var user in Model.Users)
+            {
+                <li @key="user">
+                    <span>@user.Email</span>
+                    @if (user.IsAdmin)
+                    {
+                        <span class="mark">@Texts["Administrator"]</span>
+                    }
+                    @if (user.IsManager)
+                    {
+                        <span class="mark">@Texts["CanManageAdmin"]</span>
+                    }
+                    @foreach (var claim in user.Claims)
+                    {
+                        <label class="choice">
+                            <input type="checkbox" aria-label="@claim.Label: @user.Email"
+                                   @bind="claim.IsGiven" @bind:after="() => Model.SaveCommand.ExecuteAsync(user)" />
+                            @claim.Label
+                        </label>
+                    }
+                    @if (user.CanChangeRole)
+                    {
+                        <AdminRoleButton User="user" Confirmed="() => ChangeRoleAsync(user)" />
+                    }
+                    @if (user.Error is not null)
+                    {
+                        <p class="error" role="alert">@user.Error</p>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</LoadStatus>
+
+@code {
+    private ElementReference _status;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private Task LoadAsync() => Model.LoadCommand.ExecuteAsync(null);
+
+    private async Task ChangeRoleAsync(UserViewModel user)
+    {
+        await Model.ChangeRoleCommand.ExecuteAsync(user);
+        // The button with the focus is gone, because not every administrator can take the role away again.
+        if (!user.CanChangeRole)
+            await _status.FocusAsync(preventScroll: true);
+    }
+
+    // Blazor draws the page again after this.
+    private Task WaitForSearch() => Model.Searching;
+}

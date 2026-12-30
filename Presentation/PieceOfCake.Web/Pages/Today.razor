@@ -1,0 +1,33 @@
+@page "/"
+@inject TodayViewModel Model
+
+<PageTitle>@Texts["TodayPage"] - PieceOfCake</PageTitle>
+<h1>@Model.Title</h1>
+
+<LoadStatus Command="Model.LoadCommand" Error="@Model.Error" TryAgain="LoadAsync">
+    @if (Model.Menus.Count == 0)
+    {
+        <p>@Texts["NothingToday"]</p>
+        <p><a href="menus/new" class="button">@Texts["AddMenu"]</a></p>
+    }
+
+    <ul class="cards">
+        @foreach (var menu in Model.Menus)
+        {
+            <li class="card" @key="menu.Id">
+                <h2><a href="menus/@menu.Id">@menu.Title</a></h2>
+                @if (menu.OtherOwner is not null)
+                {
+                    <p>@Texts["Owner", menu.OtherOwner]</p>
+                }
+                <MealList Meals="menu.Meals" />
+            </li>
+        }
+    </ul>
+</LoadStatus>
+
+@code {
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private Task LoadAsync() => Model.LoadCommand.ExecuteAsync(null);
+}

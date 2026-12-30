@@ -1,0 +1,39 @@
+@page "/menus"
+@inject MenuListViewModel Model
+
+<PageTitle>@Texts["Menus"] - PieceOfCake</PageTitle>
+<h1>@Texts["Menus"]</h1>
+
+<p><a href="menus/new" class="button">@Texts["AddMenu"]</a></p>
+
+<LoadStatus Command="Model.LoadCommand" Error="@Model.Error" TryAgain="LoadAsync">
+    @if (Model.Menus.Count == 0)
+    {
+        <p>@Texts["NoMenus"]</p>
+    }
+
+    <ul class="cards">
+        @foreach (var menu in Model.Menus)
+        {
+            <li class="card" @key="menu.Id">
+                <h2><a href="menus/@menu.Id">@menu.Title</a></h2>
+                @if (menu.Period is not null)
+                {
+                    <p>@menu.Period</p>
+                }
+                <p>@menu.MealTypes</p>
+                <p>@Texts["People", menu.NumberOfPeople]</p>
+                @if (menu.OtherOwner is not null)
+                {
+                    <p>@Texts["Owner", menu.OtherOwner]</p>
+                }
+            </li>
+        }
+    </ul>
+</LoadStatus>
+
+@code {
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private Task LoadAsync() => Model.LoadCommand.ExecuteAsync(null);
+}

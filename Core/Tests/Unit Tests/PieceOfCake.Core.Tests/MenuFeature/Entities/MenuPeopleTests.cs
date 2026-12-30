@@ -38,6 +38,24 @@ public class MenuPeopleTests : TestsBase
     }
 
     [Fact]
+    public void New_Menu_Should_Have_Free_Places_When_Asked ()
+    {
+        Result<Menu> CreateFor (ushort numberOfPeople, params MenuPerson[] people) => Menu.Create(
+            Owner.UserId, DateTime.Now, DateTime.Now, people, [GetRequiredService<IMealOfTheDayTypeFakes>().Lunch], Resources,
+            numberOfPeople: numberOfPeople);
+
+        var menu = CreateFor(3, Owner).Value;
+        Assert.Equal(3, menu.NumberOfPeople);
+        menu.AddPerson(Anna, Resources);
+        AssertPeople(menu, (1, Owner), (2, Anna));
+
+        Assert.Empty(CreateFor(1).Value.People);
+        Assert.Equal("Menu should have one or more people.", CreateFor(0).Error);
+        Assert.Equal("A menu can't be for more than 20 people.", CreateFor(21, Owner).Error);
+        Assert.Equal("2 people have a place in this menu. Remove 1 of them first.", CreateFor(1, Owner, Anna).Error);
+    }
+
+    [Fact]
     public void Owner_Should_Not_Have_To_Eat_From_The_Menu ()
     {
         var menu = Create(Anna).Value;

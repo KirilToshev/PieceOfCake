@@ -162,6 +162,9 @@
   <data name="ItemIsInUse" xml:space="preserve">
     <value>{0} can't be deleted, because it is used in {1}.</value>
   </data>
+  <data name="LanguageNotFound" xml:space="preserve">
+    <value>This language isn't available. Choose one of these: {0}.</value>
+  </data>
   <data name="LoginFailed" xml:space="preserve">
     <value>The email address or password is wrong.</value>
   </data>
@@ -207,8 +210,11 @@
   <data name="NameIsMandatory" xml:space="preserve">
     <value>{0} must have a name.</value>
   </data>
-  <data name="NotEnoughDishesOfMenuType" xml:space="preserve">
-    <value>There are not enough dishes of menu type {0} to complete your menu.</value>
+  <data name="MealsWithoutDishes" xml:space="preserve">
+    <value>Add a dish for these meals first: {0}.</value>
+  </data>
+  <data name="OnlyAdminCanSearchPrivateDishes" xml:space="preserve">
+    <value>Only an administrator can search the private dishes of others.</value>
   </data>
   <data name="OnlyOwnerCanChange" xml:space="preserve">
     <value>{0} can only be changed or deleted by its owner or an administrator.</value>
@@ -217,10 +223,13 @@
     <value>{0} can only be changed or deleted by its owner or an editor.</value>
   </data>
   <data name="OwnAdminAccount" xml:space="preserve">
-    <value>Administrators can't delete their account. Another administrator has to take away your admin role first.</value>
+    <value>Administrators can't delete their account. Someone who can manage administrators has to take away your admin role first.</value>
   </data>
   <data name="OwnAdminRole" xml:space="preserve">
-    <value>You can't take away your own admin role. Another administrator has to do that.</value>
+    <value>You can't take away your own admin role.</value>
+  </data>
+  <data name="OwnManageAdmin" xml:space="preserve">
+    <value>You can't take away your own right to manage administrators.</value>
   </data>
   <data name="PasswordIsWrong" xml:space="preserve">
     <value>The current password is wrong.</value>

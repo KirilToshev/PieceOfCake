@@ -2,7 +2,7 @@
 
 Work through the numbered sections in order.
 
-**Decided:** PieceOfCake is a shared library with user accounts, not an app for one household. So dishes keep their approval step.
+**Decided:** PieceOfCake is a shared library with user accounts, not an app for one household. A new dish is private, and only becomes public after a review. So dishes keep their approval step.
 
 **Planned:** a mobile app and a web app, both in .NET. They share all code except the pages, see section 3. Keep them in mind in every earlier step.
 
@@ -89,31 +89,52 @@ Two apps in .NET that use the Web API. The web app comes first.
   - [x] Check it in Chrome: both languages, phone width, only the keyboard, and the production Docker image
   - [ ] When it is released: administrators have to sign in again, or wait up to an hour, before they can edit
 - [x] Give meal types an order (new migration), with buttons to move them up and down. The API returns them in this order everywhere, and menus are planned in it. Before, dinner could be planned before lunch
-- [ ] **This is the next step.** Web app: the list of menus, and a page for each menu
+- [x] Private and public dishes. Do it before the pages for menus, because those show dishes too. Each step gets its own commit
+  - The rules are in [docs/users.md](docs/users.md#dishes), agreed on 2026-12-29. In short: a new dish is private, everyone sees the public ones, and until there is a review (section 4) only the starting dishes are public
+  - [x] Write the rules in [docs/users.md](docs/users.md)
+  - [x] The enumeration `DishVisibility`, with `Private` and `Public`, stored with each dish as text (new migration). It says who can see a dish, and `DishState` still says where it is in the review. Existing dishes without an owner become public, or only administrators would see them. The others become private, because nobody has reviewed them. Menus that already contain them keep them
+  - [x] The API follows these rules: `GET /api/dishes` returns your own dishes, and a new `GET /api/dishes/search?text=` finds public ones too, with a maximum like the one for products. Changing or deleting a private dish of someone else gives a 404, and so does opening it. People who own a menu with that dish or eat from it can open it, and get a 403 when they try to change it. `canEdit` only counts for public dishes
+  - [x] Let administrators include private dishes of others in a search, but only when they ask for it, with `includePrivate=true`. Without that, they get the same results as everyone else. The rule for it is its own `Specification`, and only administrators may use it. Others get a 403
+  - [x] Plan menus from the right dishes: `Menu.GenerateCalendar` takes the public ones and the private ones of the menu's owner. Calendars that are already there don't change
+  - [x] Deleting an account removes the private dishes and keeps the public ones, except that dishes in menus of others always stay
+  - [x] Web app: the list with your own dishes, a search that also shows public ones, and a mark that says which dishes are private. Someone new has no dishes yet and starts on this page, so it then suggests to search or to add the first one. Administrators get a checkbox that also searches the private dishes of others
+- [x] Show Bulgarian when the browser asks for `bg`, and not only for `bg-BG`. Which of the two a browser sends depends on its settings
+- [x] Web app: choose English or Bulgarian with the flags next to your email address. The choice is saved in the settings of the account (new migration)
+- [x] Web app: the list of menus, and a page for each menu
   - `/menus` shows the menus from `GET /api/menus`, the newest period first: the name, or the period when it has none, the number of people and the meal types. It also says when the menu belongs to someone else
-  - `/menus/{id}` shows the calendar: a card for each day, with its meals, and who eats which dish. The dishes are links. On a phone the days are below each other, starting with today
+  - `/menus/{id}` shows the calendar: a card for each day, with its meals, and who eats which dish. The dishes are links. On a phone the days are below each other. The calendar starts with today, and the days before it are behind "Earlier days"
   - A menu without a calendar says so. Its owner gets a button to fill it, `POST /api/menus/{id}/calendar`
   - The owner can delete the menu, with the same question as for a dish. Others can leave it, `DELETE /api/menus/{id}/people/{place}`
   - The logic goes in `MenuListViewModel` and `MenuViewModel`
-  - To decide: `GET /api/menus` returns the menus of everyone to an administrator, so their own would get lost in the list
-- [ ] Web app: a form to add and change a menu: the period, the people and the meal types. It says when a change empties the calendar
-- [ ] Web app: what you eat today as the first page, from `GET /api/meals`. The app sends the date
-- [ ] Web app: change the password, delete the account, and a page where administrators give claims and the role `admin`
-- [ ] Give accounts a display name. In a menu, users show up with their email address now, and people without an account with a name. `GET /api/meals` shows the owner of each menu with their email address too
-- [ ] Android app, with `PieceOfCake.Client`. It needs its own way to sign in, an `ILoginMethod` that keeps the token. An iPhone app can come later from the same project, but needs a Mac to build it and a paid Apple developer account
+  - `GET /api/menus` returns to an administrator only their own menus and the ones they eat from, like for everyone else. They can still open other menus by their address
+- [x] Web app: a form to add and change a menu: the name, the period, the number of people and the meal types. It says when a change empties the calendar. The owner chooses who eats on the page of the menu, because that never empties it
+- [x] Web app: what you eat today as the first page, from `GET /api/meals`. The app sends the date. For each menu there is a card with your own dishes. Without any, the page suggests to add or fill a menu
+- [x] Web app: change the password, delete the account, and a page where administrators give claims and the role `admin`
+  - [x] `/account`, behind the email address at the top: change the password, and delete the account in two steps, with the password
+  - [x] `/users`, only for administrators: the users with their claims, those who may do more than others first, and a search by email address. A click on a claim saves it at once. `GET /api/users` returns at most 50 users
+  - [x] Give and take away the role `admin` on `/users` too. The page asks first, and has no button for your own role
+  - [x] The claim `canManageAdmin`: only administrators with this claim can take the role `admin` away, and give and take away the claim itself. Every administrator can give the role. The first one gets it from `infra/main/first-admin.sql`
+  - [ ] When it is released: run `infra/main/first-admin.sql` again in SSMS, with the address of the first administrator, and sign in again. Until then nobody can take away the role
+- [ ] **This is the next step.** Give accounts a display name. In a menu, users show up with their email address now, and people without an account with a name. `GET /api/meals` shows the owner of each menu with their email address too
+- [ ] Android app, with `PieceOfCake.Client`. It needs its own way to sign in, an `ILoginMethod` that keeps the token, and an `ILanguageSwitcher`. An iPhone app can come later from the same project, but needs a Mac to build it and a paid Apple developer account
 - [ ] Invite someone to a menu with a link, also when they have no account yet
 - [ ] Turn a name in a menu into a user, for when they get an account. They keep their place and dishes. The invite link may do this already: whoever opens it takes the place. Never match names automatically, because a stranger with the same name would see the menu. Until then, the owner can remove the name and add the user by email address
 
 ## 4. Dish approval
 
-**Decided:** this comes after the first version of the apps. Until then new dishes stay in Draft, everyone sees all dishes, and menus are planned from all of them.
+The owner of a private dish asks to make it public, and someone with `canReview` decides.
 
-- [ ] Endpoints to submit, approve and reject a dish, with a required reason for rejecting, and a policy for the claim `canReview`. `Dish` already has the transitions (`SubmitForApproval`, `Appove`, `Reject`), but the API can't reach them, so new dishes stay in Draft
+**Decided:** this comes after the first version of the apps. Until then new dishes stay private, see "Private and public dishes" in section 3.
+
+- [ ] Endpoints to ask for a public dish, and to approve or reject it, with a required reason for rejecting, and a policy for the claim `canReview`. Approving makes the dish public, which `Appove` already does. While it waits and after a rejection it stays private. `Dish` already has the transitions (`SubmitForApproval`, `Appove`, `Reject`), but the API can't reach them
+- [ ] Buttons for this in the web app: the owner asks and sees the answer, and reviewers get a list of the dishes that wait. The text `CanReviewHelp` on `/users` says that there is no page for this yet, so change it then
 - [ ] Store who approved or rejected a dish, and when
-- [ ] Only plan approved (Active) dishes and the menu owner's own dishes: `Menu.GenerateCalendar` ignores the state now
-- [ ] Only list approved dishes and your own. People with `canReview` also get the ones that wait for approval
+- [ ] People with `canReview` can open a private dish while it waits for approval, and only then
+- [ ] Changing a public dish: when its owner does it, the dish becomes private and needs a new review. When someone with `canEdit` or an administrator does it, it stays public. `Dish.Update` always returns it to Draft now
 - [ ] Clear the approval or rejection of a dish when it is edited
 - [ ] Translate the names of the states in the error about a wrong transition. They are always in English now
+- To decide: whether the owner can make a public dish private again. Menus of others can contain it by then
+- To decide: whether an owner who has `canEdit` needs a review after changing their own public dish
 
 ## 5. Friends
 
@@ -132,6 +153,10 @@ Users link to one another, and the owner of a menu can then only add their frien
 
 - [ ] Keep the approved version of a dish for others while an edited one waits for approval
 - [ ] Let an administrator replace a product by another one in all dishes, and then delete it. For duplicates
+- [ ] Clean up unused dishes. A background worker looks for dishes that are private, have no owner and are not in any menu, and marks them for deletion. People with `canEdit` and administrators see the marked ones on their own page, "Unused dishes", and can delete them there. The worker never deletes anything itself
+  - Such a dish is left over when someone deletes their account while a menu of someone else contains it, and that menu is deleted later
+  - To decide: how the worker runs. The Web API sleeps when nobody uses it, so a worker inside it would not run on time. A Container Apps job with a schedule can, but each run keeps the free database awake for at least an hour, of about 55 a month. So run it rarely, for example once a week
+  - `canEdit` doesn't count for private dishes now, so this page needs an exception. Add it to [docs/users.md](docs/users.md#dishes) first
 - [ ] Menu summary and shopping list
 - [ ] Diet-based menus: high-protein, vegetarian, low-carb
 - [ ] Cache the lookups in `DishService`

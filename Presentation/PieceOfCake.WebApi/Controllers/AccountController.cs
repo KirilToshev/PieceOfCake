@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using PieceOfCake.Application.AccountFeature.Services;
 using PieceOfCake.Contracts.AccountFeature;
+using PieceOfCake.Contracts.Common;
 using PieceOfCake.Core.Common.Resources;
 using PieceOfCake.DAL.Identity;
 using PieceOfCake.WebApi.Accounts;
@@ -168,12 +169,43 @@ public class AccountController(
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public ActionResult<AccountGetDto> Get () =>
-        new AccountGetDto(
-            Guid.Parse(userManager.GetUserId(User)!),
-            User.FindFirstValue(ClaimTypes.Email)!,
+    public async Task<ActionResult<AccountGetDto>> Get ()
+    {
+        // The settings are not in the cookie or token, so a change also counts on other devices, without signing in again.
+        if (await userManager.GetUserAsync(User) is not { } user)
+            return Unauthorized();
+
+        return new AccountGetDto(
+            user.Id,
+            user.Email!,
             User.FindAll(ClaimTypes.Role).Select(x => x.Value),
-            User.HasClaim(Claims.CanEdit, Claims.Yes));
+            User.HasClaim(Claims.CanEdit, Claims.Yes),
+            User.HasClaim(Claims.CanManageAdmin, Claims.Yes),
+            new UserSettingsDto(user.Settings.Language));
+    }
+
+    /// <summary>
+    /// Saves what the user chose for themselves. Without a language, the browser or phone decides.
+    /// </summary>
+    [HttpPut("settings")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult> ChangeSettings (UserSettingsDto dto)
+    {
+        if (dto.Language is not null && !Languages.All.Contains(dto.Language))
+        {
+            var error = resources.GenereteSentence(x => x.UserErrors.LanguageNotFound, x => string.Join(", ", Languages.All));
+            return Problem(error, statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        if (await userManager.GetUserAsync(User) is not { } user)
+            return Unauthorized();
+
+        user.Settings.Language = dto.Language;
+        var result = await userManager.UpdateAsync(user);
+        return result.Succeeded ? NoContent() : Refused(result);
+    }
 
     [HttpPut("password")]
     [EnableRateLimiting(RateLimits.Guessing)]

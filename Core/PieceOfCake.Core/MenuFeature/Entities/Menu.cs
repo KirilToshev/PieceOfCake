@@ -3,6 +3,7 @@ using PieceOfCake.Core.Common;
 using PieceOfCake.Core.Common.Entities;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Resources;
+using PieceOfCake.Core.Common.Specifications;
 using PieceOfCake.Core.Common.ValueObjects;
 using PieceOfCake.Core.DishFeature.Entities;
 using PieceOfCake.Core.DishFeature.Specifications;
@@ -30,14 +31,15 @@ public class Menu : GuidEntity, IOwned
         Guid? ownerId,
         Name? name,
         TimePeriod duration,
-        IReadOnlyCollection<MenuPerson> people,
+        ushort numberOfPeople,
+        IEnumerable<MenuPerson> people,
         IEnumerable<MealOfTheDayType> mealOfTheDayTypes,
         MenuType type = MenuType.None)
     {
         OwnerId = ownerId;
         Name = name;
         Duration = duration;
-        NumberOfPeople = (ushort)people.Count;
+        NumberOfPeople = numberOfPeople;
         MealOfTheDayTypes = mealOfTheDayTypes.ToList();
         Type = type;
         Calendar = new List<CalendarItem> ();
@@ -81,7 +83,8 @@ public class Menu : GuidEntity, IOwned
 
     public virtual IReadOnlyCollection<Dish> Dishes => _dishes.ToList().AsReadOnly();
 
-    /// <param name="people">Everyone who eats from the menu, in the order of their places.</param>
+    /// <param name="people">Who eats from the menu, in the order of their places.</param>
+    /// <param name="numberOfPeople">Higher than the number of <paramref name="people"/> to get free places. Without it, there are none.</param>
     public static Result<Menu> Create (
         Guid? ownerId,
         DateTime startDate,
@@ -89,9 +92,10 @@ public class Menu : GuidEntity, IOwned
         IReadOnlyCollection<MenuPerson> people,
         IEnumerable<MealOfTheDayType> mealOfTheDayTypes,
         IResources resources,
-        string? name = null)
+        string? name = null,
+        ushort? numberOfPeople = null)
     {
-        var duration = Validate(startDate, endDate, people.Count, mealOfTheDayTypes, resources);
+        var duration = Validate(startDate, endDate, numberOfPeople ?? people.Count, mealOfTheDayTypes, resources);
         if (duration.IsFailure)
             return duration.ConvertFailure<Menu>();
 
@@ -102,8 +106,16 @@ public class Menu : GuidEntity, IOwned
         if (people.Select(x => x.Identity).HasDuplicates())
             return Result.Failure<Menu>(resources.GenereteSentence(x => x.UserErrors.MenuPeopleMustBeUnique));
 
-        return Result.Success(new Menu(ownerId, menuName.Value, duration.Value, people, mealOfTheDayTypes));
+        var places = numberOfPeople ?? (ushort)people.Count;
+        if (people.Count > places)
+            return HasMorePeople(people.Count, places, resources);
+
+        return Result.Success(new Menu(ownerId, menuName.Value, duration.Value, places, people, mealOfTheDayTypes));
     }
+
+    private static Result<Menu> HasMorePeople (int people, int places, IResources resources) =>
+        Result.Failure<Menu>(resources.GenereteSentence(
+            x => x.UserErrors.MenuHasMorePeople, x => people.ToString(), x => (people - places).ToString()));
 
     private static Result<Name?> CreateName (string? name, IResources resources) =>
         string.IsNullOrWhiteSpace(name)
@@ -159,9 +171,7 @@ public class Menu : GuidEntity, IOwned
             return menuName.ConvertFailure<Menu>();
 
         if (_people.Count > numberOfPeople)
-            return Result.Failure<Menu>(resources.GenereteSentence(
-                x => x.UserErrors.MenuHasMorePeople,
-                x => _people.Count.ToString(), x => (_people.Count - numberOfPeople).ToString()));
+            return HasMorePeople(_people.Count, numberOfPeople, resources);
 
         Name = menuName.Value;
 
@@ -230,10 +240,17 @@ public class Menu : GuidEntity, IOwned
             .ToList();
     }
 
+    /// <summary>
+    /// Plans the menu from the public dishes and the private ones of its owner, also when an administrator asks for it.
+    /// </summary>
     public async Task<Result> GenerateCalendar(IDishRepository dishRepository, IResources resources, CancellationToken cancellationToken)
     {
+        Specification<Dish> allowed = new DishIsPublicSpecification();
+        if (OwnerId is { } ownerId)
+            allowed = allowed.Or(new DishOwnedBySpecification(ownerId));
+
         var dishes = await dishRepository.GetAsync(
-            new DishForMealOfTheDayTypesSpecification(MealOfTheDayTypes.Select(mt => mt.Id)),
+            new DishForMealOfTheDayTypesSpecification(MealOfTheDayTypes.Select(mt => mt.Id)).And(allowed),
             cancellationToken);
 
         // In the order of the day, so what is left of lunch is for dinner and not the other way around.

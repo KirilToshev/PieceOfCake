@@ -8,6 +8,7 @@
 <LoadStatus Command="Model.LoadCommand" Error="@Model.Error" TryAgain="LoadAsync">
     @if (Model.Dish is { } dish)
     {
+        <PrivateMark Dish="dish" />
         <p>@string.Join(", ", dish.MealOfTheDayTypes.Select(x => x.Name))</p>
         <p>@Texts["Servings", dish.ServingSize]</p>
 
