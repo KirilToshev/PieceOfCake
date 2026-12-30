@@ -267,6 +267,3 @@ pub/
 *.tfstate.*
 *.tfplan
 *.tfvars
-
-# MCP servers. The paths only work on one PC
-.mcp.json
