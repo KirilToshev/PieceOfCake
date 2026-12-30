@@ -51,6 +51,8 @@ public class WebAppTests(ApiFixture api)
     [InlineData("/meal-types")]
     [InlineData("/measure-units")]
     [InlineData("/users")]
+    [InlineData("/account")]
+    [InlineData("/account/deleted")]
     [InlineData("/register")]
     [InlineData("/an/unknown/page")]
     public async Task Page_And_Its_Files_Should_Be_Open(string url)

@@ -18,7 +18,7 @@
                     <NavLink href="users">@Texts["Users"]</NavLink>
                 </AuthorizeView>
             </nav>
-            <span class="user">@context.User.Identity?.Name</span>
+            <a href="account" class="user" title="@Texts["Account"]">@context.User.Identity?.Name</a>
             <button type="button" class="quiet" @onclick="Session.SignOutAsync">@Texts["SignOut"]</button>
         </AuthorizeView>
     </header>

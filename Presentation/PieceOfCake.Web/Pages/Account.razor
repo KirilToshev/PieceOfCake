@@ -1,0 +1,23 @@
+@page "/account"
+@inject ChangePasswordViewModel Model
+
+<PageTitle>@Texts["Account"] - PieceOfCake</PageTitle>
+<h1>@Texts["Account"]</h1>
+<p>@Model.Email</p>
+
+<h2>@Texts["ChangePassword"]</h2>
+<form class="card" @onsubmit="() => Model.SaveCommand.ExecuteAsync(null)">
+    @* So the browser saves the new password for the right address. *@
+    <input type="email" name="email" autocomplete="username" value="@Model.Email" readonly hidden />
+    <label>
+        @Texts["CurrentPassword"]
+        <input type="password" name="password" autocomplete="current-password" required @bind="Model.CurrentPassword" />
+    </label>
+    <NewPasswordInput Label="@Texts["NewPassword"]" @bind-Value="Model.NewPassword" />
+    <FormStatus Error="@Model.Error" />
+    <p role="status">@Model.Status</p>
+    <button type="submit" disabled="@Model.SaveCommand.IsRunning">@Texts["ChangePassword"]</button>
+</form>
+
+<h2>@Texts["DeleteAccount"]</h2>
+<DeleteAccountForm />

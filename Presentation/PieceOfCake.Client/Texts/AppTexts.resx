@@ -15,6 +15,15 @@
   <data name="AccessSaved" xml:space="preserve">
     <value>Saved for {0}.</value>
   </data>
+  <data name="Account" xml:space="preserve">
+    <value>Your account</value>
+  </data>
+  <data name="AccountDeleted" xml:space="preserve">
+    <value>Your account is deleted</value>
+  </data>
+  <data name="AccountDeletedHelp" xml:space="preserve">
+    <value>You can create a new one at any time, also with the same email address.</value>
+  </data>
   <data name="AddDish" xml:space="preserve">
     <value>Add a dish</value>
   </data>
@@ -42,6 +51,9 @@
   <data name="AdministratorHelp" xml:space="preserve">
     <value>may do everything, also give others access here.</value>
   </data>
+  <data name="AdminKeepsAccount" xml:space="preserve">
+    <value>Administrators can't delete their account. Another administrator has to take away your admin role first.</value>
+  </data>
   <data name="Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
@@ -66,6 +78,9 @@
   <data name="ChangeMenu" xml:space="preserve">
     <value>Change the menu</value>
   </data>
+  <data name="ChangePassword" xml:space="preserve">
+    <value>Change password</value>
+  </data>
   <data name="ChoosePassword" xml:space="preserve">
     <value>Choose a new password</value>
   </data>
@@ -87,8 +102,20 @@
   <data name="CreateAccount" xml:space="preserve">
     <value>Create an account</value>
   </data>
+  <data name="CurrentPassword" xml:space="preserve">
+    <value>Current password</value>
+  </data>
   <data name="Delete" xml:space="preserve">
     <value>Delete</value>
+  </data>
+  <data name="DeleteAccount" xml:space="preserve">
+    <value>Delete account</value>
+  </data>
+  <data name="DeleteAccountForGood" xml:space="preserve">
+    <value>Delete account for good</value>
+  </data>
+  <data name="DeleteAccountHelp" xml:space="preserve">
+    <value>Your menus are deleted too, also for the other people who eat from them, and so are your private dishes. Public dishes stay, and so do private ones in menus of others. This can't be undone.</value>
   </data>
   <data name="Deleted" xml:space="preserve">
     <value>“{0}” is deleted.</value>
@@ -251,6 +278,9 @@
   </data>
   <data name="Password" xml:space="preserve">
     <value>Password</value>
+  </data>
+  <data name="PasswordChanged" xml:space="preserve">
+    <value>Your password is changed. Your other devices have to sign in again, within an hour.</value>
   </data>
   <data name="PasswordRules" xml:space="preserve">
     <value>At least 6 characters, with a small letter, a capital letter, a digit and a symbol such as ! or #.</value>

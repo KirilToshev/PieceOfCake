@@ -108,9 +108,10 @@ Two apps in .NET that use the Web API. The web app comes first.
   - `GET /api/menus` returns to an administrator only their own menus and the ones they eat from, like for everyone else. They can still open other menus by their address
 - [x] Web app: a form to add and change a menu: the name, the period, the number of people and the meal types. It says when a change empties the calendar. The owner chooses who eats on the page of the menu, because that never empties it
 - [x] Web app: what you eat today as the first page, from `GET /api/meals`. The app sends the date. For each menu there is a card with your own dishes. Without any, the page suggests to add or fill a menu
-- [ ] **This is the next step.** Web app: change the password, delete the account, and a page where administrators give claims and the role `admin`
+- [ ] Web app: change the password, delete the account, and a page where administrators give claims and the role `admin`
+  - [x] `/account`, behind the email address at the top: change the password, and delete the account in two steps, with the password
   - [x] `/users`, only for administrators: the users with their claims, those who may do more than others first, and a search by email address. A click on a claim saves it at once. `GET /api/users` returns at most 50 users
-  - [ ] Give and take away the role `admin` on that page too. It only shows now who has it
+  - [ ] **This is the next step.** Give and take away the role `admin` on `/users` too. It only shows now who has it
 - [ ] Give accounts a display name. In a menu, users show up with their email address now, and people without an account with a name. `GET /api/meals` shows the owner of each menu with their email address too
 - [ ] Android app, with `PieceOfCake.Client`. It needs its own way to sign in, an `ILoginMethod` that keeps the token. An iPhone app can come later from the same project, but needs a Mac to build it and a paid Apple developer account
 - [ ] Invite someone to a menu with a link, also when they have no account yet
