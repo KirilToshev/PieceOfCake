@@ -1,5 +1,6 @@
 using CSharpFunctionalExtensions;
 using NSubstitute;
+using PieceOfCake.Contracts.AccountFeature;
 using PieceOfCake.Contracts.MenuFeature;
 using PieceOfCake.Application.MenuFeature.Services;
 using PieceOfCake.Core.Common.Persistence;
@@ -33,9 +34,9 @@ public class MenuPeopleTests : TestsBase
         _unitOfWork.MenuRepository.GetByIdAsync(_menu.Id, None).Returns(_menu);
         _unitOfWork.UserRepository.FindIdByEmailAsync(default!, default).ReturnsForAnyArgs((Guid?)null);
         _unitOfWork.UserRepository.FindIdByEmailAsync("boris@example.com", None).Returns(Boris.Id);
-        _unitOfWork.UserRepository.GetEmailsAsync(default!, default).ReturnsForAnyArgs(new Dictionary<Guid, string>
+        _unitOfWork.UserRepository.GetNamesAsync(default!, default).ReturnsForAnyArgs(new Dictionary<Guid, string>
         {
-            [Owner.Id] = "owner@example.com", [Anna.Id] = "anna@example.com", [Boris.Id] = "boris@example.com"
+            [Owner.Id] = "Owner", [Anna.Id] = "Anna", [Boris.Id] = "Boris"
         });
     }
 
@@ -44,7 +45,7 @@ public class MenuPeopleTests : TestsBase
     [Fact]
     public async Task Linked_People_Should_See_The_Menu_And_Each_Other ()
     {
-        MenuPersonGetDto owner = new(1, Owner.Id, "owner@example.com", null), anna = new(2, Anna.Id, "anna@example.com", null);
+        MenuPersonGetDto owner = new(1, Owner.Id, "Owner"), anna = new(2, Anna.Id, "Anna");
 
         var forOwner = (await Service(Owner).GetByIdAsync(_menu.Id, None)).Value;
         Assert.Equal([owner, anna], forOwner.People);
@@ -106,7 +107,7 @@ public class MenuPeopleTests : TestsBase
         var added = await Service(Owner).AddPersonAsync(_menu.Id, new(Name: "Maria"), None);
 
         Assert.Equal(
-            [new MenuPersonGetDto(3, Boris.Id, "boris@example.com", null), new MenuPersonGetDto(4, null, null, "Maria")],
+            [new MenuPersonGetDto(3, Boris.Id, "Boris"), new MenuPersonGetDto(4, null, "Maria")],
             added.Value.People.Skip(2));
         await _unitOfWork.Received(2).SaveAsync(None);
     }
@@ -137,17 +138,18 @@ public class MenuPeopleTests : TestsBase
         async Task<IEnumerable<(MenuTitleDto, string)>> Meals (TestUser user, DateOnly date) =>
             (await Service(user).GetMyMealsAsync(date, None)).Select(x =>
                 (x.Menu, string.Join(", ", x.Meals.Select(meal => $"{meal.MealOfTheDayType.Name}: {meal.Dish.Name}"))));
-        MenuTitleDto Title (Menu menu, string? ownerEmail, string? name = null) =>
-            new() { Id = menu.Id, OwnerEmail = ownerEmail, StartDate = today, EndDate = today, Name = name };
+        MenuTitleDto Title (Menu menu, UserNameDto? owner, string? name = null) =>
+            new() { Id = menu.Id, Owner = owner, StartDate = today, EndDate = today, Name = name };
         string lunchName = lunch.Name, dinnerName = dinner.Name;
+        var owner = new UserNameDto(Owner.Id, "Owner");
 
         Assert.Equal(
-            [(Title(_menu, "owner@example.com"), $"{lunchName}: Soup"), (Title(withoutOwner, null), $"{lunchName}: Soup")],
+            [(Title(_menu, owner), $"{lunchName}: Soup"), (Title(withoutOwner, null), $"{lunchName}: Soup")],
             await Meals(Owner, today));
         Assert.Equal(
             [
-                (Title(_menu, "owner@example.com"), $"{lunchName}: Pie"),
-                (Title(forAnna, "owner@example.com", "Holiday"), $"{lunchName}: Soup, {dinnerName}: Stew")
+                (Title(_menu, owner), $"{lunchName}: Pie"),
+                (Title(forAnna, owner, "Holiday"), $"{lunchName}: Soup, {dinnerName}: Stew")
             ],
             await Meals(Anna, today));
         Assert.Empty(await Meals(Anna, today.AddDays(1)));

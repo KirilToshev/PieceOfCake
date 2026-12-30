@@ -144,6 +144,18 @@
   <data name="Dishes" xml:space="preserve">
     <value>Ястия</value>
   </data>
+  <data name="DisplayName" xml:space="preserve">
+    <value>Вашето име (по избор)</value>
+  </data>
+  <data name="DisplayNameHelp" xml:space="preserve">
+    <value>Другите го виждат в менютата, които споделяте. Без име виждат имейл адреса Ви.</value>
+  </data>
+  <data name="DisplayNameRemoved" xml:space="preserve">
+    <value>Името Ви е премахнато. Другите отново виждат имейл адреса Ви.</value>
+  </data>
+  <data name="DisplayNameSaved" xml:space="preserve">
+    <value>Името Ви е запазено.</value>
+  </data>
   <data name="EarlierDays" xml:space="preserve">
     <value>Предишни дни</value>
   </data>

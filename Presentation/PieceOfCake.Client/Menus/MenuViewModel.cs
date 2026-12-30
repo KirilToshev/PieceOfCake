@@ -163,8 +163,10 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
         _menu = menu;
         var url = Url(menu.Id);
         // In the order of the places, because each meal has its dishes in that order too.
-        var people = Enumerable.Range(1, menu.NumberOfPeople)
+        var names = Enumerable.Range(1, menu.NumberOfPeople)
             .Select(place => NameOf(place, menu.People.FirstOrDefault(x => x.Place == place))).ToList();
+        // Users can have the same name. Then their places tell them apart.
+        var people = names.Select((name, index) => names.Count(x => x == name) > 1 ? $"{name} ({index + 1})" : name).ToList();
         var today = DateOnly.FromDateTime(DateTime.Now);
         var days = menu.CalendarItems.Select(x => ToDay(x, people, today)).ToList();
         var earlier = days.Where(x => x.Date < today).ToList();
@@ -185,7 +187,7 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
         // These can have an open question, so they stay when only the people or the dishes change.
         Deletion = menu.CanChange ? Deletion ?? new DeleteViewModel(api, url, texts.ExplainMenuError) : null;
         var ownPlace = menu.People.FirstOrDefault(IsUser)?.Place;
-        Leaving = ownPlace is not null && menu.OwnerEmail != session.User?.Email
+        Leaving = ownPlace is not null && menu.Owner?.Id != session.User?.Id
             ? Leaving ?? new DeleteViewModel(api, $"{url}/people/{ownPlace}", texts.ExplainMenuError)
             : null;
     }
@@ -215,7 +217,7 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
     private string NameOf(int place, MenuPersonGetDto? person) =>
         person is null ? texts["FreePlace", place]
         : IsUser(person) ? texts["You"]
-        : person.Name ?? person.Email!;
+        : person.Name;
 
     private bool IsUser(MenuPersonGetDto person) => person.UserId is { } id && id == session.User?.Id;
 }

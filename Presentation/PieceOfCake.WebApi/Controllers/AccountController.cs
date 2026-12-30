@@ -41,14 +41,18 @@ public class AccountController(
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
-    public async Task<ActionResult> Register (CredentialsDto credentials, CancellationToken cancellationToken)
+    public async Task<ActionResult> Register (RegisterDto dto, CancellationToken cancellationToken)
     {
         // Identity only checks which characters the address has.
-        if (!new EmailAddressAttribute().IsValid(credentials.Email))
-            return Refused(IdentityResult.Failed(userManager.ErrorDescriber.InvalidEmail(credentials.Email)));
+        if (!new EmailAddressAttribute().IsValid(dto.Email))
+            return Refused(IdentityResult.Failed(userManager.ErrorDescriber.InvalidEmail(dto.Email)));
 
-        var user = new User { UserName = credentials.Email, Email = credentials.Email };
-        var result = await userManager.CreateAsync(user, credentials.Password);
+        var user = new User { UserName = dto.Email, Email = dto.Email };
+        var nameResult = user.SetDisplayName(dto.DisplayName, resources);
+        if (nameResult.IsFailure)
+            return Problem(nameResult.Error, statusCode: StatusCodes.Status400BadRequest);
+
+        var result = await userManager.CreateAsync(user, dto.Password);
         if (!result.Succeeded)
             return Refused(result);
 
@@ -171,17 +175,38 @@ public class AccountController(
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<AccountGetDto>> Get ()
     {
-        // The settings are not in the cookie or token, so a change also counts on other devices, without signing in again.
+        // The name and the settings are not in the cookie or token, so a change also counts on other devices, without signing in again.
         if (await userManager.GetUserAsync(User) is not { } user)
             return Unauthorized();
 
         return new AccountGetDto(
             user.Id,
             user.Email!,
+            user.DisplayName?.Value,
             User.FindAll(ClaimTypes.Role).Select(x => x.Value),
             User.HasClaim(Claims.CanEdit, Claims.Yes),
             User.HasClaim(Claims.CanManageAdmin, Claims.Yes),
             new UserSettingsDto(user.Settings.Language));
+    }
+
+    /// <summary>
+    /// Changes what others see instead of the email address. Without a name, they see the address again.
+    /// </summary>
+    [HttpPut("display-name")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult> ChangeDisplayName (DisplayNameDto dto)
+    {
+        if (await userManager.GetUserAsync(User) is not { } user)
+            return Unauthorized();
+
+        var nameResult = user.SetDisplayName(dto.DisplayName, resources);
+        if (nameResult.IsFailure)
+            return Problem(nameResult.Error, statusCode: StatusCodes.Status400BadRequest);
+
+        var result = await userManager.UpdateAsync(user);
+        return result.Succeeded ? NoContent() : Refused(result);
     }
 
     /// <summary>

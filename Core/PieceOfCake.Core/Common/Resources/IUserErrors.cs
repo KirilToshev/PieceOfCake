@@ -36,6 +36,7 @@ public interface IUserErrors
     public string MenuPeopleMustBeUnique { get; }
     public string MenuPersonNeedsUserOrName { get; }
     public string CodeIsWrong { get; }
+    public string DisplayNameHasAtSign { get; }
     public string EmailAlreadyExists { get; }
     public string EmailIsInvalid { get; }
     public string EmailNotConfirmed { get; }

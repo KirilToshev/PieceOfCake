@@ -1,5 +1,6 @@
 ﻿using AutoFixture;
 using NSubstitute;
+using PieceOfCake.Contracts.AccountFeature;
 using PieceOfCake.Contracts.MenuFeature;
 using PieceOfCake.Application.MenuFeature.Services;
 using PieceOfCake.Core.Common.Persistence;
@@ -188,8 +189,8 @@ public class MenuServiceTests : TestsBase
             People = [new(userId), new(Name: "Maria")],
             MealOfTheDayTypes = [_mealOfTheDayTypeFakes.Breakfast.Id]
         };
-        _uowMock.UserRepository.GetEmailsAsync(default!, default)
-            .ReturnsForAnyArgs(new Dictionary<Guid, string> { [userId] = "anna@example.com", [CurrentUser.Id] = "owner@example.com" });
+        _uowMock.UserRepository.GetNamesAsync(default!, default)
+            .ReturnsForAnyArgs(new Dictionary<Guid, string> { [userId] = "Anna", [CurrentUser.Id] = "Owner" });
 
         _mealOfTheDayTypeRepoMock.GetAsync(Arg.Any<Specification<MealOfTheDayType>>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new MealOfTheDayType[] { _mealOfTheDayTypeFakes.Breakfast }
@@ -208,9 +209,9 @@ public class MenuServiceTests : TestsBase
         Assert.Equal(DateOnly.FromDateTime(createDto.EndDate),  resultDto.EndDate);
         Assert.Equal(2,  resultDto.DaysDifference);
         Assert.Equal(2, resultDto.NumberOfPeople);
-        Assert.Equal("owner@example.com", resultDto.OwnerEmail);
+        Assert.Equal(new UserNameDto(CurrentUser.Id, "Owner"), resultDto.Owner);
         Assert.Equal(
-            [new MenuPersonGetDto(1, userId, "anna@example.com", null), new MenuPersonGetDto(2, null, null, "Maria")],
+            [new MenuPersonGetDto(1, userId, "Anna"), new MenuPersonGetDto(2, null, "Maria")],
             resultDto.People);
         Assert.Collection(resultDto.MealOfTheDayTypes,
             mt =>

@@ -1,4 +1,5 @@
-﻿using PieceOfCake.Contracts.Common;
+﻿using PieceOfCake.Contracts.AccountFeature;
+using PieceOfCake.Contracts.Common;
 using PieceOfCake.Contracts.DishFeature;
 
 namespace PieceOfCake.Contracts.MenuFeature;
@@ -8,9 +9,9 @@ public record MenuGetDto : IdDto<Guid>, IOwnedDto
     public required string? Name { get; init; }
 
     /// <summary>
-    /// The email address of the user who created the menu. Empty for menus from before there were accounts.
+    /// The user who created the menu. Empty for menus from before there were accounts.
     /// </summary>
-    public required string? OwnerEmail { get; init; }
+    public required UserNameDto? Owner { get; init; }
 
     public required DateOnly StartDate { get; init; }
     public required DateOnly EndDate { get; init; }

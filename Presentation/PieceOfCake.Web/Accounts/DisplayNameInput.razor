@@ -1,0 +1,13 @@
+<label>
+    @Texts["DisplayName"]
+    <input name="nickname" autocomplete="nickname" value="@Value" @onchange="x => ValueChanged.InvokeAsync((string?)x.Value)" />
+    <small>@Texts["DisplayNameHelp"]</small>
+</label>
+
+@code {
+    [Parameter]
+    public string? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<string> ValueChanged { get; set; }
+}

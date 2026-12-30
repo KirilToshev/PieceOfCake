@@ -132,6 +132,9 @@
   <data name="DishMustHaveMenuOfTheDayType" xml:space="preserve">
     <value>Изберете поне едно хранене, например закуска или обяд.</value>
   </data>
+  <data name="DisplayNameHasAtSign" xml:space="preserve">
+    <value>Името не може да съдържа @, защото другите могат да го помислят за имейл адрес.</value>
+  </data>
   <data name="EmailAlreadyExists" xml:space="preserve">
     <value>Вече има профил с имейл адрес {0}.</value>
   </data>

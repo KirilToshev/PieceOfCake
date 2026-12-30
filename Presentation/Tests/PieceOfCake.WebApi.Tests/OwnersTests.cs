@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using PieceOfCake.Contracts.AccountFeature;
 using PieceOfCake.Contracts.DishFeature;
 using PieceOfCake.Contracts.MenuFeature;
 using PieceOfCake.Core.DishFeature.Enumerations;
@@ -242,8 +243,8 @@ public class OwnersTests(ApiFixture api) : IAsyncLifetime
     public async Task Linked_User_Should_See_The_Menu_And_Be_Able_To_Leave ()
     {
         var linkedId = await ApiFixture.GetUserId(_someoneElse);
-        MenuPersonGetDto owner = new(1, _ownerId, _ownerEmail, null), maria = new(2, null, null, "Maria");
-        MenuPersonGetDto linked = new(3, linkedId, "test-@example.com", null);
+        MenuPersonGetDto owner = new(1, _ownerId, _ownerEmail), maria = new(2, null, "Maria");
+        MenuPersonGetDto linked = new(3, linkedId, "test-@example.com");
         var body = await NewMenu(User(_ownerId), new { name = "Maria" }, User(linkedId));
         var menu = await Read<MenuGetDto>(await _owner.PostAsJsonAsync("/api/menus", body), HttpStatusCode.Created);
         var url = $"/api/menus/{menu.Id}";
@@ -252,7 +253,7 @@ public class OwnersTests(ApiFixture api) : IAsyncLifetime
 
         var seen = await Read<MenuGetDto>(await _someoneElse.GetAsync(url), HttpStatusCode.OK);
         Assert.Equal([owner, maria, linked], seen.People);
-        Assert.Equal((_ownerEmail, false), (seen.OwnerEmail, seen.CanChange));
+        Assert.Equal((new UserNameDto(_ownerId, _ownerEmail), false), (seen.Owner, seen.CanChange));
 
         foreach (var refused in new[]
         {
@@ -265,7 +266,7 @@ public class OwnersTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NoContent, (await _someoneElse.DeleteAsync($"{url}/people/3")).StatusCode);
         await Read<ProblemDetails>(await _someoneElse.GetAsync(url), HttpStatusCode.NotFound);
 
-        var added = await _owner.PostAsJsonAsync($"{url}/people", new { email = linked.Email });
+        var added = await _owner.PostAsJsonAsync($"{url}/people", new { email = "test-@example.com" });
         Assert.Equal([owner, maria, linked], (await Read<MenuGetDto>(added, HttpStatusCode.OK)).People);
 
         Assert.Equal(HttpStatusCode.NoContent, (await _owner.DeleteAsync($"{url}/people/2")).StatusCode);
@@ -288,7 +289,7 @@ public class OwnersTests(ApiFixture api) : IAsyncLifetime
 
         Assert.Equal("Holiday", menu.Name);
         Assert.Equal(2, menu.CalendarItems.Count());
-        var title = new MenuTitleDto { Id = menu.Id, OwnerEmail = _ownerEmail, StartDate = menu.StartDate, EndDate = menu.EndDate, Name = "Holiday" };
+        var title = new MenuTitleDto { Id = menu.Id, Owner = new(_ownerId, _ownerEmail), StartDate = menu.StartDate, EndDate = menu.EndDate, Name = "Holiday" };
         foreach (var day in menu.CalendarItems)
             foreach (var (client, place) in new[] { (_someoneElse, 2), (_owner, 3) })
             {

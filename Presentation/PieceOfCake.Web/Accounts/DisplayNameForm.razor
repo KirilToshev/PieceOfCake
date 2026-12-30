@@ -1,0 +1,8 @@
+@inject DisplayNameViewModel Model
+
+<form class="card" @onsubmit="() => Model.SaveCommand.ExecuteAsync(null)">
+    <DisplayNameInput @bind-Value="Model.DisplayName" />
+    <FormStatus Error="@Model.Error" />
+    <p role="status">@Model.Status</p>
+    <button type="submit" disabled="@Model.SaveCommand.IsRunning">@Texts["Save"]</button>
+</form>

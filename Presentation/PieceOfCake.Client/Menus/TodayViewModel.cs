@@ -49,6 +49,6 @@ public partial class TodayViewModel(ApiClient api, Session session, IStringLocal
     private TodayMenu ToMenu(MenuMealsGetDto item) => new(
         item.Menu.Id,
         item.Menu.Name ?? MenuDates.Period(item.Menu.StartDate, item.Menu.EndDate),
-        item.Menu.OwnerEmail == session.User?.Email ? null : item.Menu.OwnerEmail,
+        item.Menu.Owner?.Id == session.User?.Id ? null : item.Menu.Owner?.Name,
         [.. item.Meals.Select(x => new MenuMeal(x.MealOfTheDayType.Name, [new MenuDish(x.Dish.Id, x.Dish.Name, People: null)]))]);
 }

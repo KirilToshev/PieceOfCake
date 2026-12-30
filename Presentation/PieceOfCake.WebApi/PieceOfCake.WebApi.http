@@ -4,10 +4,11 @@
 @mealTypeId = 00000000-0000-0000-0000-000000000000
 
 ### Create an account. The password needs 6 characters, with a small letter, a capital, a digit and a symbol
+### Others see the display name in menus. It is optional: without one, they see the email address
 POST {{host}}/api/account/register
 Content-Type: application/json
 
-{ "email": "anna@example.com", "password": "Correct-horse-1" }
+{ "email": "anna@example.com", "password": "Correct-horse-1", "displayName": "Anna" }
 
 ### Confirm the address with the code from the email. On your own computer, the emails are at http://localhost:8025
 POST {{host}}/api/account/confirm-email
@@ -44,6 +45,13 @@ Content-Type: application/json
 # @name account
 GET {{host}}/api/account
 Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Change your display name. Without one, others see your email address again
+PUT {{host}}/api/account/display-name
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "displayName": "Anna B." }
 
 ### Choose the language of the web app: "en" or "bg", or null to leave it to the browser
 PUT {{host}}/api/account/settings

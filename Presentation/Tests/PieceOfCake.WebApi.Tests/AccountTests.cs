@@ -264,6 +264,43 @@ public class AccountTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Display_Name_Should_Be_Checked_And_Saved ()
+    {
+        const string nameUrl = $"{AccountUrl}/display-name";
+        const string registerUrl = $"{AccountUrl}/register";
+        var email = NewEmail();
+        var wrongNames = new[]
+        {
+            ("boss@example.com", "A name can't contain @, because others could take it for an email address."),
+            (new string('a', 51), "Person name can't be longer than 50 characters.")
+        };
+        foreach (var (displayName, error) in wrongNames)
+        {
+            var refused = await _client.PostAsJsonAsync(registerUrl, new { email, password = Password, displayName });
+            Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+            Assert.Equal(error, (await refused.Content.ReadFromJsonAsync<ProblemDetails>())!.Detail);
+        }
+
+        // The account doesn't exist yet, so nothing was saved.
+        var registered = await _client.PostAsJsonAsync(registerUrl, new { email, password = Password, displayName = " Мария " });
+        Assert.Equal(HttpStatusCode.NoContent, registered.StatusCode);
+        await Confirm(email, await ReadCode(email));
+        await Login(email, query: "?useCookies=true");
+        async Task<string?> ReadName () => (await _client.GetFromJsonAsync<AccountGetDto>(AccountUrl))!.DisplayName;
+        Assert.Equal("Мария", await ReadName());
+
+        foreach (var (displayName, _) in wrongNames)
+            Assert.Equal(HttpStatusCode.BadRequest, (await _client.PutAsJsonAsync(nameUrl, new { displayName })).StatusCode);
+        Assert.Equal("Мария", await ReadName());
+
+        foreach (var (displayName, expected) in new[] { ("Maria B.", "Maria B."), (" ", null), ("Maria", "Maria"), (null, null) })
+        {
+            Assert.Equal(HttpStatusCode.NoContent, (await _client.PutAsJsonAsync(nameUrl, new { displayName })).StatusCode);
+            Assert.Equal(expected, await ReadName());
+        }
+    }
+
+    [Fact]
     public async Task Settings_Should_Be_Saved_With_The_Account ()
     {
         const string settingsUrl = $"{AccountUrl}/settings";

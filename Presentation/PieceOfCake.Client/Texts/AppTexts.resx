@@ -144,6 +144,18 @@
   <data name="Dishes" xml:space="preserve">
     <value>Dishes</value>
   </data>
+  <data name="DisplayName" xml:space="preserve">
+    <value>Your name (optional)</value>
+  </data>
+  <data name="DisplayNameHelp" xml:space="preserve">
+    <value>Others see it in the menus you share. Without a name, they see your email address.</value>
+  </data>
+  <data name="DisplayNameRemoved" xml:space="preserve">
+    <value>Your name is removed. Others see your email address again.</value>
+  </data>
+  <data name="DisplayNameSaved" xml:space="preserve">
+    <value>Your name is saved.</value>
+  </data>
   <data name="EarlierDays" xml:space="preserve">
     <value>Earlier days</value>
   </data>

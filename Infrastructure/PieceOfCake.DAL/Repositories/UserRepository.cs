@@ -16,10 +16,10 @@ internal class UserRepository(PocDbContext context) : IUserRepository
             .FirstOrDefaultAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyDictionary<Guid, string>> GetEmailsAsync (IEnumerable<Guid> userIds, CancellationToken cancellationToken) =>
+    public async Task<IReadOnlyDictionary<Guid, string>> GetNamesAsync (IEnumerable<Guid> userIds, CancellationToken cancellationToken) =>
         await context.Users.Where(user => userIds.Contains(user.Id))
-            .Select(user => new { user.Id, user.Email })
-            .ToDictionaryAsync(user => user.Id, user => user.Email!, cancellationToken);
+            .Select(user => new { user.Id, user.DisplayName, user.Email })
+            .ToDictionaryAsync(user => user.Id, user => user.DisplayName?.Value ?? user.Email!, cancellationToken);
 
     public async Task DeleteAsync (Guid userId, CancellationToken cancellationToken)
     {

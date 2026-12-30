@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Everything the web app and the Android app have in common. It may not use Blazor, MAUI or the business logic. -->
+  <!-- Everything the web app and the mobile app have in common. It may not use Blazor, MAUI or the business logic. -->
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>

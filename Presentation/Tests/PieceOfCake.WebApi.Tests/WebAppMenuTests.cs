@@ -399,6 +399,28 @@ public class WebAppMenuTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task People_Should_See_Names_And_No_Email_Addresses()
+    {
+        UseLanguage("en-US");
+        foreach (var app in new[] { _owner, _guest })
+            Assert.True((await app.GetRequiredService<Session>().ChangeDisplayNameAsync("Maria")).IsSuccess);
+        var menu = await NewMenu(await NewMealType("Soup"), Today, Today, null, User(_guest), Named("Ivan"), Named("Maria"), User(_owner));
+        await (await OpenMenu(_owner, menu.Id)).FillCommand.ExecuteAsync(null);
+
+        // Two others have the same name, so their places tell them apart.
+        var forOwner = await OpenMenu(_owner, menu.Id);
+        Assert.Equal("Maria (1), Ivan, Maria (3), You", forOwner.People);
+        Assert.Equal(["Maria (1)", "Ivan", "Maria (3)", "You"], forOwner.Places.Select(x => x.Name));
+        Assert.Null(forOwner.Menu!.OtherOwner);
+
+        var forGuest = await OpenMenu(_guest, menu.Id);
+        Assert.Equal(("Maria", "You, Ivan, Maria (3), Maria (4)"), (forGuest.Menu!.OtherOwner, forGuest.People));
+        Assert.Equal("Maria", Assert.Single((await OpenToday(_guest)).Menus).OtherOwner);
+        foreach (var url in new[] { "api/menus", $"api/menus/{menu.Id}", $"api/meals?date={Today:O}" })
+            Assert.DoesNotContain("@example.com", await _guest.GetRequiredService<HttpClient>().GetStringAsync(url));
+    }
+
+    [Fact]
     public async Task Guest_Should_Only_Read_The_Menu_And_Be_Able_To_Leave()
     {
         var menu = await NewMenu(await NewMealType("Soup"), Today, Today, null, User(_owner), User(_guest));

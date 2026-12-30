@@ -8,9 +8,10 @@ public interface IUserRepository
     Task<Guid?> FindIdByEmailAsync (string email, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The email addresses by user id. Ids without an account are not in the answer.
+    /// What others see of these users, by their id: the display name, or the email address of someone without one.
+    /// Ids without an account are not in the answer.
     /// </summary>
-    Task<IReadOnlyDictionary<Guid, string>> GetEmailsAsync (IEnumerable<Guid> userIds, CancellationToken cancellationToken);
+    Task<IReadOnlyDictionary<Guid, string>> GetNamesAsync (IEnumerable<Guid> userIds, CancellationToken cancellationToken);
 
     /// <summary>
     /// Deletes the account. Their dishes stay, without an owner. The database refuses it while they have a place in a menu.
