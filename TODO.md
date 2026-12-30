@@ -147,6 +147,10 @@ Users link to one another, and the owner of a menu can then only add their frien
 
 - [ ] Keep the approved version of a dish for others while an edited one waits for approval
 - [ ] Let an administrator replace a product by another one in all dishes, and then delete it. For duplicates
+- [ ] Clean up unused dishes. A background worker looks for dishes that are private, have no owner and are not in any menu, and marks them for deletion. People with `canEdit` and administrators see the marked ones on their own page, "Unused dishes", and can delete them there. The worker never deletes anything itself
+  - Such a dish is left over when someone deletes their account while a menu of someone else contains it, and that menu is deleted later
+  - To decide: how the worker runs. The Web API sleeps when nobody uses it, so a worker inside it would not run on time. A Container Apps job with a schedule can, but each run keeps the free database awake for at least an hour, of about 55 a month. So run it rarely, for example once a week
+  - `canEdit` doesn't count for private dishes now, so this page needs an exception. Add it to [docs/users.md](docs/users.md#dishes) first
 - [ ] Menu summary and shopping list
 - [ ] Diet-based menus: high-protein, vegetarian, low-carb
 - [ ] Cache the lookups in `DishService`
