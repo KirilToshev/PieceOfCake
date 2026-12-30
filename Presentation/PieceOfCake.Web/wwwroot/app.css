@@ -222,6 +222,11 @@ form p {
     content: "";
 }
 
+/* Not with a list of dishes, because each of those has its own link. */
+.cards li:has(dl) h2 a::after {
+    content: none;
+}
+
 .cards dl {
     margin: 0;
 }

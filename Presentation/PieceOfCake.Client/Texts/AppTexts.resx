@@ -228,6 +228,9 @@
   <data name="NotFound" xml:space="preserve">
     <value>This page doesn't exist.</value>
   </data>
+  <data name="NothingToday" xml:space="preserve">
+    <value>Nothing is planned for you today. Add a menu, or fill one that you already have.</value>
+  </data>
   <data name="NotYourDish" xml:space="preserve">
     <value>Only the owner of this dish or an editor can change it.</value>
   </data>
@@ -332,6 +335,9 @@
   </data>
   <data name="Today" xml:space="preserve">
     <value>Today, {0}</value>
+  </data>
+  <data name="TodayPage" xml:space="preserve">
+    <value>Today</value>
   </data>
   <data name="TryAgain" xml:space="preserve">
     <value>Try again</value>

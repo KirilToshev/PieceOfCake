@@ -58,7 +58,7 @@ A family or an office often shares one internet address, so these limits are hig
 - Menus are private. Only the owner, the users in it and an administrator can see one. They all see who is in it: users with their email address, others with their name.
 - The list of menus shows your own ones and the ones you eat from, also for administrators. They open a menu of someone else by its address.
 - Users can't change a menu of someone else, but they can always remove themselves from it.
-- A user can ask **what they eat on a given date**, in all menus they are in: `GET /api/meals?date=2026-01-31`. They only get their own dishes, not those of the other people. This also counts for administrators. Menus without a calendar have no meals yet.
+- A user can ask **what they eat on a given date**, in all menus they are in: `GET /api/meals?date=2026-01-31`. They only get their own dishes, not those of the other people. This also counts for administrators. Menus without a calendar have no meals yet. The first page of the web app shows this for today.
 - These dishes are grouped by menu. Each menu comes with its owner, period and name, so people know which one it is. The owner is shown with their email address, until accounts have a display name.
 - The app has to send the date, also for today. The server doesn't know the time zone of the user, and for them it can already be tomorrow.
 

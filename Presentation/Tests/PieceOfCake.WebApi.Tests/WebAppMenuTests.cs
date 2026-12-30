@@ -82,6 +82,14 @@ public class WebAppMenuTests(ApiFixture api) : IAsyncLifetime
         return page;
     }
 
+    private static async Task<TodayViewModel> OpenToday(IServiceProvider app)
+    {
+        var page = app.GetRequiredService<TodayViewModel>();
+        await page.LoadCommand.ExecuteAsync(null);
+        Assert.Null(page.Error);
+        return page;
+    }
+
     private static async Task<MenuFormViewModel> OpenForm(IServiceProvider app, Guid? id = null)
     {
         var form = app.GetRequiredService<MenuFormViewModel>();
@@ -218,6 +226,52 @@ public class WebAppMenuTests(ApiFixture api) : IAsyncLifetime
         Assert.False(string.IsNullOrEmpty(page.FillError));
         Assert.Equal((true, null), (page.CanFill, page.Error));
         Assert.Empty(page.Days);
+    }
+
+    [Fact]
+    public async Task First_Page_Should_Show_What_The_User_Eats_Today()
+    {
+        UseLanguage("en-US");
+        var empty = await OpenToday(_owner);
+        Assert.Equal($"Today, {Today:dddd, d MMMM}", empty.Title);
+        Assert.Empty(empty.Menus);
+
+        // Each dish is enough for one person, so the owner and the guest get different ones.
+        var mealType = await NewMealType("Soup", "Salad");
+        var shared = await NewMenu(mealType, Today.AddDays(-1), Today, "Holiday", User(_owner), User(_guest));
+        var own = await NewMenu(mealType, Today, Today.AddDays(1), null, Named("Maria"), User(_owner));
+        var ofOthers = await NewMenu(mealType, Today, Today, "Party", Named("Maria"));
+        foreach (var menu in new[] { shared, own, ofOthers })
+            await (await OpenMenu(_owner, menu.Id)).FillCommand.ExecuteAsync(null);
+        // Without dishes there is nothing to show.
+        await NewMenu(mealType, Today, Today, "Empty", User(_owner));
+
+        var forOwner = (await OpenToday(_owner)).Menus;
+        var forGuest = Assert.Single((await OpenToday(_guest)).Menus);
+
+        Assert.Equal(
+            [(shared.Id, "Holiday", null), (own.Id, $"{Today:d MMM yyyy} – {Today.AddDays(1):d MMM yyyy}", null)],
+            forOwner.Select(x => (x.Id, x.Title, x.OtherOwner)));
+        Assert.Equal((shared.Id, "Holiday", _ownerEmail), (forGuest.Id, forGuest.Title, forGuest.OtherOwner));
+        Assert.Equal(await OwnDishToday(_owner, shared.Id), ReadDish(forOwner[0]));
+        Assert.Equal(await OwnDishToday(_owner, own.Id), ReadDish(forOwner[1]));
+        Assert.Equal(await OwnDishToday(_guest, shared.Id), ReadDish(forGuest));
+        Assert.NotEqual(ReadDish(forOwner[0]), ReadDish(forGuest));
+
+        // In Thai, this year is more than 500 years later. The API needs the same date in every language.
+        UseLanguage("th-TH");
+        Assert.Equal(2, (await OpenToday(_owner)).Menus.Count);
+
+        // The same dish as in the calendar on the page of the menu.
+        async Task<Guid> OwnDishToday(IServiceProvider app, Guid id) =>
+            Assert.Single((await OpenMenu(app, id)).Days.Single(x => x.IsToday).Meals.Single().Dishes, x => x.People!.Contains("You")).Id;
+
+        Guid ReadDish(TodayMenu menu)
+        {
+            var meal = Assert.Single(menu.Meals);
+            Assert.Equal(mealType.Name, meal.Name);
+            return Assert.Single(meal.Dishes).Id;
+        }
     }
 
     [Fact]

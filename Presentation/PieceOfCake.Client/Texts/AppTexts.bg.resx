@@ -228,6 +228,9 @@
   <data name="NotFound" xml:space="preserve">
     <value>Тази страница не съществува.</value>
   </data>
+  <data name="NothingToday" xml:space="preserve">
+    <value>За днес няма нищо планирано за Вас. Добавете меню или попълнете някое от своите.</value>
+  </data>
   <data name="NotYourDish" xml:space="preserve">
     <value>Само собственикът на ястието или редактор може да го променя.</value>
   </data>
@@ -332,6 +335,9 @@
   </data>
   <data name="Today" xml:space="preserve">
     <value>Днес, {0}</value>
+  </data>
+  <data name="TodayPage" xml:space="preserve">
+    <value>Днес</value>
   </data>
   <data name="TryAgain" xml:space="preserve">
     <value>Опитайте отново</value>
