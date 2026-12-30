@@ -121,7 +121,7 @@ public class AccountTests(ApiFixture api)
 
     [Theory]
     [InlineData("en-US", "Confirm your email address", "Welcome to PieceOfCake!", "Choose a new password")]
-    [InlineData("bg-BG", "Потвърдете имейл адреса си", "Добре дошли в PieceOfCake!", "Изберете нова парола")]
+    [InlineData("bg", "Потвърдете имейл адреса си", "Добре дошли в PieceOfCake!", "Изберете нова парола")]
     public async Task Emails_Should_Be_In_The_Language_Of_The_Request (string language, string subject, string text, string resetSubject)
     {
         var email = NewEmail();

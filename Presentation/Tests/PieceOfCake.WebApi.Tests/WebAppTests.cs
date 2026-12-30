@@ -72,6 +72,22 @@ public class WebAppTests(ApiFixture api)
     }
 
     /// <summary>
+    /// Blazor gives the web app the same language as this page.
+    /// </summary>
+    [Theory]
+    [InlineData("bg-BG,bg;q=0.9,en;q=0.8", "bg")]
+    [InlineData("bg", "bg")]
+    [InlineData("en-GB,bg;q=0.9", "en")]
+    [InlineData("fr-FR", "en")]
+    public async Task Page_Should_Use_The_Language_Of_The_Browser(string language, string expected)
+    {
+        var client = api.CreateClient();
+        client.DefaultRequestHeaders.Add("Accept-Language", language);
+
+        Assert.Contains($"<html lang=\"{expected}\"", await client.GetStringAsync("/"));
+    }
+
+    /// <summary>
     /// The Web API doesn't know the policies of the app, so a page with one would give an error 500.
     /// </summary>
     [Fact]

@@ -89,7 +89,7 @@ The plan and what we learned are in `docs/azure.md`.
 
 ## Conventions
 
-- User-facing error text goes through `IResources`. Add new messages to both the default and `bg-BG` `.resx` files.
+- User-facing error text goes through `IResources`. Add new messages to both the default and `bg` `.resx` files.
 - Services return DTOs, not entities.
 - Repository queries take a `Specification<T>`, kept in the feature's `Specifications` folder in Core. Combine them with `And` / `Or`. Use `AnyAsync` for existence checks.
 - Pass a `CancellationToken` through async calls, and await them.

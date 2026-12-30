@@ -51,8 +51,10 @@ if(!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-// Picks the language of the error messages from the Accept-Language header.
-string[] cultures = ["en-US", "bg-BG"];
+// Picks the language of the error messages, the emails and the web app from the Accept-Language header.
+// Browsers send a language with or without a country. .NET uses "bg" for "bg-BG", but not the other way around.
+// Without "en", someone who asks for British English first and Bulgarian second would get Bulgarian.
+string[] cultures = ["en-US", "en", "bg-BG", "bg"];
 app.UseRequestLocalization(options => options
     .SetDefaultCulture(cultures[0])
     .AddSupportedCultures(cultures)

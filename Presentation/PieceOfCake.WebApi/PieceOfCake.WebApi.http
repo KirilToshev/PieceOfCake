@@ -93,7 +93,7 @@ Content-Type: application/json
 POST {{host}}/api/products
 Authorization: Bearer {{login.response.body.$.accessToken}}
 Content-Type: application/json
-Accept-Language: bg-BG
+Accept-Language: bg
 
 { "name": "" }
 
