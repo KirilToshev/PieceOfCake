@@ -18,3 +18,9 @@ public record AccountDeleteDto(string Password);
 public record AccountGetDto(Guid Id, string Email, IEnumerable<string> Roles, bool CanEdit);
 
 public record UserGetDto(Guid Id, string Email);
+
+/// <param name="Claims">Only those given to the user directly. Administrators have all of them through their role.</param>
+public record UserAccessGetDto(Guid Id, string Email, bool IsAdmin, IReadOnlyCollection<string> Claims);
+
+/// <param name="HasMore">There are more users than these. A longer text finds fewer.</param>
+public record UserListGetDto(IReadOnlyCollection<UserAccessGetDto> Users, bool HasMore);

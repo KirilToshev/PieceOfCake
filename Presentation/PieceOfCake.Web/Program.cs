@@ -12,7 +12,10 @@ builder.Services.AddSingleton<ILoginMethod, CookieLogin>();
 builder.Services.AddClient();
 
 builder.Services.AddAuthorizationCore(options =>
-    options.AddPolicy(Policies.CanEdit, policy => policy.RequireClaim(Policies.CanEdit)));
+{
+    options.AddPolicy(Policies.CanEdit, policy => policy.RequireClaim(Policies.CanEdit));
+    options.AddPolicy(Policies.ManageUsers, policy => policy.RequireRole(Session.AdminRole));
+});
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddSingleton<AuthenticationStateProvider, SessionAuthenticationStateProvider>();
 

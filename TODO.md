@@ -109,6 +109,8 @@ Two apps in .NET that use the Web API. The web app comes first.
 - [ ] Web app: a form to add and change a menu: the period, the people and the meal types. It says when a change empties the calendar
 - [ ] Web app: what you eat today as the first page, from `GET /api/meals`. The app sends the date
 - [ ] Web app: change the password, delete the account, and a page where administrators give claims and the role `admin`
+  - [x] `/users`, only for administrators: the users with their claims, those who may do more than others first, and a search by email address. A click on a claim saves it at once. `GET /api/users` returns at most 50 users
+  - [ ] Give and take away the role `admin` on that page too. It only shows now who has it
 - [ ] Give accounts a display name. In a menu, users show up with their email address now, and people without an account with a name. `GET /api/meals` shows the owner of each menu with their email address too
 - [ ] Android app, with `PieceOfCake.Client`. It needs its own way to sign in, an `ILoginMethod` that keeps the token. An iPhone app can come later from the same project, but needs a Mac to build it and a paid Apple developer account
 - [ ] Invite someone to a menu with a link, also when they have no account yet
@@ -121,7 +123,7 @@ The owner of a private dish asks to make it public, and someone with `canReview`
 **Decided:** this comes after the first version of the apps. Until then new dishes stay private, see "Private and public dishes" in section 3.
 
 - [ ] Endpoints to ask for a public dish, and to approve or reject it, with a required reason for rejecting, and a policy for the claim `canReview`. Approving makes the dish public, which `Appove` already does. While it waits and after a rejection it stays private. `Dish` already has the transitions (`SubmitForApproval`, `Appove`, `Reject`), but the API can't reach them
-- [ ] Buttons for this in the web app: the owner asks and sees the answer, and reviewers get a list of the dishes that wait
+- [ ] Buttons for this in the web app: the owner asks and sees the answer, and reviewers get a list of the dishes that wait. The text `CanReviewHelp` on `/users` says that there is no page for this yet, so change it then
 - [ ] Store who approved or rejected a dish, and when
 - [ ] People with `canReview` can open a private dish while it waits for approval, and only then
 - [ ] Changing a public dish: when its owner does it, the dish becomes private and needs a new review. When someone with `canEdit` or an administrator does it, it stays public. `Dish.Update` always returns it to Draft now

@@ -12,6 +12,9 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="AccessSaved" xml:space="preserve">
+    <value>Saved for {0}.</value>
+  </data>
   <data name="AddDish" xml:space="preserve">
     <value>Add a dish</value>
   </data>
@@ -27,8 +30,26 @@
   <data name="AddProduct" xml:space="preserve">
     <value>Add as a new product</value>
   </data>
+  <data name="Administrator" xml:space="preserve">
+    <value>Administrator</value>
+  </data>
+  <data name="AdministratorHelp" xml:space="preserve">
+    <value>may do everything, also give others access here.</value>
+  </data>
   <data name="Cancel" xml:space="preserve">
     <value>Cancel</value>
+  </data>
+  <data name="CanEdit" xml:space="preserve">
+    <value>Can edit</value>
+  </data>
+  <data name="CanEditHelp" xml:space="preserve">
+    <value>may change and delete products, public dishes, meal types and measure units.</value>
+  </data>
+  <data name="CanReview" xml:space="preserve">
+    <value>Can review</value>
+  </data>
+  <data name="CanReviewHelp" xml:space="preserve">
+    <value>will approve and reject new dishes. The app has no page for that yet.</value>
   </data>
   <data name="Change" xml:space="preserve">
     <value>Change</value>
@@ -108,6 +129,9 @@
   <data name="MeasureUnits" xml:space="preserve">
     <value>Units</value>
   </data>
+  <data name="MoreUsers" xml:space="preserve">
+    <value>There are more people than these. Search to find someone.</value>
+  </data>
   <data name="MoveDown" xml:space="preserve">
     <value>Move down</value>
   </data>
@@ -149,6 +173,9 @@
   </data>
   <data name="NotYourDish" xml:space="preserve">
     <value>Only the owner of this dish or an editor can change it.</value>
+  </data>
+  <data name="NoUsers" xml:space="preserve">
+    <value>Nobody has this in their email address.</value>
   </data>
   <data name="NumberOfServings" xml:space="preserve">
     <value>Number of servings</value>
@@ -192,6 +219,9 @@
   <data name="SearchOrAdd" xml:space="preserve">
     <value>Search or add</value>
   </data>
+  <data name="SearchUsers" xml:space="preserve">
+    <value>Search by email address</value>
+  </data>
   <data name="SendCode" xml:space="preserve">
     <value>Email me a code</value>
   </data>
@@ -218,5 +248,11 @@
   </data>
   <data name="UnknownError" xml:space="preserve">
     <value>Something went wrong. Try again later.</value>
+  </data>
+  <data name="Users" xml:space="preserve">
+    <value>Users</value>
+  </data>
+  <data name="UsersHelp" xml:space="preserve">
+    <value>Choose who may do more than others. A change counts when they sign in again, or within an hour.</value>
   </data>
 </root>

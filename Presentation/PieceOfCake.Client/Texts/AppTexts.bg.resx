@@ -12,6 +12,9 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="AccessSaved" xml:space="preserve">
+    <value>Запазено за {0}.</value>
+  </data>
   <data name="AddDish" xml:space="preserve">
     <value>Добавяне на ястие</value>
   </data>
@@ -27,8 +30,26 @@
   <data name="AddProduct" xml:space="preserve">
     <value>Добавяне като нов продукт</value>
   </data>
+  <data name="Administrator" xml:space="preserve">
+    <value>Администратор</value>
+  </data>
+  <data name="AdministratorHelp" xml:space="preserve">
+    <value>може всичко, включително да дава достъп на други тук.</value>
+  </data>
   <data name="Cancel" xml:space="preserve">
     <value>Отказ</value>
+  </data>
+  <data name="CanEdit" xml:space="preserve">
+    <value>Може да редактира</value>
+  </data>
+  <data name="CanEditHelp" xml:space="preserve">
+    <value>може да променя и изтрива продукти, публични ястия, хранения и мерки.</value>
+  </data>
+  <data name="CanReview" xml:space="preserve">
+    <value>Може да одобрява</value>
+  </data>
+  <data name="CanReviewHelp" xml:space="preserve">
+    <value>ще одобрява и отхвърля нови ястия. В приложението още няма страница за това.</value>
   </data>
   <data name="Change" xml:space="preserve">
     <value>Промяна</value>
@@ -108,6 +129,9 @@
   <data name="MeasureUnits" xml:space="preserve">
     <value>Мерки</value>
   </data>
+  <data name="MoreUsers" xml:space="preserve">
+    <value>Има и други хора освен тези. Използвайте търсенето, за да намерите някого.</value>
+  </data>
   <data name="MoveDown" xml:space="preserve">
     <value>Преместване надолу</value>
   </data>
@@ -149,6 +173,9 @@
   </data>
   <data name="NotYourDish" xml:space="preserve">
     <value>Само собственикът на ястието или редактор може да го променя.</value>
+  </data>
+  <data name="NoUsers" xml:space="preserve">
+    <value>Няма човек с такъв имейл адрес.</value>
   </data>
   <data name="NumberOfServings" xml:space="preserve">
     <value>Брой порции</value>
@@ -192,6 +219,9 @@
   <data name="SearchOrAdd" xml:space="preserve">
     <value>Търсене или добавяне</value>
   </data>
+  <data name="SearchUsers" xml:space="preserve">
+    <value>Търсене по имейл адрес</value>
+  </data>
   <data name="SendCode" xml:space="preserve">
     <value>Изпратете ми код</value>
   </data>
@@ -218,5 +248,11 @@
   </data>
   <data name="UnknownError" xml:space="preserve">
     <value>Възникна грешка. Опитайте отново по-късно.</value>
+  </data>
+  <data name="Users" xml:space="preserve">
+    <value>Потребители</value>
+  </data>
+  <data name="UsersHelp" xml:space="preserve">
+    <value>Изберете кой може да прави повече от останалите. Промяната важи, когато човекът влезе отново, или до един час.</value>
   </data>
 </root>

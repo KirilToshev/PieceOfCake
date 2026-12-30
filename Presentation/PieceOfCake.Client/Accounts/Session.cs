@@ -9,6 +9,11 @@ namespace PieceOfCake.Client.Accounts;
 /// </summary>
 public class Session
 {
+    /// <summary>
+    /// What the API calls the only role.
+    /// </summary>
+    public const string AdminRole = "admin";
+
     private readonly ApiClient _api;
     private readonly ILoginMethod _loginMethod;
 
@@ -24,7 +29,7 @@ public class Session
     /// </summary>
     public AccountGetDto? User { get; private set; }
 
-    public bool IsAdmin => User is not null && User.Roles.Contains("admin");
+    public bool IsAdmin => User is not null && User.Roles.Contains(AdminRole);
 
     public event Action? Changed;
 

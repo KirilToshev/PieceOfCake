@@ -74,7 +74,7 @@ Not in the first version. It comes after the web and mobile apps, see section 5 
 
 ### Roles and claims
 
-What someone may do besides their own things comes from **claims**. An administrator gives them to a user, one by one:
+What someone may do besides their own things comes from **claims**. An administrator gives them to a user, one by one, on the page `/users`:
 
 - **`canEdit`**: change and delete what everyone shares, and add measure units and meal types. Private dishes and menus of others are not shared, so it doesn't count there.
 - **`canReview`**: approve and reject dishes.
@@ -92,6 +92,7 @@ There is one role, **`admin`**. It has both claims, and may also manage users. A
 | Change and delete products | No | Yes | No | Yes |
 | Add, change and delete measure units and meal types, and put meal types in order | No | Yes | No | Yes |
 | See, change and delete menus of others | No | No | No | Yes |
+| See and search all users, by email address | No | No | No | Yes |
 | Give and take away claims and the role | No | No | No | Yes |
 
 The first administrator registers normally. Then we give them the role with a SQL script, `infra/main/first-admin.sql`, run once by hand.

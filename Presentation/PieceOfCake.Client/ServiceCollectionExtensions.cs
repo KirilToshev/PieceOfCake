@@ -3,6 +3,7 @@ using PieceOfCake.Client.Accounts;
 using PieceOfCake.Client.Api;
 using PieceOfCake.Client.Dishes;
 using PieceOfCake.Client.NamedItems;
+using PieceOfCake.Client.Users;
 
 namespace PieceOfCake.Client;
 
@@ -23,5 +24,6 @@ public static class ServiceCollectionExtensions
         .AddTransient<DishFormViewModel>()
         .AddTransient<ProductListViewModel>()
         .AddTransient<MealTypeListViewModel>()
-        .AddTransient<MeasureUnitListViewModel>();
+        .AddTransient<MeasureUnitListViewModel>()
+        .AddTransient<UserListViewModel>();
 }
