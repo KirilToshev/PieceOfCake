@@ -43,7 +43,7 @@
     <value>Добавяне на човек</value>
   </data>
   <data name="AddProduct" xml:space="preserve">
-    <value>Добавяне като нов продукт</value>
+    <value>Добавяне</value>
   </data>
   <data name="Administrator" xml:space="preserve">
     <value>Администратор</value>

@@ -152,16 +152,30 @@ label.choice {
 }
 
 .ingredient > p {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
     grid-column: 1 / -1;
 }
 
 .combobox {
     display: grid;
     position: relative;
+}
+
+/* The button for a new product is in the field, at the end. */
+.combobox > input,
+.combobox > button {
+    grid-area: 1 / 1;
+}
+
+.combobox > button {
+    place-self: center end;
+    margin-right: 0.4rem;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.9rem;
+}
+
+/* So a long name doesn't go below the button. */
+.combobox:has(> button) > input {
+    padding-right: 7rem;
 }
 
 .combobox ul {
