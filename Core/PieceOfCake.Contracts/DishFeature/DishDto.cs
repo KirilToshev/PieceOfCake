@@ -27,4 +27,9 @@ public record DishDto : IdNameDto<Guid>, IOwnedDto
     public DishReviewDto? Review { get; init; }
 
     public required IEnumerable<IngredientDto> Ingredients { get; init; }
+
+    /// <summary>
+    /// In their order. The first one is for lists.
+    /// </summary>
+    public required IReadOnlyList<Guid> PictureIds { get; init; }
 }

@@ -24,6 +24,7 @@ Nobody can do these things too often. Whoever does gets an error 429, which also
 | Registering, or asking for a code | 10 in an hour | Internet address |
 | Asking for a code | 5 in an hour | Person who gets the code |
 | Adding someone to a menu | 30 in an hour | User who adds them |
+| Uploading a picture | 60 in an hour | User who uploads it |
 
 A family or an office often shares one internet address, so these limits are higher than one person needs.
 - Accounts from before 2026-12-27 count as confirmed, because only we could register then.
@@ -43,12 +44,24 @@ A family or an office often shares one internet address, so these limits are hig
 - A rejected dish stores **who rejected it, when and why**. The reason is required, and the owner can see it.
 - The owner sees when it was approved or rejected, but **not by whom**, because that can be the email address of someone without a display name. Reviewers and administrators see the name. People who only have the dish in a menu see nothing of the review.
 - A reviewer can also **take back an approval**, with a reason. The dish is then rejected and private again. Its products stay public. This doesn't work for a public dish without an owner, because nobody would improve it.
-- When the owner changes a public dish, or one that waits, it becomes a private draft. Who approved it and when is cleared, and the owner has to **ask again**. The form says so before they save.
+- When the owner changes the **recipe** of a public dish, or of one that waits, or **adds a picture**, it becomes a private draft. Who approved it and when is cleared, and the owner has to **ask again**. The form says so before they save. Saving without a change, putting the ingredients in another order, and removing or reordering pictures don't need a new review.
 - When someone with `canEdit` changes a public dish, it stays public, because we trust them. That also counts for their own public dishes. A dish of their own that isn't public yet needs a review like any other.
 - When an administrator changes a dish, it stays public or keeps waiting.
-- Editing a rejected dish clears the rejection. The owner has to change it before they can ask again.
+- Saving a rejected dish clears the rejection. The owner has to do that before they can ask again. Removing a bad picture is enough.
 - There is no button to make a public dish private again. Agreed on 2026-12-31, and it can still come later.
 - Menus that already contain a dish keep it after a change, also when it became private, and show the new recipe. Keeping the old version for others until the new one is approved comes later.
+
+#### Pictures
+
+Agreed on 2026-12-31.
+
+- A dish can have up to **5 pictures**. They are optional, also for a public dish.
+- The first one is for the lists. Whoever can change the dish can also change the order.
+- **Whoever can open the dish can see its pictures**, and nobody else. A picture that isn't in a dish yet can only be seen by the user who uploaded it.
+- People can choose a JPEG, PNG or WebP of up to 15 MB. The app shrinks it to 1600 pixels before it uploads it, and the server makes a small version of 400 pixels for the lists. It stores both as JPEG, without the other details in the file, such as the place where the photo was taken.
+- One user can upload **200 MB in total**, about 75 dishes with 5 pictures or more, because the free database is full at 32 GB and then nobody can save anything. Pictures count for whoever uploaded them, also in a dish of someone else. Removing pictures or deleting dishes makes room again.
+- A picture that is uploaded but not saved with a dish is deleted after a day, when someone uploads the next one.
+- The form asks people to only upload pictures that they took or may share.
 
 ### Products
 
@@ -152,6 +165,7 @@ People can delete their own account on the page `/account`, which the app stores
 
 - Their menus are deleted, also for the people linked to them.
 - Their public dishes stay without an owner, and so do the private ones that menus of others contain. Changing the public ones needs `canEdit`, and only an administrator can change the private ones. Their other dishes are deleted. When a private dish that stays was waiting for approval, the request ends.
+- The pictures stay with the dishes that stay. Their other pictures are deleted.
 - The same goes for their products: the public ones stay without an owner, and so do the private ones in dishes that stay. Their other products are deleted.
 - Their places in menus of others become empty.
 - Where they approved or rejected a dish, the date stays and the user is removed.

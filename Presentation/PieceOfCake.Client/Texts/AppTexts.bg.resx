@@ -42,6 +42,9 @@
   <data name="AddPerson" xml:space="preserve">
     <value>Добавяне на човек</value>
   </data>
+  <data name="AddPictures" xml:space="preserve">
+    <value>Добавяне на снимки</value>
+  </data>
   <data name="AddProduct" xml:space="preserve">
     <value>Добавяне</value>
   </data>
@@ -109,10 +112,10 @@
     <value>Промяна на ястието</value>
   </data>
   <data name="ChangeEndsApproval" xml:space="preserve">
-    <value>Това ястие е публично. Когато запазите промяна, то става лично и трябва отново да поискате одобрение.</value>
+    <value>Това ястие е публично. Когато промените рецептата или добавите снимка, то става лично и трябва отново да поискате одобрение.</value>
   </data>
   <data name="ChangeEndsRequest" xml:space="preserve">
-    <value>Това ястие чака одобрение. Когато запазите промяна, трябва отново да го поискате.</value>
+    <value>Това ястие чака одобрение. Когато промените рецептата или добавите снимка, трябва отново да го поискате.</value>
   </data>
   <data name="ChangeMenu" xml:space="preserve">
     <value>Промяна на менюто</value>
@@ -423,6 +426,27 @@
   <data name="PersonNameOrEmail" xml:space="preserve">
     <value>Име или имейл адрес</value>
   </data>
+  <data name="PictureMoved" xml:space="preserve">
+    <value>Снимката вече е на място {0} от {1}.</value>
+  </data>
+  <data name="PictureNumber" xml:space="preserve">
+    <value>снимка {0} от {1}</value>
+  </data>
+  <data name="PictureRemoved" xml:space="preserve">
+    <value>Снимката е премахната. Останали снимки: {0}.</value>
+  </data>
+  <data name="Pictures" xml:space="preserve">
+    <value>Снимки</value>
+  </data>
+  <data name="PicturesHint" xml:space="preserve">
+    <value>До {0} снимки във формат JPEG, PNG или WebP. Качвайте само снимки, които сте направили вие или имате право да споделяте.</value>
+  </data>
+  <data name="PictureTooLarge" xml:space="preserve">
+    <value>„{0}“ е по-голяма от {1} MB.</value>
+  </data>
+  <data name="PictureUnreadable" xml:space="preserve">
+    <value>„{0}“ не може да се отвори като снимка. Изберете файл JPEG, PNG или WebP.</value>
+  </data>
   <data name="PlacesHelp" xml:space="preserve">
     <value>Останалите хора ще изберете след запазването.</value>
   </data>
@@ -516,6 +540,9 @@
   <data name="Servings" xml:space="preserve">
     <value>Порции: {0}</value>
   </data>
+  <data name="ShownInLists" xml:space="preserve">
+    <value>Показва се в списъците</value>
+  </data>
   <data name="SignIn" xml:space="preserve">
     <value>Вход</value>
   </data>
@@ -543,11 +570,17 @@
   <data name="TodayPage" xml:space="preserve">
     <value>Днес</value>
   </data>
+  <data name="TooManyPictures" xml:space="preserve">
+    <value>Едно ястие може да има до {0} снимки, затова не всички бяха добавени.</value>
+  </data>
   <data name="TryAgain" xml:space="preserve">
     <value>Опитайте отново</value>
   </data>
   <data name="UnknownError" xml:space="preserve">
     <value>Възникна грешка. Опитайте отново по-късно.</value>
+  </data>
+  <data name="UploadingPictures" xml:space="preserve">
+    <value>Качване…</value>
   </data>
   <data name="UserEats" xml:space="preserve">
     <value>И аз ще се храня от това меню</value>

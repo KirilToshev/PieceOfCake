@@ -17,7 +17,7 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231112403_AddDishReviews";
+    public override string LastMigrationId => "20261231153254_AddDishPictures";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -337,6 +337,53 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("OwnerId");
 
                 b.ToTable("Dishes");
+            });
+
+        modelBuilder.Entity("PieceOfCake.Core.DishFeature.Entities.DishPicture", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid?>("DishId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<int>("Position")
+                    .HasColumnType("int");
+
+                b.Property<int>("Size")
+                    .HasColumnType("int");
+
+                b.Property<DateTimeOffset>("UploadedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<Guid?>("UploaderId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("Id");
+
+                b.HasIndex("DishId");
+
+                b.HasIndex("UploaderId");
+
+                b.ToTable("DishPictures");
+            });
+
+        modelBuilder.Entity("PieceOfCake.Core.DishFeature.Entities.DishPictureContent", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<byte[]>("Large")
+                    .IsRequired()
+                    .HasColumnType("varbinary(max)");
+
+                b.Property<byte[]>("Small")
+                    .IsRequired()
+                    .HasColumnType("varbinary(max)");
+
+                b.HasKey("Id");
+
+                b.ToTable("DishPictureContents");
             });
 
         modelBuilder.Entity("PieceOfCake.Core.DishFeature.Entities.MealOfTheDayType", b =>
@@ -741,6 +788,28 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("PieceOfCake.Core.DishFeature.Entities.DishPicture", b =>
+            {
+                b.HasOne("PieceOfCake.Core.DishFeature.Entities.Dish", null)
+                    .WithMany("Pictures")
+                    .HasForeignKey("DishId")
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                b.HasOne("PieceOfCake.DAL.Identity.User", null)
+                    .WithMany()
+                    .HasForeignKey("UploaderId")
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
+        modelBuilder.Entity("PieceOfCake.Core.DishFeature.Entities.DishPictureContent", b =>
+            {
+                b.HasOne("PieceOfCake.Core.DishFeature.Entities.DishPicture", null)
+                    .WithOne("Content")
+                    .HasForeignKey("PieceOfCake.Core.DishFeature.Entities.DishPictureContent", "Id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("PieceOfCake.Core.IngredientFeature.Entities.Product", b =>
             {
                 b.HasOne("PieceOfCake.DAL.Identity.User", null)
@@ -823,6 +892,16 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Invitations");
 
                 b.Navigation("People");
+            });
+
+        modelBuilder.Entity("PieceOfCake.Core.DishFeature.Entities.Dish", b =>
+            {
+                b.Navigation("Pictures");
+            });
+
+        modelBuilder.Entity("PieceOfCake.Core.DishFeature.Entities.DishPicture", b =>
+            {
+                b.Navigation("Content");
             });
 #pragma warning restore 612, 618
     }

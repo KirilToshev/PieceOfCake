@@ -287,6 +287,48 @@ summary {
     cursor: pointer;
 }
 
+.card-picture,
+.pictures img,
+.pictures-to-change img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 0.5rem;
+}
+
+.card-picture {
+    margin-bottom: 0.75rem;
+}
+
+/* The first one is large, and the others are in one row below it. */
+.pictures {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.5rem;
+    max-width: 40rem;
+    margin: 1rem 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pictures li:first-child {
+    grid-column: 1 / -1;
+}
+
+.pictures a {
+    display: block;
+}
+
+.pictures-to-change {
+    padding: 0;
+}
+
+.pictures-to-change img {
+    flex: none;
+    width: 6rem;
+}
+
 .ingredients {
     max-width: 24rem;
     margin: 0;

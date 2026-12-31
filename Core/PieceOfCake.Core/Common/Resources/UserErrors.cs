@@ -131,6 +131,16 @@ public class UserErrors : IUserErrors
 
     public string UsersNotFound => GetString(nameof(UsersNotFound));
 
+    public string DishHasTooManyPictures => GetString(nameof(DishHasTooManyPictures));
+
+    public string PictureIsInvalid => GetString(nameof(PictureIsInvalid));
+
+    public string PictureIsTooLarge => GetString(nameof(PictureIsTooLarge));
+
+    public string PictureNotFound => GetString(nameof(PictureNotFound));
+
+    public string PictureSpaceIsFull => GetString(nameof(PictureSpaceIsFull));
+
     public string DishReviewIsOutdated => GetString(nameof(DishReviewIsOutdated));
 
     public string DishWithoutOwner => GetString(nameof(DishWithoutOwner));

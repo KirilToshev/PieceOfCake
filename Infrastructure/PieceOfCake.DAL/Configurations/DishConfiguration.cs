@@ -57,6 +57,8 @@ internal class DishConfiguration(IResources resources) : IEntityTypeConfiguratio
                     .HasForeignKey("DishId").OnDelete(DeleteBehavior.Cascade));
         builder.Navigation(x => x.MealOfTheDayTypes).AutoInclude();
 
+        builder.Navigation(x => x.Pictures).AutoInclude();
+
         builder.OwnsMany(x => x.Ingredients, ingredient =>
         {
             ingredient.ToTable("Ingredients");

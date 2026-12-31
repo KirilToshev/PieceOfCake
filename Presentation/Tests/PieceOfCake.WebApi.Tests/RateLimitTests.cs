@@ -110,18 +110,18 @@ public sealed class RateLimitTests(ApiFixture api) : IDisposable
         Assert.Equal(HttpStatusCode.NoContent, (await Post("/api/account/forgot-password", "192.0.2.99")).StatusCode);
     }
 
+    private async Task<HttpClient> NewSignedInClient()
+    {
+        var client = _app.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new("Bearer", (await api.RegisterAndLogin($"{Guid.NewGuid():N}@example.com")).AccessToken);
+        return client;
+    }
+
     [Fact]
     public async Task Finding_People_Should_Stop_After_30_For_Each_User()
     {
         var url = $"/api/menus/{Guid.NewGuid()}/people";
-        var clients = new List<HttpClient>();
-        for (var i = 0; i < 2; i++)
-        {
-            var client = _app.CreateClient();
-            var token = await api.RegisterAndLogin($"{Guid.NewGuid():N}@example.com");
-            client.DefaultRequestHeaders.Authorization = new("Bearer", token.AccessToken);
-            clients.Add(client);
-        }
+        HttpClient[] clients = [await NewSignedInClient(), await NewSignedInClient()];
 
         // From another address each time.
         for (var i = 0; i < 30; i++)
@@ -141,4 +141,14 @@ public sealed class RateLimitTests(ApiFixture api) : IDisposable
             api.Services.GetApiEndpoints()
                 .Where(x => x.IsOpen() && x.Metadata.GetMetadata<EnableRateLimitingAttribute>() is null)
                 .Select(x => $"/{x.RoutePattern.RawText!.TrimStart('/')}").Order(StringComparer.Ordinal));
+
+    [Fact]
+    public async Task Uploads_Should_Stop_After_60_For_One_User()
+    {
+        var (user, someoneElse) = (await NewSignedInClient(), await NewSignedInClient());
+        await UseUp(60, HttpStatusCode.BadRequest, "/api/pictures", "192.0.2.1", user);
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await Post("/api/pictures", "192.0.2.2", client: user)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Post("/api/pictures", "192.0.2.1", client: someoneElse)).StatusCode);
+    }
 }

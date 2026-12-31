@@ -125,6 +125,15 @@ The first of two apps in .NET that use the Web API. The mobile app comes later, 
   - [x] A public product replaces the private ones with the same name, in `Product`
   - [x] `Dish.ApproveAsync` makes all products of the dish public, see section 4
   - [x] Web app: `/products` has the sections "Private" and "Public". Editors, reviewers and administrators also see whose private product it is
+- [x] Up to 5 pictures for a dish, agreed on 2026-12-31. The rules are in [docs/users.md](docs/users.md#pictures)
+  - [x] Pictures are in the database (new migration): `DishPictures`, and `DishPictureContents` for the files, so loading a dish never loads them
+  - [x] `POST /api/pictures` uploads one, and saving a dish with `pictureIds` puts it there. So all changes of a dish are saved together, with one decision about the review
+  - [x] `GET /api/pictures/{id}` and `/small`, for everyone who can open the dish. Browsers keep them for a year, because a picture never changes
+  - [x] `PictureShrinker` checks the file, draws it again in two sizes and leaves out where it was taken. The library is SkiaSharp
+  - [x] Only another recipe or a new picture needs a new review. Before, every change did
+  - [x] Web app: choose, order and remove pictures in the form, all of them on the page of the dish, and the first one in `/dishes` and `/reviews`
+  - [ ] Check it in Chrome, with the keyboard and in both languages, and on a phone: an iPhone has to turn its own photos (HEIC) into JPEG
+  - [ ] Move the pictures to Azure Blob Storage when they take about 10 GB
 
 ## 4. Dish approval
 
@@ -135,7 +144,7 @@ The rules are in [docs/users.md](docs/users.md#dishes), the last ones agreed on 
 - [x] Endpoints to ask for a public dish and take that back, `POST` and `DELETE /api/dishes/{id}/approval-request`, and for people with `canReview` the list `GET /api/dishes/awaiting-approval`, `POST /api/dishes/{id}/approve` and `POST /api/dishes/{id}/reject`. Rejecting needs a reason
 - [x] Store who approved or rejected a dish, when, and why it was rejected (new migration). It also makes public dishes `Active` again that became a draft after a change
 - [x] People with `canReview` can open a private dish while it waits for approval, and only then
-- [x] A change by the owner makes a public dish private, and ends the request or the review. A change by someone with `canEdit` or an administrator doesn't
+- [x] Another recipe or a new picture by the owner makes a public dish private, and ends the request or the review. A change by someone with `canEdit` or an administrator doesn't
 - [x] A reviewer can't approve a recipe that changed after they opened it, also not at the same moment
 - [x] Web app: the owner asks on the page of the dish and sees the answer there. `/reviews` lists the dishes that wait, for people with `canReview`. The form says what a change does to the approval
 - [x] Translate the names of the states in the error about a wrong transition
@@ -167,7 +176,7 @@ Android can be built and tried on our own computer. iOS needs a Mac to build it,
 - [ ] Sign in: an `ILoginMethod` that keeps the token safely on the phone, and renews it with `POST /api/account/refresh`
 - [ ] The language: an `ILanguageSwitcher`. It uses the language of the account, or else the one of the phone
 - [ ] What you eat today, as the first page
-- [ ] Menus and dishes: first only to read them, then to add and change them
+- [ ] Menus and dishes: first only to read them, then to add and change them. The app has to shrink photos and turn them the right way up before it uploads them
 - [ ] Register, confirm the email address, choose a new password, and the page of your account
 - [ ] The pages for dish approval and friends
 - [ ] Try it on an iPhone. Agree first on which Mac builds it
@@ -180,7 +189,7 @@ Android can be built and tried on our own computer. iOS needs a Mac to build it,
 - [ ] Let an administrator replace a product by another one in all dishes, and then delete it. For duplicates
 - [ ] Clean up unused dishes. A background worker looks for dishes that are private, have no owner and are not in any menu, and marks them for deletion. People with `canEdit` and administrators see the marked ones on their own page, "Unused dishes", and can delete them there. The worker never deletes anything itself
   - Such a dish is left over when someone deletes their account while a menu of someone else contains it, and that menu is deleted later
-  - To decide: how the worker runs. The Web API sleeps when nobody uses it, so a worker inside it would not run on time. A Container Apps job with a schedule can, but each run keeps the free database awake for at least an hour, of about 55 a month. So run it rarely, for example once a week
+  - To decide: how the worker runs. The Web API sleeps when nobody uses it, so a worker inside it would not run on time. A Container Apps job with a schedule can, but each run keeps the free database awake for at least 15 minutes, of about 55 hours a month. So run it rarely, for example once a week
   - Private products without an owner are left over in the same way. Editors can already see and delete those on `/products`
   - `canEdit` doesn't count for private dishes now, so this page needs an exception. Add it to [docs/users.md](docs/users.md#dishes) first
 - [ ] Menu summary and shopping list

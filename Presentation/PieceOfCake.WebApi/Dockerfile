@@ -28,6 +28,8 @@ RUN dotnet build "./PieceOfCake.WebApi.csproj" -c $BUILD_CONFIGURATION -o /app/b
 FROM build AS publish
 ARG BUILD_CONFIGURATION=Release
 RUN dotnet publish "./PieceOfCake.WebApi.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
+# The picture library also brings its files for Windows, Mac and other processors, which are hundreds of MB.
+RUN find /app/publish/runtimes -name "libSkiaSharp*" ! -path "*/linux-x64/*" ! -path "*/linux-arm64/*" -delete
 
 # This stage is used in production or when running from VS in regular mode (Default when not using the Debug configuration)
 FROM base AS final

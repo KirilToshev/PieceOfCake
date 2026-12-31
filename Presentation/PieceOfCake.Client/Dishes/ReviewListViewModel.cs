@@ -31,9 +31,10 @@ public partial class ReviewListViewModel(ApiClient api, IStringLocalizer<AppText
                 x.Id,
                 x.Name,
                 texts["WaitsForApprovalSince", DishReviewViewModel.Day(x.Review!.RequestedAt!.Value)],
-                x.Review.Owner is { } owner ? texts["Owner", owner.Name] : texts["NoOwner"]))];
+                x.Review.Owner is { } owner ? texts["Owner", owner.Name] : texts["NoOwner"],
+                x.PictureIds))];
     }
 }
 
 /// <param name="Status">Since when the dish waits.</param>
-public record DishToReview(Guid Id, string Name, string Status, string Owner);
+public record DishToReview(Guid Id, string Name, string Status, string Owner, IReadOnlyList<Guid> PictureIds);

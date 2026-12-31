@@ -565,4 +565,101 @@ public class DishTests : TestsBase
 
         Assert.Equal((DishState.Active, Visibility.Public, null), Progress(dish));
     }
+
+    private static DishPicture NewPicture () => new(Guid.NewGuid(), [1, 2, 3], [4], _now);
+
+    private Result<Dish> SetPictures (Dish dish, params DishPicture[] pictures) => dish.Update(
+        dish.Name, dish.Description, dish.ServingSize, dish.MealOfTheDayTypes, dish.Ingredients, Resources, pictures: pictures);
+
+    [Fact]
+    public void Dish_Should_Have_Up_To_Five_Pictures_In_The_Chosen_Order ()
+    {
+        var dish = NewDish(Guid.NewGuid());
+        Assert.Empty(dish.Pictures);
+        var pictures = Enumerable.Range(0, 6).Select(_ => NewPicture()).ToArray();
+        Assert.Equal(4, pictures[0].Size);
+
+        Assert.True(SetPictures(dish, pictures[..5]).IsSuccess);
+        Assert.Equal(pictures[..5], dish.Pictures);
+
+        Assert.Equal("A dish can have up to 5 pictures.", SetPictures(dish, pictures).Error);
+        Assert.Equal(pictures[..5], dish.Pictures);
+
+        DishPicture[] others = [pictures[4], pictures[5], pictures[0]];
+        Assert.True(SetPictures(dish, others).IsSuccess);
+        Assert.Equal(others, dish.Pictures);
+
+        // An app that doesn't know about pictures keeps them.
+        Assert.True(Change(dish, keepsReview: false).IsSuccess);
+        Assert.Equal(others, dish.Pictures);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Only_Another_Recipe_Or_A_New_Picture_Should_End_The_Review (bool isPublic)
+    {
+        var (first, second) = (NewPicture(), NewPicture());
+        async Task<Dish> NewReviewedDish ()
+        {
+            var dish = NewDish(Guid.NewGuid());
+            Assert.True(SetPictures(dish, first, second).IsSuccess);
+            dish.SubmitForApproval(_now);
+            if (isPublic)
+                await Approve(dish);
+            return dish;
+        }
+
+        var kept = await NewReviewedDish();
+        var progress = Progress(kept);
+        Assert.NotEqual(DishState.Draft, kept.DishState.State);
+        // Nothing, another order, and one less. Also with the ingredients the other way around.
+        foreach (var pictures in new DishPicture[][] { [first, second], [second, first], [second], [] })
+        {
+            Assert.True(kept.Update(
+                kept.Name, kept.Description, kept.ServingSize, kept.MealOfTheDayTypes, kept.Ingredients.Reverse().ToList(), Resources, pictures: pictures).IsSuccess);
+            Assert.Equal(progress, Progress(kept));
+            Assert.Equal(pictures, kept.Pictures);
+        }
+
+        var changes = new Func<Dish, Result<Dish>>[]
+        {
+            x => SetPictures(x, first, second, NewPicture()),
+            x => SetPictures(x, NewPicture()),
+            x => x.Update("Soup 2", x.Description, x.ServingSize, x.MealOfTheDayTypes, x.Ingredients, Resources),
+            x => x.Update("soup", x.Description, x.ServingSize, x.MealOfTheDayTypes, x.Ingredients, Resources),
+            x => x.Update(x.Name, "Boil!", x.ServingSize, x.MealOfTheDayTypes, x.Ingredients, Resources),
+            x => x.Update(x.Name, x.Description, 3, x.MealOfTheDayTypes, x.Ingredients, Resources),
+            x => x.Update(x.Name, x.Description, x.ServingSize, [_mealOfTheDayTypeFakes.Create()], x.Ingredients, Resources),
+            x => x.Update(x.Name, x.Description, x.ServingSize, x.MealOfTheDayTypes, x.Ingredients.Append(NewIngredient(1)).ToList(), Resources),
+            x => x.Update(x.Name, x.Description, x.ServingSize, x.MealOfTheDayTypes, OtherQuantities(x), Resources)
+        };
+        foreach (var change in changes)
+        {
+            var dish = await NewReviewedDish();
+            Assert.True(change(dish).IsSuccess);
+            Assert.Equal((DishState.Draft, Visibility.Private, null), Progress(dish));
+        }
+    }
+
+    private Ingredient NewIngredient (float quantity) =>
+        Ingredient.Create(quantity, _ingredientFakes.One_Number_Of_Carrots.MeasureUnit, GetRequiredService<IProductFakes>().Create(), Resources).Value;
+
+    private List<Ingredient> OtherQuantities (Dish dish) =>
+        [.. dish.Ingredients.Select(x => Ingredient.Create(x.Quantity + 1, x.MeasureUnit, x.Product, Resources).Value)];
+
+    [Fact]
+    public void Rejected_Dish_Should_Become_A_Draft_With_Any_Change ()
+    {
+        var picture = NewPicture();
+        var dish = NewDish(Guid.NewGuid());
+        SetPictures(dish, picture);
+        dish.SubmitForApproval(_now);
+        Assert.True(Reject(dish, "The picture shows another dish.").IsSuccess);
+
+        Assert.True(SetPictures(dish).IsSuccess);
+
+        Assert.Equal((DishState.Draft, Visibility.Private, null), Progress(dish));
+        Assert.True(dish.SubmitForApproval(_now).IsSuccess);
+    }
 }

@@ -25,6 +25,7 @@
         @foreach (var dish in Model.Dishes)
         {
             <li class="card" @key="dish.Id">
+                <CardPicture Ids="dish.PictureIds" />
                 <h2><a href="dishes/@dish.Id">@dish.Name</a></h2>
                 <p>@string.Join(", ", dish.MealOfTheDayTypes.Select(x => x.Name))</p>
                 <p>@Texts["Servings", dish.ServingSize]</p>

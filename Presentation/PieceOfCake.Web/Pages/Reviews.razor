@@ -11,6 +11,7 @@
         @foreach (var dish in Model.Dishes)
         {
             <li class="card" @key="dish.Id">
+                <CardPicture Ids="dish.PictureIds" />
                 <h2><a href="dishes/@dish.Id">@dish.Name</a></h2>
                 <p>@dish.Status</p>
                 <p>@dish.Owner</p>

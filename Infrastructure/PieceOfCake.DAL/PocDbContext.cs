@@ -23,6 +23,7 @@ public class PocDbContext(DbContextOptions<PocDbContext> options, IResources res
     public DbSet<MeasureUnit> MeasureUnits => Set<MeasureUnit>();
     public DbSet<MealOfTheDayType> MealOfTheDayTypes => Set<MealOfTheDayType>();
     public DbSet<Dish> Dishes => Set<Dish>();
+    public DbSet<DishPicture> DishPictures => Set<DishPicture>();
     public DbSet<Menu> Menus => Set<Menu>();
 
     /// <summary>
@@ -50,6 +51,8 @@ public class PocDbContext(DbContextOptions<PocDbContext> options, IResources res
         modelBuilder.ApplyConfiguration(new MeasureUnitConfiguration());
         modelBuilder.ApplyConfiguration(new MealOfTheDayTypeConfiguration());
         modelBuilder.ApplyConfiguration(new DishConfiguration(resources));
+        modelBuilder.ApplyConfiguration(new DishPictureConfiguration());
+        modelBuilder.ApplyConfiguration(new DishPictureContentConfiguration());
         modelBuilder.ApplyConfiguration(new MenuConfiguration());
     }
 }

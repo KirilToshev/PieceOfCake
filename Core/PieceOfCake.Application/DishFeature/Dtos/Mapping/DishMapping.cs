@@ -19,7 +19,8 @@ public static class DishMapping
             CanChange = canChange,
             Review = review,
             MealOfTheDayTypes = entity.MealOfTheDayTypes.InOrder().Select(mt => mt.MapToGetDto()),
-            Ingredients = entity.Ingredients.Select(i => i.MapToGetDto())
+            Ingredients = entity.Ingredients.Select(i => i.MapToGetDto()),
+            PictureIds = [.. entity.Pictures.Select(x => x.Id)]
         };
     }
 }

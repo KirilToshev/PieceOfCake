@@ -90,7 +90,7 @@ public class WebAppReviewTests(ApiFixture api) : IAsyncLifetime
 
         await page.Review.AskCommand.ExecuteAsync(null);
         Assert.Equal((false, true, null, null), (page.Review.CanAsk, page.Review.CanWithdraw, page.Review.Owner, page.Review.Help));
-        Assert.StartsWith("This dish waits for approval. When you save a change", (await OpenForm(_dishId)).ReviewNotice);
+        Assert.StartsWith("This dish waits for approval. When you change the recipe or add a picture", (await OpenForm(_dishId)).ReviewNotice);
         var waiting = await FindInReviews();
         Assert.Equal(("Test soup", $"Owner: {_email}", page.Review.Status), (waiting?.Name, waiting?.Owner, waiting?.Status));
 
@@ -112,7 +112,7 @@ public class WebAppReviewTests(ApiFixture api) : IAsyncLifetime
         var ofOwner = await OpenDish(_app, _dishId);
         Assert.False(ofOwner.Dish!.IsPrivate);
         Assert.Matches(@"^Approved on \d+ \w+ \d{4}\.$", ofOwner.Review!.Status);
-        Assert.StartsWith("This dish is public. When you save a change", (await OpenForm(_dishId)).ReviewNotice);
+        Assert.StartsWith("This dish is public. When you change the recipe or add a picture", (await OpenForm(_dishId)).ReviewNotice);
 
         // Someone else decided already.
         var outdated = await OpenDish(_reviewerApp, _dishId);

@@ -5,6 +5,7 @@ public interface IUnitOfWork : IDisposable
     IMeasureUnitRepository MeasureUnitRepository { get; }
     IProductRepository ProductRepository { get; }
     IDishRepository DishRepository { get; }
+    IDishPictureRepository DishPictureRepository { get; }
     IMenuRepository MenuRepository { get; }
     IMealOfTheDayTypeRepository MealOfTheDayTypeRepository { get; }
     IUserRepository UserRepository { get; }

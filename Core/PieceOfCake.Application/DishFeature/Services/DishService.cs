@@ -54,10 +54,11 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
     {
         return await ValidateInputs(
                 createDto,
+                dish: null,
                 _currentUser.Id,
                 new ProductForDishSpecification(_currentUser.Id),
-                (name, description, servingSize, mealTypes, ingredients, resources) =>
-                    Dish.Create(_currentUser.Id, name, description, servingSize, mealTypes, ingredients, resources),
+                (name, description, servingSize, mealTypes, ingredients, resources, pictures) =>
+                    Dish.Create(_currentUser.Id, name, description, servingSize, mealTypes, ingredients, resources, pictures),
                 cancellationToken)
             .Map(async dish =>
             {
@@ -73,13 +74,15 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
             .Bind(CheckOwner)
             .Bind(async dish =>
             {
+                var picturesBefore = dish.Pictures;
                 // The new products get the owner of the dish, also when an administrator changes it.
                 var result = await ValidateInputs(
                         updateDto,
+                        dish,
                         dish.OwnerId,
                         new ProductForDishSpecification(dish),
-                        (name, description, servingSize, mealTypes, ingredients, resources) => dish.Update(
-                            name, description, servingSize, mealTypes, ingredients, resources, _currentUser.KeepsReview(dish)),
+                        (name, description, servingSize, mealTypes, ingredients, resources, pictures) => dish.Update(
+                            name, description, servingSize, mealTypes, ingredients, resources, _currentUser.KeepsReview(dish), pictures),
                         cancellationToken)
                     .Check(dish => dish.Visibility == Visibility.Public
                         ? dish.PublishProductsAsync(I18N, UnitOfWork, cancellationToken)
@@ -87,6 +90,9 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
                     .Tap(async dish =>
                     {
                         Repository.Update(dish);
+                        // Nobody can use these anymore, and they would still count for the space of whoever uploaded them.
+                        foreach (var picture in picturesBefore.Except(dish.Pictures))
+                            UnitOfWork.DishPictureRepository.Delete(picture);
                         await UnitOfWork.SaveAsync(cancellationToken);
                     })
                     .Map(dish => MapToGetDtoAsync(dish, cancellationToken));
@@ -253,9 +259,10 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
 
     private async Task<Result<Dish>> ValidateInputs(
         DishCreateDto createDto,
+        Dish? dish,
         Guid? ownerId,
         ProductForDishSpecification forDish,
-        Func<string, string, byte, IEnumerable<MealOfTheDayType>, IEnumerable<Ingredient>, IResources, Result<Dish>> callbackCreateFunc,
+        Func<string, string, byte, IEnumerable<MealOfTheDayType>, IEnumerable<Ingredient>, IResources, IReadOnlyCollection<DishPicture>?, Result<Dish>> callbackCreateFunc,
         CancellationToken cancellationToken)
     {
         //TODO: Implement cacheing
@@ -298,6 +305,10 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
 
         if (createDto.IngredientsDtos.Any(x => x.ProductId is null == string.IsNullOrWhiteSpace(x.ProductName)))
             errors.Add(I18N.UserErrors.IngredientNeedsProduct);
+
+        var pictures = await FindPicturesAsync(createDto.PictureIds, dish, cancellationToken);
+        if (createDto.PictureIds is not null && pictures is null)
+            errors.Add(I18N.UserErrors.PictureNotFound);
 
         if(errors.Any())
             return Result.Failure<Dish>(string.Join("; ", errors));
@@ -346,6 +357,29 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
             createDto.ServingSize,
             mappedMealOfTheDayTypes,
             ingredients,
-            I18N);
+            I18N,
+            pictures);
+    }
+
+    /// <summary>
+    /// Those of the dish itself, and new ones of the user. Nobody can use a picture of another dish, which they may not even see.
+    /// </summary>
+    /// <returns>Null when one of them isn't there.</returns>
+    private async Task<IReadOnlyCollection<DishPicture>?> FindPicturesAsync(IReadOnlyList<Guid>? ids, Dish? dish, CancellationToken cancellationToken)
+    {
+        if (ids is null)
+            return null;
+
+        var pictures = (dish?.Pictures ?? []).ToDictionary(x => x.Id);
+        var newIds = ids.Except(pictures.Keys).ToList();
+        if (newIds.Count > 0)
+        {
+            var uploaded = await UnitOfWork.DishPictureRepository.GetAsync(
+                new ByIdsSpecification<DishPicture>(newIds).And(new UnusedPictureSpecification(_currentUser.Id)), cancellationToken);
+            foreach (var picture in uploaded)
+                pictures.Add(picture.Id, picture);
+        }
+
+        return ids.All(pictures.ContainsKey) ? [.. ids.Distinct().Select(x => pictures[x])] : null;
     }
 }
