@@ -10,7 +10,7 @@ EF Core on SQL Server (planned host: Azure SQL). Implements Core's repository in
 ## Rules
 
 - Query with a `Specification<T>` from Core, and only use expressions EF Core can translate to SQL.
-- Repositories return whole aggregates. Mark a new navigation with `AutoInclude`.
+- Repositories return whole aggregates. Mark a new navigation with `AutoInclude`. The only exception is `DishPicture.Content`, which is too big: read it with `GetContentAsync`.
 - Entities create their own ids, so configure `Id` with `ValueGeneratedNever`. Otherwise EF Core treats new related entities as existing ones.
 - Rebuild value objects and states from stored values with their internal `Restore` methods, which skip validation.
 - `IResources` must be a singleton, because EF Core caches the model that holds it.

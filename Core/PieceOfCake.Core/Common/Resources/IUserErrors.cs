@@ -20,6 +20,11 @@ public interface IUserErrors
     public string ItemIsInUse { get; }
     public string OnlyAdminCanSearchPrivateDishes { get; }
     public string OnlyEditorCanChange { get; }
+    public string DishHasTooManyPictures { get; }
+    public string PictureIsInvalid { get; }
+    public string PictureIsTooLarge { get; }
+    public string PictureNotFound { get; }
+    public string PictureSpaceIsFull { get; }
     public string DishReviewIsOutdated { get; }
     public string DishWithoutOwner { get; }
     public string OnlyOwnerCanAskForReview { get; }

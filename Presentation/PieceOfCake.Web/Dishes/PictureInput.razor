@@ -1,0 +1,52 @@
+@* One picture in the form of a dish. *@
+<li>
+    <img src="@PictureListViewModel.GetAddress(Id, isSmall: true)" alt="@Label" />
+    <span>
+        @if (Number == 1)
+        {
+            @Texts["ShownInLists"]
+        }
+    </span>
+    <div class="move">
+        <button @ref="_up" type="button" class="quiet" title="@Texts["MoveUp"]" aria-label="@Texts["MoveUp"]: @Label"
+                disabled="@(Number == 1)" @onclick="() => MoveAsync(MoveUp, isUp: true)">&uarr;</button>
+        <button @ref="_down" type="button" class="quiet" title="@Texts["MoveDown"]" aria-label="@Texts["MoveDown"]: @Label"
+                disabled="@(Number == Count)" @onclick="() => MoveAsync(MoveDown, isUp: false)">&darr;</button>
+    </div>
+    <button type="button" class="quiet" title="@Texts["Remove"]" aria-label="@Texts["Remove"]: @Label" @onclick="Remove">&times;</button>
+</li>
+
+@code {
+    private ElementReference _up;
+    private ElementReference _down;
+
+    [Parameter, EditorRequired]
+    public Guid Id { get; set; }
+
+    /// <summary>
+    /// Its place. The first one is 1.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public int Number { get; set; }
+
+    [Parameter, EditorRequired]
+    public int Count { get; set; }
+
+    [Parameter]
+    public EventCallback MoveUp { get; set; }
+
+    [Parameter]
+    public EventCallback MoveDown { get; set; }
+
+    [Parameter]
+    public EventCallback Remove { get; set; }
+
+    private string Label => Texts["PictureNumber", Number, Count];
+
+    private async Task MoveAsync(EventCallback move, bool isUp)
+    {
+        await move.InvokeAsync();
+        // The row is in another place now, and that takes the focus away. At the end of the list, only the other button works.
+        await ((isUp ? Number > 1 : Number == Count) ? _up : _down).FocusAsync();
+    }
+}

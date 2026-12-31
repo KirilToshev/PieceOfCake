@@ -9,6 +9,7 @@
     @if (Model.Dish is { } dish)
     {
         <PrivateMark Dish="dish" />
+        <DishPictures Name="@dish.Name" Ids="dish.PictureIds" />
         <p>@string.Join(", ", dish.MealOfTheDayTypes.Select(x => x.Name))</p>
         <p>@Texts["Servings", dish.ServingSize]</p>
 

@@ -43,7 +43,7 @@ public record DishReviewDto
     public bool CanReject { get; init; }
 
     /// <summary>
-    /// A change by this user makes the dish a private draft, so someone has to ask for approval again.
+    /// Another recipe or a new picture by this user makes the dish a private draft, so someone has to ask for approval again.
     /// </summary>
     public bool EndsWithChange { get; init; }
 }

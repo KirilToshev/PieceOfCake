@@ -7,6 +7,7 @@ using PieceOfCake.Core.Common.Resources;
 using PieceOfCake.DAL;
 using PieceOfCake.WebApi.Accounts;
 using PieceOfCake.WebApi.Emails;
+using PieceOfCake.WebApi.Pictures;
 using PieceOfCake.WebApi.RateLimiting;
 using PieceOfCake.WebApi.WebApp;
 
@@ -30,6 +31,8 @@ builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<IMeasureUnitService, MeasureUnitService>();
 builder.Services.AddScoped<IMealOfTheDayTypeService, MealOfTheDayTypeService>();
 builder.Services.AddScoped<IDishService, DishService>();
+builder.Services.AddScoped<IDishPictureService, DishPictureService>();
+builder.Services.AddSingleton<IPictureShrinker, PictureShrinker>();
 builder.Services.AddScoped<IMenuService, MenuService>();
 builder.Services.AddScoped<IInvitationService, InvitationService>();
 builder.Services.AddScoped<IAccountService, AccountService>();

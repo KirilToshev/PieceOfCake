@@ -21,4 +21,9 @@ public static class RateLimits
     /// Adding someone by email address, because the answer tells whether they have an account.
     /// </summary>
     public const string FindingPeople = nameof(FindingPeople);
+
+    /// <summary>
+    /// Uploading a picture, because shrinking it is a lot of work for our small server.
+    /// </summary>
+    public const string Uploading = nameof(Uploading);
 }

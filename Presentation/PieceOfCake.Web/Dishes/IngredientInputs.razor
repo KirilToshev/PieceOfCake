@@ -1,7 +1,8 @@
 @* One row of ingredients. *@
 <div class="ingredient">
-    @* Blazor can only block all keys or none. This blocks the ones for the list, or Enter would save the dish. *@
-    <div class="combobox" onkeydown="if (['Enter', 'ArrowDown', 'ArrowUp'].includes(event.key)) event.preventDefault()" @onfocusout="LeaveAsync">
+    @* Blazor can only block all keys or none. This blocks the ones for the list, or Enter would save the dish.
+       Not on the button, which needs Enter itself. *@
+    <div class="combobox" onkeydown="if (event.target.matches('input') && ['Enter', 'ArrowDown', 'ArrowUp'].includes(event.key)) event.preventDefault()" @onfocusout="LeaveAsync">
         <input @ref="_product" name="product" autocomplete="off" placeholder="@Texts["Product"]" aria-label="@Texts["Product"]"
                role="combobox" aria-autocomplete="list" aria-expanded="@(IsOpen ? "true" : "false")" aria-controls="@_listId"
                aria-activedescendant="@(IsOpen ? $"{_listId}-{_active}" : null)"
@@ -16,6 +17,11 @@
                         @onmousedown:preventDefault @onclick="() => Choose(product)">@product.Name</li>
                 }
             </ul>
+        }
+        @if (CanAddProduct)
+        {
+            <button type="button" class="quiet" aria-label="@Texts["AddProduct"] @Row.ProductName.Trim()"
+                    @onmousedown:preventDefault @onclick="Row.AddProduct">@Texts["AddProduct"]</button>
         }
     </div>
     <input type="number" name="quantity" step="any" min="0"
@@ -32,12 +38,9 @@
     {
         <p class="error" role="alert">@Row.SearchError</p>
     }
-    else if (Row.IsProductUnknown && !IsOpen)
+    else if (CanAddProduct)
     {
-        <p role="status">
-            @Texts["ProductUnknown", Row.ProductName.Trim()]
-            <button type="button" class="quiet" @onclick="Row.AddProduct">@Texts["AddProduct"]</button>
-        </p>
+        <p role="status">@Texts["ProductUnknown", Row.ProductName.Trim()]</p>
     }
     else if (Row.IsProductNew)
     {
@@ -70,6 +73,8 @@
     /// Not when the only suggestion is what people typed already.
     /// </summary>
     private bool IsOpen => _isListWanted && Row.Suggestions.Any(x => x != Row.Product);
+
+    private bool CanAddProduct => Row.IsProductUnknown && !IsOpen;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

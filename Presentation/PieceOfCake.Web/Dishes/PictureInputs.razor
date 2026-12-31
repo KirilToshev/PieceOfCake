@@ -1,0 +1,86 @@
+@* The pictures in the form of a dish. *@
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+
+<fieldset>
+    <legend>@Texts["Pictures"]</legend>
+    <p id="@_hintId">@Texts["PicturesHint", PictureLimits.MaxPictures]</p>
+    @if (Model.Ids.Count > 0)
+    {
+        <ul class="items pictures-to-change">
+            @foreach (var (index, id) in Model.Ids.Index())
+            {
+                <PictureInput @key="id" Id="id" Number="index + 1" Count="Model.Ids.Count"
+                              MoveUp="() => Model.MoveUp(id)" MoveDown="() => Model.MoveDown(id)" Remove="() => RemoveAsync(id)" />
+            }
+        </ul>
+    }
+    @* Browsers on a phone also offer the camera here. An iPhone turns its own format into JPEG, because the list doesn't have it. *@
+    <label>
+        @Texts["AddPictures"]
+        <input @ref="_input" type="file" multiple accept="image/jpeg,image/png,image/webp" aria-describedby="@_hintId"
+               disabled="@(!Model.CanAdd)" @onchange="UploadAsync" />
+    </label>
+    <p role="status">@(Model.IsUploading ? Texts["UploadingPictures"] : Model.Notice)</p>
+    @foreach (var error in Model.Errors)
+    {
+        <p class="error" role="alert">@error</p>
+    }
+</fieldset>
+
+@code {
+    private readonly string _hintId = $"pictures-{Guid.NewGuid():N}";
+    private ElementReference _input;
+    private IJSObjectReference? _script;
+
+    [Parameter, EditorRequired]
+    public required PictureListViewModel Model { get; set; }
+
+    /// <summary>
+    /// Draws the whole form again, because it can't be saved during an upload.
+    /// </summary>
+    [Parameter]
+    public EventCallback Changed { get; set; }
+
+    private async Task UploadAsync()
+    {
+        _script ??= await Js.InvokeAsync<IJSObjectReference>("import", "./pictures.js");
+        var files = await _script.InvokeAsync<File[]>("getFiles", _input);
+        var upload = Model.AddAsync(files.Select((file, index) => new ChosenPicture(file.Name, file.Size, () => ShrinkAsync(index))));
+        await Changed.InvokeAsync();
+        await upload;
+        await _script.InvokeVoidAsync("clear", _input);
+        await Changed.InvokeAsync();
+        // It lost the focus, because it didn't work during the upload.
+        await FocusAsync();
+    }
+
+    private async Task<byte[]?> ShrinkAsync(int index)
+    {
+        // Shows the picture before this one, which is there now.
+        StateHasChanged();
+        return await _script!.InvokeAsync<byte[]?>("shrink", _input, index, PictureLimits.LongestSide);
+    }
+
+    private async Task RemoveAsync(Guid id)
+    {
+        Model.Remove(id);
+        await Changed.InvokeAsync();
+        // The button with the focus is gone.
+        await FocusAsync();
+    }
+
+    private async Task FocusAsync()
+    {
+        if (Model.CanAdd)
+            await _input.FocusAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_script is not null)
+            await _script.DisposeAsync();
+    }
+
+    private record File(string Name, long Size);
+}
