@@ -4,41 +4,48 @@
     @foreach (var place in Model.Places)
     {
         <li @key="place.Number">
-            <span>@place.Name</span>
-            @if (place.CanInvite)
+            @if (place.NewPerson is { } newPerson)
             {
-                <button type="button" class="quiet" disabled="@Model.InviteCommand.IsRunning" aria-label="@InviteLabel(place)"
-                        @onclick="() => InviteAsync(place)">@InviteText(place)</button>
+                <form @onsubmit="() => AddAsync(place)">
+                    <div class="field">
+                        <input @ref="_fields[place.Number]" name="person" autocomplete="off" required
+                               placeholder="@Texts["PersonNameOrEmail"]" aria-label="@place.Name: @Texts["PersonNameOrEmail"]"
+                               aria-describedby="person-help" @bind="newPerson.Text" />
+                        <button type="submit" class="quiet" disabled="@Model.AddPersonCommand.IsRunning">@Texts["AddPerson"]</button>
+                        @InviteButton(place)
+                    </div>
+                    <FormStatus Error="@newPerson.Error" />
+                </form>
             }
-            @if (place.Removal is not null)
+            else if (place.Removal is not null)
             {
+                <span>@place.Name</span>
+                @if (place.CanInvite)
+                {
+                    @InviteButton(place)
+                }
                 <DeleteButton @key="place.Removal" Model="place.Removal" Action="@Texts["Remove"]" HasIcon ItemName="@place.Name"
                               Question="@Texts["RemovePersonQuestion", place.Name]" Deleted="() => RemoveAsync(place)" />
             }
+            else if (place.Invitation?.Link is null)
+            {
+                <div class="field">
+                    <input readonly value="@place.Name" aria-label="@place.Name" />
+                    @InviteButton(place)
+                </div>
+            }
             @if (place.Invitation is { } invitation)
             {
-                <small>@Texts["InvitedUntil", invitation.Until]</small>
                 @if (invitation.Link is not null)
                 {
-                    <InvitationLink @key="invitation.Link" Link="@invitation.Link" Label="@Texts["InvitationLink", place.Name]" />
+                    @* In a free place, the link comes in place of the field and its buttons. *@
+                    <InvitationLink @key="invitation.Link" Link="@invitation.Link" Label="@Texts["InvitationLink", place.Name]"
+                                    HasFocus="place.Removal is null" />
                 }
+                <small>@Texts["InvitedUntil", invitation.Until]</small>
                 <DeleteButton @key="invitation.Cancellation" Model="invitation.Cancellation" Action="@Texts["CancelInvitation"]" ItemName="@place.Name"
                               Question="@Texts["CancelInvitationQuestion", place.Name]" Deleted="() => RemoveInvitationAsync(place)" />
             }
-        </li>
-    }
-    @if (Model.HasFreePlace)
-    {
-        <li>
-            <form @onsubmit="AddAsync">
-                <div class="with-button">
-                    <input name="person" autocomplete="off" required placeholder="@Texts["PersonNameOrEmail"]" aria-label="@Texts["PersonNameOrEmail"]"
-                           aria-describedby="person-help" @bind="Model.NewPerson" />
-                    <button type="submit" class="quiet" disabled="@Model.AddPersonCommand.IsRunning">@Texts["AddPerson"]</button>
-                </div>
-                <small id="person-help">@Texts["PersonHelp"]</small>
-                <FormStatus Error="@Model.PersonError" />
-            </form>
         </li>
     }
 </ul>
@@ -47,16 +54,21 @@
 {
     <p class="error" role="alert">@Model.InviteError</p>
 }
+@if (Model.HasFreePlace)
+{
+    <p id="person-help">@Texts["PersonHelp"]</p>
+}
+else
+{
+    <p>@Texts["NoFreePlace"]</p>
+}
 @if (Model.Places.Any(x => x.CanInvite))
 {
     <p>@Texts["InviteHelp"]</p>
 }
-@if (!Model.HasFreePlace)
-{
-    <p>@Texts["NoFreePlace"]</p>
-}
 
 @code {
+    private readonly Dictionary<ushort, ElementReference> _fields = [];
     private ElementReference _status;
 
     [Parameter, EditorRequired]
@@ -68,19 +80,29 @@
     [Parameter]
     public EventCallback Changed { get; set; }
 
-    private async Task AddAsync()
+    // The label is for people who can't see the list, so they hear which place it is for.
+    private RenderFragment InviteButton(MenuPlace place)
     {
-        await Model.AddPersonCommand.ExecuteAsync(null);
-        await Changed.InvokeAsync();
-        // The form with the focus is gone.
-        if (!Model.HasFreePlace)
-            await _status.FocusAsync(preventScroll: true);
+        var text = place.Invitation is null ? Texts["Invite"] : Texts["NewLink"];
+        return
+            @<button type="button" class="quiet" disabled="@Model.InviteCommand.IsRunning" aria-label="@text @place.Name"
+                     @onclick="() => InviteAsync(place)">@text</button>;
     }
 
-    private string InviteText(MenuPlace place) => place.Invitation is null ? Texts["Invite"] : Texts["NewLink"];
+    private async Task AddAsync(MenuPlace place)
+    {
+        await Model.AddPersonCommand.ExecuteAsync(place);
+        await Changed.InvokeAsync();
+        // The field stays after an error, or when the person got another place.
+        if (Model.Places.Any(x => x.Number == place.Number && x.NewPerson is not null))
+            return;
 
-    // So people who can't see the list hear which place it is for.
-    private string InviteLabel(MenuPlace place) => $"{InviteText(place)} {place.Name}";
+        // The field with the focus is gone, and people may want to add another one.
+        if (Model.Places.FirstOrDefault(x => x.NewPerson is not null) is { } next)
+            await _fields[next.Number].FocusAsync();
+        else
+            await _status.FocusAsync(preventScroll: true);
+    }
 
     private Task InviteAsync(MenuPlace place) => Model.InviteCommand.ExecuteAsync(place);
 

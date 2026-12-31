@@ -155,17 +155,18 @@ label.choice {
     grid-column: 1 / -1;
 }
 
-/* A field with its button inside, at the end. */
-.with-button {
+.combobox {
     display: grid;
+    position: relative;
 }
 
-.with-button > input,
-.with-button > button {
+/* The button for a new product is in the field, at the end. */
+.combobox > input,
+.combobox > button {
     grid-area: 1 / 1;
 }
 
-.with-button > button {
+.combobox > button {
     place-self: center end;
     margin-right: 0.4rem;
     padding: 0.2rem 0.6rem;
@@ -173,12 +174,8 @@ label.choice {
 }
 
 /* So a long name doesn't go below the button. */
-.with-button:has(> button) > input {
+.combobox:has(> button) > input {
     padding-right: 7rem;
-}
-
-.combobox {
-    position: relative;
 }
 
 .combobox ul {
@@ -421,6 +418,36 @@ main > [role=status] {
     flex: none;
 }
 
+/* A field with its buttons inside, at the end. They go below the text when there is no room, such as on a phone. */
+.field {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0 0.25rem;
+    padding-right: 0.4rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background: field;
+}
+
+.items .field > input {
+    flex: 1 1 10rem;
+    border: 0;
+    background: transparent;
+    outline: none;
+}
+
+.field:has(> input:focus-visible) {
+    outline: 2px solid var(--accent);
+}
+
+.field > button {
+    margin-block: 0.4rem;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.9rem;
+}
+
 /* The button stays next to the link, also on a phone. */
 .items .link {
     display: flex;
@@ -428,7 +455,7 @@ main > [role=status] {
 }
 
 .items form,
-.items .with-button,
+.items .field,
 .items .link,
 .items li > [role=group],
 .items li > p,
