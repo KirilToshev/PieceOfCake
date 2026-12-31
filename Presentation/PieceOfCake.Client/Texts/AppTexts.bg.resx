@@ -40,7 +40,7 @@
     <value>Добавяне на „{0}“</value>
   </data>
   <data name="AddPerson" xml:space="preserve">
-    <value>Добавяне на човек</value>
+    <value>Добавяне</value>
   </data>
   <data name="AddPictures" xml:space="preserve">
     <value>Добавяне на снимки</value>

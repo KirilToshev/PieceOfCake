@@ -38,15 +38,12 @@ Dependencies point inwards, towards Core.
 - `Infrastructure/PieceOfCake.DAL`: data access. Read `Infrastructure/PieceOfCake.DAL/CLAUDE.md` before changing it or its tests.
 - `Infrastructure/PieceOfCake.DbMigrator`: console app that applies the migrations and starting data. Runs before the Web API.
 - `Presentation/PieceOfCake.WebApi`: thin controllers, accounts, emails and dependency injection setup. No business logic. Also serves the web app, see `WebApp/`.
-- `Presentation/PieceOfCake.Client`: what the web app and the coming mobile app, for Android and iOS, share: calling the API, signing in, the logic behind each page (`...ViewModel`), and the texts. No Blazor or MAUI, and it depends only on Contracts.
-- `Presentation/PieceOfCake.Web`: the web app, in Blazor WebAssembly. It runs in the browser and only draws the pages. Read "Web app" below before changing it.
+- `Presentation/PieceOfCake.Client`: what the web app and the coming mobile app, for Android and iOS, share: calling the API, signing in, the logic behind each page (`...ViewModel`), and the texts. No Blazor or MAUI, and it depends only on Contracts. Read `Presentation/PieceOfCake.Web/CLAUDE.md` before changing it.
+- `Presentation/PieceOfCake.Web`: the web app, in Blazor WebAssembly. It runs in the browser and only draws the pages. Read `Presentation/PieceOfCake.Web/CLAUDE.md` before changing it.
 - `Infrastructure/Tests/PieceOfCake.DAL.Tests`: integration tests for the DAL. They need Docker.
 - `Presentation/Tests/PieceOfCake.WebApi.Tests`: sends HTTP requests to the whole app. They need Docker.
-- `Core/Tests/Unit Tests`: `PieceOfCake.Core.Tests`, `PieceOfCake.Application.Tests` and the shared `PieceOfCake.Tests.Common`.
 
 Folders on disk mirror the solution folders in `PieceOfCake.sln`. Keep them in step.
-
-Code is grouped by feature within Core, Contracts and Application (`DishFeature`, `IngredientFeature`, `MenuFeature`).
 
 ## Branches and CI/CD
 
@@ -56,8 +53,6 @@ CI/CD, Terraform and Azure are also a learning project. Explain each concept fir
 - `main`: the released version. Never commit or push to it. It only changes through a pull request from `develop`, and merging one triggers CD, so treat every merge as a release.
 - Merge `develop` into `main` with a merge commit, not squash or rebase, and keep `develop` afterwards. Otherwise the two histories drift apart and later pull requests conflict.
 - **CI** (`.github/workflows/ci.yml`): builds and runs all tests, builds both Docker images and checks the Terraform files, on every pull request and every push to `develop`. If `develop` turns red, fix it before adding more work.
-- **Plan** (`.github/workflows/plan.yml`): on every pull request, shows what merging would change in Azure. It signs in with an identity that can only read.
-- **CD** (`.github/workflows/deploy.yml`): on every merge to `main`, builds the Web API and migrator images and pushes them to GitHub Container Registry, tagged with the commit id. After an approval it applies `infra/main`, runs the migrator and then updates the Web API, see `docs/azure.md`.
 - A GitHub ruleset protects `main`: pull requests only, all four checks must pass, no force pushes or deletion. It is defined in `infra/bootstrap/ruleset.tf`, so change it there and apply `bootstrap` by hand.
 - The checks are the `name`s of the jobs in `ci.yml` and `plan.yml`: `Build and test`, `Build images`, `Check Terraform` and `Plan Azure changes`. Renaming one blocks every merge until the ruleset is updated too.
 - The repo and its workflow logs are public. Never commit or print secrets.
@@ -80,12 +75,6 @@ The plan and what we learned are in `docs/azure.md`.
 
 ## Web app
 
-- A `.razor` file only draws and passes on clicks. What it shows and does goes in a view model in `PieceOfCake.Client`, so the mobile app can use it too.
-- View models use `CommunityToolkit.Mvvm`: `[ObservableProperty]` for values and `[RelayCommand]` for actions. They get data through `ApiClient`, which returns a `Result` with a text for the user.
-- Every page needs a signed-in user, unless it has `[AllowAnonymous]`. That only decides what people see. The API does the real check.
-- Texts go in `AppTexts.resx` and `AppTexts.bg.resx`. The server picks the language: the one the user chose with the flags at the top, or else the one of the browser. A new choice loads the page again, because a running app can't change its language.
-- The pages and files must load without the database, because the free one sleeps. So the login cookie is only sent to `/api`.
-- Blazor removes unused code when it is published. After adding a package, also try the web app from the Docker image.
 - Testing the web app using a browser only when specificaly asked for in the prompt. Oterwise skip the browser clicking tests and let the developer test them localy.
 
 ## Conventions

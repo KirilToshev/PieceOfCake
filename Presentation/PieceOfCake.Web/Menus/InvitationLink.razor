@@ -3,11 +3,12 @@
 @* The link that the owner of a menu sends to someone. *@
 <div class="link">
     <input readonly value="@Link" aria-label="@Label" />
-    <button type="button" @onclick="CopyAsync">@Texts["Copy"]</button>
+    <button @ref="_copy" type="button" @onclick="CopyAsync">@Texts["Copy"]</button>
 </div>
 <small role="status">@(_copyStatus ?? Texts["InvitationLinkHelp"])</small>
 
 @code {
+    private ElementReference _copy;
     private string? _copyStatus;
 
     [Parameter, EditorRequired]
@@ -15,6 +16,18 @@
 
     [Parameter, EditorRequired]
     public required string Label { get; set; }
+
+    /// <summary>
+    /// For when the button that made the link is gone, so people can copy it at once.
+    /// </summary>
+    [Parameter]
+    public bool HasFocus { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && HasFocus)
+            await _copy.FocusAsync();
+    }
 
     private async Task CopyAsync()
     {

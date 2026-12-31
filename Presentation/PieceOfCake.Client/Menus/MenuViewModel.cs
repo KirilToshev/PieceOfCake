@@ -38,18 +38,9 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
     public partial IReadOnlyList<MenuPlace> Places { get; private set; } = [];
 
     /// <summary>
-    /// Places with an invitation don't count, because the invited person can still take them.
+    /// Places with an invitation don't count.
     /// </summary>
-    public bool HasFreePlace => Places.Any(x => x is { Removal: null, Invitation: null });
-
-    /// <summary>
-    /// Who gets the first free place: a name, or the email address of someone with an account.
-    /// </summary>
-    [ObservableProperty]
-    public partial string NewPerson { get; set; } = "";
-
-    [ObservableProperty]
-    public partial string? PersonError { get; private set; }
+    public bool HasFreePlace => Places.Any(x => x.NewPerson is not null);
 
     [ObservableProperty]
     public partial string? InviteError { get; private set; }
@@ -97,7 +88,7 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
     private async Task LoadAsync(Guid id, CancellationToken cancellationToken)
     {
         (_menu, Menu, Error, FillError, Deletion, Leaving) = (null, null, null, null, null, null);
-        (NewPerson, PersonError, InviteError, PersonStatus) = ("", null, null, null);
+        (Places, InviteError, PersonStatus) = ([], null, null);
         _links.Clear();
         var result = await api.GetAsync<MenuGetDto>(Url(id), cancellationToken);
         if (result.IsSuccess)
@@ -127,14 +118,16 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
             FillError = texts.ExplainMenuError(result.Error);
     }
 
+    /// <summary>
+    /// Adds who is in the field of a place. The API chooses the place, and that can be another one: the first that is free.
+    /// </summary>
     [RelayCommand]
-    private async Task AddPersonAsync()
+    private async Task AddPersonAsync(MenuPlace place)
     {
-        var person = NewPerson.Trim();
-        if (_menu is not { } menu || person.Length == 0)
+        if (_menu is not { } menu || place.NewPerson is not { } newPerson || newPerson.Text.Trim() is not { Length: > 0 } person)
             return;
 
-        (PersonError, InviteError, PersonStatus) = (null, null, null);
+        (newPerson.Error, InviteError, PersonStatus) = (null, null, null);
         var result = await api.PostAsync<MenuGetDto>(
             $"{Url(menu.Id)}/people",
             person.Contains('@') ? new MenuPersonAddDto(Email: person) : new MenuPersonAddDto(Name: person));
@@ -143,12 +136,19 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
 
         if (result.IsFailure)
         {
-            PersonError = texts.ExplainMenuError(result.Error);
+            newPerson.Error = texts.ExplainMenuError(result.Error);
             return;
         }
 
+        // The first free place is taken now. What people typed there moves to the field that they used, so it isn't lost.
+        if (Places.FirstOrDefault(x => x.NewPerson is not null)?.NewPerson is { } first)
+        {
+            (newPerson.Text, newPerson.Error) = (first.Text, first.Error);
+            (first.Text, first.Error) = ("", null);
+        }
+
         Show(result.Value);
-        (NewPerson, PersonStatus) = ("", texts["Added", person]);
+        PersonStatus = texts["Added", person];
     }
 
     /// <summary>
@@ -166,7 +166,7 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
             People = [.. _menu.People.Where(x => x.Place != place.Number)],
             Invitations = InvitationsExcept(_menu, place)
         });
-        (PersonError, InviteError, PersonStatus) = (null, null, texts["Removed", place.Name]);
+        (InviteError, PersonStatus) = (null, texts["Removed", place.Name]);
     }
 
     /// <summary>
@@ -178,7 +178,7 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
         if (_menu is not { } menu || !place.CanInvite)
             return;
 
-        (PersonError, InviteError, PersonStatus) = (null, null, null);
+        (InviteError, PersonStatus) = (null, null);
         var result = await api.PostAsync<MenuInvitationCreatedDto>($"{Url(menu.Id)}/invitations/{place.Number}", new { });
         if (_menu?.Id != menu.Id)
             return;
@@ -204,7 +204,7 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
             return;
 
         Show(_menu with { Invitations = InvitationsExcept(_menu, place) });
-        (PersonError, InviteError, PersonStatus) = (null, null, texts["InvitationCancelled", place.Name]);
+        (InviteError, PersonStatus) = (null, texts["InvitationCancelled", place.Name]);
     }
 
     private static MenuInvitationGetDto[] InvitationsExcept(MenuGetDto menu, MenuPlace place) =>
@@ -243,7 +243,11 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
                 invitation is null ? null : new(
                     MenuDates.Day(DateOnly.FromDateTime(invitation.ExpiresAt.LocalDateTime)),
                     _links.GetValueOrDefault(number),
-                    new DeleteViewModel(api, $"{url}/invitations/{number}", texts.ExplainMenuError)));
+                    new DeleteViewModel(api, $"{url}/invitations/{number}", texts.ExplainMenuError)),
+                // What people typed stays when only another place changes.
+                person is null && invitation is null
+                    ? Places.FirstOrDefault(x => x.Number == number)?.NewPerson ?? new NewPersonViewModel()
+                    : null);
         }
 
         // These can have an open question, so they stay when only the people or the dishes change.
