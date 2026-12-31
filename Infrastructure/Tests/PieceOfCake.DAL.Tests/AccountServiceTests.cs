@@ -6,6 +6,7 @@ using PieceOfCake.Contracts.IngredientFeature;
 using PieceOfCake.Contracts.MenuFeature;
 using PieceOfCake.Application.MenuFeature.Services;
 using PieceOfCake.Core.Common.Enumerations;
+using PieceOfCake.Core.DishFeature.Enumerations;
 
 namespace PieceOfCake.DAL.Tests;
 
@@ -68,6 +69,16 @@ public class AccountServiceTests(SqlServerFixture sqlServer) : DatabaseTests(sql
                 .ExecuteUpdateAsync(x => x.SetProperty(product => product.Visibility, Visibility.Public));
         }
 
+        // Anna wants to share one that stays, and reviewed one of someone else.
+        using (var unitOfWork = NewUnitOfWork())
+        {
+            var dishesByName = (await unitOfWork.DishRepository.GetAsync(None)).ToDictionary(x => x.Name.Value);
+            foreach (var name in new[] { "Unused", "In menu of others", "Of someone else" })
+                Assert.True(dishesByName[name].SubmitForApproval(DateTimeOffset.UtcNow).IsSuccess);
+            Assert.True(dishesByName["Of someone else"].Reject(anna.Id, "Too salty.", DateTimeOffset.UtcNow, Resources).IsSuccess);
+            await unitOfWork.SaveAsync(None);
+        }
+
         await AddMenu(anna, "In own menu", anna, CurrentUser);
         await AddMenu(anna, "Public", CurrentUser);
         // Older menus can contain private dishes of others. New ones can't, so these change their owner afterwards.
@@ -78,7 +89,7 @@ public class AccountServiceTests(SqlServerFixture sqlServer) : DatabaseTests(sql
                 await context.Menus.Where(x => x.Id == id).ExecuteUpdateAsync(x => x.SetProperty(menu => menu.OwnerId, newOwner));
 
         using (var unitOfWork = NewUnitOfWork())
-            await new AccountService(unitOfWork, anna).DeleteMyAccountAsync(None);
+            await new AccountService(Resources, unitOfWork, anna).DeleteMyAccountAsync(None);
 
         await using var newContext = NewContext();
         Assert.Equal([CurrentUser.Id], await newContext.Users.Select(x => x.Id).ToListAsync());
@@ -90,6 +101,12 @@ public class AccountServiceTests(SqlServerFixture sqlServer) : DatabaseTests(sql
             ("Of someone else", CurrentUser.Id, Visibility.Private), ("Public", null, Visibility.Public)
         ];
         Assert.Equal(expected, dishes.Select(x => (x.Name.Value, x.OwnerId, x.Visibility)).OrderBy(x => x.Value));
+        Assert.All(dishes, x => Assert.False(x.Review.IsWaiting));
+        Assert.Equal(DishState.Draft, dishes.Single(x => x.Name == "In menu of others").DishState.State);
+        // The rest of the review stays.
+        var reviewed = dishes.Single(x => x.Name == "Of someone else");
+        Assert.Equal((null, "Too salty."), (reviewed.Review.ReviewerId, reviewed.Review.RejectionReason));
+        Assert.NotNull(reviewed.Review.ReviewedAt);
         // The products of the dishes that stay, with the same names.
         var products = await newContext.Products.ToListAsync();
         var startingProducts = products.Where(x => x.OwnerId is null && x.Visibility == Visibility.Public && x.Name != "Public");

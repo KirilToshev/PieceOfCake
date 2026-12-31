@@ -36,11 +36,18 @@ A family or an office often shares one internet address, so these limits are hig
 - Everyone can see a **public** dish. The owner and people with `canEdit` can change and delete it.
 - The list of dishes shows your own ones. A search looks through your own and all public ones. This is the same for administrators, so their own dishes don't get lost. They open a private dish of someone else by its address, or ask the search explicitly to include private dishes.
 - A menu is planned from the public dishes and the private ones of its owner. Everyone who eats from the menu can open the recipe of such a private dish. So can the owner of an older menu, which can still contain private dishes of others. They can't change it, and don't find it in their own list or search.
-- The owner can ask to make a dish public. Then someone with `canReview` **approves** or **rejects** it. It stays private while it waits, and also after a rejection. This review comes after the first version of the web app. Until then every new dish stays private, and only the starting dishes are public.
+- The owner can ask to make a dish public, and so can an administrator. Then someone with `canReview` **approves** or **rejects** it, also when it is their own. It stays private while it waits, and also after a rejection. Whoever can ask can also take the request back.
+- Reviewers get a list of all dishes that wait, the oldest request first. They see whose dish it is, like with private products, and which new products become public with it.
+- A reviewer can only decide about the recipe they have read. When the owner changes the dish and asks again in the meantime, the reviewer has to open it again.
 - An approved dish also stores **who approved it and when**.
 - A rejected dish stores **who rejected it, when and why**. The reason is required, and the owner can see it.
-- When the owner changes a public dish, it becomes private and needs a new review. Who approved it and when is cleared. When someone with `canEdit` or an administrator changes it, it stays public, because we trust them.
-- Editing a rejected dish clears the rejection.
+- The owner sees when it was approved or rejected, but **not by whom**, because that can be the email address of someone without a display name. Reviewers and administrators see the name. People who only have the dish in a menu see nothing of the review.
+- A reviewer can also **take back an approval**, with a reason. The dish is then rejected and private again. Its products stay public. This doesn't work for a public dish without an owner, because nobody would improve it.
+- When the owner changes a public dish, or one that waits, it becomes a private draft. Who approved it and when is cleared, and the owner has to **ask again**. The form says so before they save.
+- When someone with `canEdit` changes a public dish, it stays public, because we trust them. That also counts for their own public dishes. A dish of their own that isn't public yet needs a review like any other.
+- When an administrator changes a dish, it stays public or keeps waiting.
+- Editing a rejected dish clears the rejection. The owner has to change it before they can ask again.
+- There is no button to make a public dish private again. Agreed on 2026-12-31, and it can still come later.
 - Menus that already contain a dish keep it after a change, also when it became private, and show the new recipe. Keeping the old version for others until the new one is approved comes later.
 
 ### Products
@@ -117,8 +124,9 @@ They can't take away their own role or their own `canManageAdmin`. So there is a
 |---|---|---|---|---|
 | Add dishes, change and delete their own | Yes | Yes | Yes | Yes |
 | See private products of others | No | Yes | Yes | Yes |
+| Ask to make a dish public | Their own | Their own | Their own | Yes |
 | See all dishes that wait for approval | No | No | Yes | Yes |
-| Approve and reject dishes, also their own | No | No | Yes | Yes |
+| Approve and reject dishes, also their own, and take back an approval | No | No | Yes | Yes |
 | Change and delete public dishes of others | No | Yes | No | Yes |
 | See, change and delete private dishes of others | No | No | No | Yes |
 | Add products, change and delete their own private ones | Yes | Yes | Yes | Yes |
@@ -143,7 +151,7 @@ Nobody can delete something that is still in use, not even an administrator, bec
 People can delete their own account on the page `/account`, which the app stores require too. They have to type their password, because it can't be undone. Private things go, and shared things stay:
 
 - Their menus are deleted, also for the people linked to them.
-- Their public dishes stay without an owner, and so do the private ones that menus of others contain. Changing the public ones needs `canEdit`, and only an administrator can change the private ones. Their other dishes are deleted.
+- Their public dishes stay without an owner, and so do the private ones that menus of others contain. Changing the public ones needs `canEdit`, and only an administrator can change the private ones. Their other dishes are deleted. When a private dish that stays was waiting for approval, the request ends.
 - The same goes for their products: the public ones stay without an owner, and so do the private ones in dishes that stay. Their other products are deleted.
 - Their places in menus of others become empty.
 - Where they approved or rejected a dish, the date stays and the user is removed.

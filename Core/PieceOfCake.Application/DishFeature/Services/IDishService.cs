@@ -12,4 +12,29 @@ public interface IDishService : ICreateAndUpdateService<DishDto, DishCreateDto, 
     /// </summary>
     /// <param name="includePrivate">Also finds the private dishes of others. Only for administrators, who have to ask for it.</param>
     Task<Result<IReadOnlyCollection<DishDto>>> SearchAsync(string? text, bool includePrivate, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// All dishes that wait for approval, the one that waits longest first. Only for reviewers, which the Web API checks.
+    /// </summary>
+    Task<IReadOnlyCollection<DishDto>> GetAwaitingApprovalAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Asks the reviewers to make a private dish public. Only for its owner and administrators.
+    /// </summary>
+    Task<Result<DishDto>> AskForApprovalAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Takes back <see cref="AskForApprovalAsync"/>.
+    /// </summary>
+    Task<Result<DishDto>> WithdrawFromApprovalAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Makes a dish and its products public. Only for reviewers, which the Web API checks.
+    /// </summary>
+    Task<Result> ApproveAsync(Guid id, DishApproveDto approveDto, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Refuses a dish that waits for approval, or makes a public one private again. Only for reviewers, which the Web API checks.
+    /// </summary>
+    Task<Result> RejectAsync(Guid id, DishRejectDto rejectDto, CancellationToken cancellationToken);
 }

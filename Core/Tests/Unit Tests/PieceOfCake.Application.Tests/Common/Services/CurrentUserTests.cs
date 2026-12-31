@@ -40,6 +40,46 @@ public class CurrentUserTests : TestsBase
     }
 
     [Fact]
+    public void Dish_Should_Be_Reviewed_By_Reviewers_And_Asked_For_By_Its_Owner ()
+    {
+        var reviewer = _user with { CanReview = true };
+        string Rights (ICurrentUser user, Guid? ownerId, string state)
+        {
+            var example = GetRequiredService<IDishFakes>().Lunch();
+            var dish = Dish.Create(ownerId, "Soup", "Boil.", 2, example.MealOfTheDayTypes, example.Ingredients, Resources).Value;
+            if (state == "waiting")
+                dish.SubmitForApproval(DateTimeOffset.UtcNow);
+            if (state == "public")
+                dish.MakePublic(Resources, GetRequiredService<IUnitOfWork>());
+
+            return string.Join(' ', new (string Name, bool IsAllowed)[]
+            {
+                ("see", user.CanSee(dish)), ("ask", user.CanAskForApproval(dish)), ("review", user.CanSeeReview(dish)),
+                ("approve", user.CanApprove(dish)), ("reject", user.CanReject(dish)), ("keep", user.KeepsReview(dish))
+            }.Where(x => x.IsAllowed).Select(x => x.Name));
+        }
+
+        var other = Guid.NewGuid();
+        foreach (var (user, ownerId, draft, waiting, isPublic) in new (ICurrentUser, Guid?, string, string, string)[]
+        {
+            (_user, _user.Id, "see ask review", "see ask review", "see ask review"),
+            (_user, other, "", "", "see"),
+            // Also their own dishes.
+            (reviewer, _user.Id, "see ask review", "see ask review approve reject", "see ask review reject"),
+            (reviewer, other, "", "see review approve reject", "see review reject"),
+            (reviewer, null, "", "see review approve reject", "see review"),
+            // Their own public dish needs no new review after a change.
+            (_editor, _user.Id, "see ask review", "see ask review", "see ask review keep"),
+            (_editor, other, "", "", "see keep"),
+            (_admin, other, "see ask review keep", "see ask review approve reject keep", "see ask review reject keep"),
+            (_admin, null, "see ask review keep", "see ask review approve reject keep", "see ask review keep")
+        })
+            Assert.Equal(
+                (draft, waiting, isPublic),
+                (Rights(user, ownerId, "draft"), Rights(user, ownerId, "waiting"), Rights(user, ownerId, "public")));
+    }
+
+    [Fact]
     public async Task Private_Product_Should_Be_Seen_And_Changed_By_Its_Owner_And_Editors_But_Only_Seen_By_Reviewers ()
     {
         var reviewer = _user with { CanReview = true };

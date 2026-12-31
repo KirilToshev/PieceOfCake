@@ -29,6 +29,14 @@
                 <p>@string.Join(", ", dish.MealOfTheDayTypes.Select(x => x.Name))</p>
                 <p>@Texts["Servings", dish.ServingSize]</p>
                 <PrivateMark Dish="dish" />
+                @if (dish.Review is { RequestedAt: not null })
+                {
+                    <p><span class="mark">@Texts["WaitsForApproval"]</span></p>
+                }
+                else if (dish.Review is { RejectionReason: not null })
+                {
+                    <p><span class="mark">@Texts["Rejected"]</span></p>
+                }
             </li>
         }
     </ul>

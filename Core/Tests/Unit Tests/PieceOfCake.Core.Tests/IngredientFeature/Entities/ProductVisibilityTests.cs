@@ -132,12 +132,12 @@ public class ProductVisibilityTests : TestsBase
         var (dish, dishOfBoris) = (AddDish(_anna, salt, tahini, cumin), AddDish(_boris, ofBoris));
 
         // Nobody asked for a review yet.
-        Assert.True((await dish.ApproveAsync(Resources, _unitOfWork, None)).IsFailure);
+        Assert.True((await dish.ApproveAsync(_boris, DateTimeOffset.UtcNow, Resources, _unitOfWork, None)).IsFailure);
         Assert.Equal((Visibility.Private, Visibility.Private), (dish.Visibility, tahini.Visibility));
 
-        Assert.True(dish.SubmitForApproval().IsSuccess);
+        Assert.True(dish.SubmitForApproval(DateTimeOffset.UtcNow).IsSuccess);
         Assert.Equal(Visibility.Private, tahini.Visibility);
-        Assert.True((await dish.ApproveAsync(Resources, _unitOfWork, None)).IsSuccess);
+        Assert.True((await dish.ApproveAsync(_boris, DateTimeOffset.UtcNow, Resources, _unitOfWork, None)).IsSuccess);
 
         Assert.Equal(Visibility.Public, dish.Visibility);
         Assert.Equal([salt, tahini, cumin, unused], _products);

@@ -24,9 +24,10 @@ public record AccountDeleteDto(string Password);
 
 /// <param name="DisplayName">What others see instead of the email address. Empty when the user never chose one.</param>
 /// <param name="CanEdit">May change and delete what everyone shares, such as products. The apps only show those buttons then.</param>
+/// <param name="CanReview">May approve and reject dishes.</param>
 /// <param name="CanManageAdmin">May take the admin role away from others, and choose who else can.</param>
 public record AccountGetDto(
-    Guid Id, string Email, string? DisplayName, IEnumerable<string> Roles, bool CanEdit, bool CanManageAdmin, UserSettingsDto Settings);
+    Guid Id, string Email, string? DisplayName, IEnumerable<string> Roles, bool CanEdit, bool CanReview, bool CanManageAdmin, UserSettingsDto Settings);
 
 /// <summary>
 /// What people choose for themselves.

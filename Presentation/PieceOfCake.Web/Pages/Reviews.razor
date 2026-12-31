@@ -1,0 +1,26 @@
+@page "/reviews"
+@attribute [Authorize(Policy = Policies.CanReview)]
+@inject ReviewListViewModel Model
+
+<PageTitle>@Texts["Reviews"] - PieceOfCake</PageTitle>
+<h1>@Texts["Reviews"]</h1>
+
+<LoadStatus Command="Model.LoadCommand" Error="@Model.Error" TryAgain="LoadAsync">
+    <p role="status">@Model.Hint</p>
+    <ul class="cards">
+        @foreach (var dish in Model.Dishes)
+        {
+            <li class="card" @key="dish.Id">
+                <h2><a href="dishes/@dish.Id">@dish.Name</a></h2>
+                <p>@dish.Status</p>
+                <p>@dish.Owner</p>
+            </li>
+        }
+    </ul>
+</LoadStatus>
+
+@code {
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private Task LoadAsync() => Model.LoadCommand.ExecuteAsync(null);
+}

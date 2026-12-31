@@ -8,7 +8,11 @@ public record DishDto : IdNameDto<Guid>, IOwnedDto
     public required string Description { get; init; }
     public required int ServingSize { get; init; }
     public required IEnumerable<MealOfTheDayTypeDto> MealOfTheDayTypes { get; init; }
-    public required string DishState { get; init; }
+
+    /// <summary>
+    /// Where the dish is in the review. Only for people who get the <see cref="Review"/> too.
+    /// </summary>
+    public string? DishState { get; init; }
 
     /// <summary>
     /// Most people can't see a private dish. Everyone can see the others.
@@ -16,5 +20,11 @@ public record DishDto : IdNameDto<Guid>, IOwnedDto
     public required bool IsPrivate { get; init; }
 
     public required bool CanChange { get; init; }
+
+    /// <summary>
+    /// Empty for everyone who isn't the owner, a reviewer or an administrator.
+    /// </summary>
+    public DishReviewDto? Review { get; init; }
+
     public required IEnumerable<IngredientDto> Ingredients { get; init; }
 }

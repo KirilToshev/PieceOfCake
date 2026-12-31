@@ -90,8 +90,8 @@ public class ProductTests(SqlServerFixture sqlServer) : DatabaseTests(sqlServer)
         using (var unitOfWork = NewUnitOfWork())
         {
             var entity = (await unitOfWork.DishRepository.GetByIdAsync(dish.Id, None))!;
-            Assert.True(entity.SubmitForApproval().IsSuccess);
-            Assert.True((await entity.ApproveAsync(Resources, unitOfWork, None)).IsSuccess);
+            Assert.True(entity.SubmitForApproval(DateTimeOffset.UtcNow).IsSuccess);
+            Assert.True((await entity.ApproveAsync(anna.Id, DateTimeOffset.UtcNow, Resources, unitOfWork, None)).IsSuccess);
             await unitOfWork.SaveAsync(None);
         }
 

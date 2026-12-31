@@ -17,16 +17,16 @@ public class RejectedState : DishState
     {
         return Result.Failure<DishState>(_resources.GenereteSentence(x =>
         x.UserErrors.InvalidStateTransition,
-        x => nameof(Enumerations.DishState.Rejected),
-        x => nameof(Enumerations.DishState.Active)));
+        x => x.CommonTerms.DishState(Enumerations.DishState.Rejected),
+        x => x.CommonTerms.DishState(Enumerations.DishState.Active)));
     }
 
     public override Result<DishState> AwaitingApproval (Func<Result> callback)
     {
         return Result.Failure<DishState>(_resources.GenereteSentence(x =>
         x.UserErrors.InvalidStateTransition,
-        x => nameof(Enumerations.DishState.Rejected),
-        x => nameof(Enumerations.DishState.AwaitingApproval)));
+        x => x.CommonTerms.DishState(Enumerations.DishState.Rejected),
+        x => x.CommonTerms.DishState(Enumerations.DishState.AwaitingApproval)));
     }
 
     public override Result<DishState> Draft (Func<Result> callback)

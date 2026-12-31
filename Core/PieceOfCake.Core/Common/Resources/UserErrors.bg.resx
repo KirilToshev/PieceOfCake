@@ -135,6 +135,12 @@
   <data name="DishMustHaveMenuOfTheDayType" xml:space="preserve">
     <value>Изберете поне едно хранене, например закуска или обяд.</value>
   </data>
+  <data name="DishReviewIsOutdated" xml:space="preserve">
+    <value>Междувременно ястието беше променено или разгледано. Отворете го отново, за да видите как е сега.</value>
+  </data>
+  <data name="DishWithoutOwner" xml:space="preserve">
+    <value>Ястието няма собственик, който да го подобри, затова не може да бъде отхвърлено. Редактор може да го промени.</value>
+  </data>
   <data name="DisplayNameHasAtSign" xml:space="preserve">
     <value>Името не може да съдържа @, защото другите могат да го помислят за имейл адрес.</value>
   </data>
@@ -237,6 +243,9 @@
   <data name="OnlyEditorCanChange" xml:space="preserve">
     <value>Публичен продукт може да се променя или изтрива само от редактор, защото и други могат да го използват.</value>
   </data>
+  <data name="OnlyOwnerCanAskForReview" xml:space="preserve">
+    <value>Само собственикът на ястието или администратор може да поиска то да стане публично.</value>
+  </data>
   <data name="OnlyOwnerCanChange" xml:space="preserve">
     <value>{0}: само собственикът или администратор може да го променя или изтрива.</value>
   </data>
@@ -278,6 +287,12 @@
   </data>
   <data name="QuantityMustBeGraterThanZero" xml:space="preserve">
     <value>Всяко количество трябва да е по-голямо от нула.</value>
+  </data>
+  <data name="RejectionReasonExceedsMaxLength" xml:space="preserve">
+    <value>Причината не може да бъде по-дълга от {0} символа.</value>
+  </data>
+  <data name="RejectionReasonIsMandatory" xml:space="preserve">
+    <value>Напишете защо отхвърляте ястието, за да може собственикът да го подобри.</value>
   </data>
   <data name="SequenceContainsNoElements" xml:space="preserve">
     <value>Съдържанието на колекцията е празно.</value>

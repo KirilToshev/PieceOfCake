@@ -35,6 +35,9 @@ public class LockedEndpointsTests(ApiFixture api)
         Assert.Equal(expected, await FindRefused(api.CreateClient(), HttpStatusCode.Unauthorized));
     }
 
+    private static readonly string[] _forReviewers =
+        ["GET /api/dishes/awaiting-approval", "POST /api/dishes/{id:guid}/approve", "POST /api/dishes/{id:guid}/reject"];
+
     [Theory]
     [InlineData(ApiFixture.NoClaims)]
     [InlineData(Claims.CanReview)]
@@ -42,7 +45,8 @@ public class LockedEndpointsTests(ApiFixture api)
     [InlineData(Claims.CanManageAdmin)]
     public async Task These_Endpoints_Should_Need_A_Claim_Or_Role (string access) =>
         Assert.Equal(
-            [
+            new[]
+            {
                 "DELETE /api/claims/{claim}/users/{userId:guid}",
                 "DELETE /api/meal-of-the-day-types/{id:guid}", "DELETE /api/measure-units/{id:guid}",
                 "DELETE /api/roles/{role}/users/{userId:guid}",
@@ -52,17 +56,18 @@ public class LockedEndpointsTests(ApiFixture api)
                 "POST /api/roles/{role}/users",
                 "PUT /api/meal-of-the-day-types/{id:guid}", "PUT /api/meal-of-the-day-types/{id:guid}/position",
                 "PUT /api/measure-units/{id:guid}"
-            ],
+            }.Concat(access == Claims.CanReview ? [] : _forReviewers).Order(StringComparer.Ordinal),
             await FindRefused(api.CreateSignedInClient(access), HttpStatusCode.Forbidden));
 
     [Fact]
-    public async Task Only_Administrators_Should_Use_These_Endpoints () =>
+    public async Task Editors_Should_Not_Use_These_Endpoints () =>
         Assert.Equal(
-            [
+            new[]
+            {
                 "DELETE /api/claims/{claim}/users/{userId:guid}", "DELETE /api/roles/{role}/users/{userId:guid}",
                 "GET /api/claims/{claim}/users", "GET /api/roles/{role}/users", "GET /api/users",
                 "POST /api/claims/{claim}/users", "POST /api/roles/{role}/users"
-            ],
+            }.Concat(_forReviewers).Order(StringComparer.Ordinal),
             await FindRefused(api.CreateSignedInClient(Claims.CanEdit), HttpStatusCode.Forbidden));
 
     [Fact]

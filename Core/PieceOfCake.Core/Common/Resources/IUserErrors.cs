@@ -20,6 +20,11 @@ public interface IUserErrors
     public string ItemIsInUse { get; }
     public string OnlyAdminCanSearchPrivateDishes { get; }
     public string OnlyEditorCanChange { get; }
+    public string DishReviewIsOutdated { get; }
+    public string DishWithoutOwner { get; }
+    public string OnlyOwnerCanAskForReview { get; }
+    public string RejectionReasonExceedsMaxLength { get; }
+    public string RejectionReasonIsMandatory { get; }
     public string OnlyOwnerCanChange { get; }
     public string OnlyOwnerOrEditorCanChange { get; }
     public string PeriodStartDateLaterThanEndDate { get; }

@@ -1,7 +1,9 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PieceOfCake.Contracts.DishFeature;
 using PieceOfCake.Application.DishFeature.Services;
 using PieceOfCake.Core.Common.Resources;
+using PieceOfCake.WebApi.Accounts;
 
 namespace PieceOfCake.WebApi.Controllers;
 
@@ -22,5 +24,83 @@ public class DishesController(IDishService service, IResources resources)
         return result.IsSuccess
             ? Ok(result.Value)
             : Problem(result.Error, statusCode: StatusCodes.Status403Forbidden);
+    }
+
+    /// <summary>
+    /// The dishes that wait for approval, the one that waits longest first.
+    /// </summary>
+    [HttpGet("awaiting-approval")]
+    [Authorize(Policy = Policies.ReviewDishes)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public Task<IReadOnlyCollection<DishDto>> GetAwaitingApproval (CancellationToken cancellationToken) =>
+        service.GetAwaitingApprovalAsync(cancellationToken);
+
+    /// <summary>
+    /// Asks the reviewers to make your dish public. Administrators can also ask it for the dishes of others.
+    /// </summary>
+    [HttpPost("{id:guid}/approval-request")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<DishDto>> AskForApproval (Guid id, CancellationToken cancellationToken)
+    {
+        var result = await service.AskForApprovalAsync(id, cancellationToken);
+        return result.IsSuccess
+            ? result.Value
+            : await FailureAsync(id, result.Error, StatusCodes.Status400BadRequest, cancellationToken);
+    }
+
+    /// <summary>
+    /// Takes back the request. The dish stays private.
+    /// </summary>
+    [HttpDelete("{id:guid}/approval-request")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<DishDto>> WithdrawFromApproval (Guid id, CancellationToken cancellationToken)
+    {
+        var result = await service.WithdrawFromApprovalAsync(id, cancellationToken);
+        return result.IsSuccess
+            ? result.Value
+            : await FailureAsync(id, result.Error, StatusCodes.Status400BadRequest, cancellationToken);
+    }
+
+    /// <summary>
+    /// Makes a dish that waits for approval public, together with its products.
+    /// </summary>
+    [HttpPost("{id:guid}/approve")]
+    [Authorize(Policy = Policies.ReviewDishes)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> Approve (Guid id, DishApproveDto approveDto, CancellationToken cancellationToken)
+    {
+        var result = await service.ApproveAsync(id, approveDto, cancellationToken);
+        return result.IsSuccess ? NoContent() : await ReviewFailureAsync(id, result.Error, cancellationToken);
+    }
+
+    /// <summary>
+    /// Refuses a dish that waits for approval, or makes a public one private again. The owner can read the reason.
+    /// </summary>
+    [HttpPost("{id:guid}/reject")]
+    [Authorize(Policy = Policies.ReviewDishes)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> Reject (Guid id, DishRejectDto rejectDto, CancellationToken cancellationToken)
+    {
+        var result = await service.RejectAsync(id, rejectDto, cancellationToken);
+        return result.IsSuccess ? NoContent() : await ReviewFailureAsync(id, result.Error, cancellationToken);
+    }
+
+    /// <summary>
+    /// Reviewers can't change most dishes, so here that isn't the reason for a refusal.
+    /// </summary>
+    private async Task<ActionResult> ReviewFailureAsync (Guid id, string error, CancellationToken cancellationToken)
+    {
+        var dish = await service.GetByIdAsync(id, cancellationToken);
+        return Problem(error, statusCode: dish.IsFailure ? StatusCodes.Status404NotFound : StatusCodes.Status400BadRequest);
     }
 }

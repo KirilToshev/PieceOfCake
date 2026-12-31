@@ -8,6 +8,10 @@
 
 <LoadStatus Command="Model.LoadCommand" Error="@Model.Error" TryAgain="LoadAsync">
     <form class="card wide" @onsubmit="SaveAsync">
+        @if (Model.ReviewNotice is not null)
+        {
+            <p class="preparation">@Model.ReviewNotice</p>
+        }
         <label>
             @Texts["Name"]
             <input name="name" autocomplete="off" required @bind="Model.Name" />

@@ -25,19 +25,31 @@ public partial class DishViewModel(ApiClient api, IStringLocalizer<AppTexts> tex
     [ObservableProperty]
     public partial DeleteViewModel? Deletion { get; private set; }
 
+    /// <summary>
+    /// Empty for everyone who has nothing to do with it.
+    /// </summary>
+    [ObservableProperty]
+    public partial DishReviewViewModel? Review { get; private set; }
+
     [RelayCommand]
     private async Task LoadAsync(Guid id, CancellationToken cancellationToken)
     {
-        (Dish, Error, Deletion) = (null, null, null);
-        var url = $"api/dishes/{id}";
-        var result = await api.GetAsync<DishDto>(url, cancellationToken);
+        (Dish, Error, Deletion, Review) = (null, null, null, null);
+        var result = await api.GetAsync<DishDto>($"api/dishes/{id}", cancellationToken);
         if (result.IsFailure)
         {
             Error = texts.ExplainDishError(result.Error);
             return;
         }
 
-        Dish = result.Value;
-        Deletion = Dish.CanChange ? new DeleteViewModel(api, url, texts.ExplainDishError) : null;
+        Show(result.Value);
+    }
+
+    private void Show(DishDto dish)
+    {
+        Dish = dish;
+        Deletion = dish.CanChange ? new DeleteViewModel(api, $"api/dishes/{dish.Id}", texts.ExplainDishError) : null;
+        var review = dish.Review is null ? null : new DishReviewViewModel(api, texts, dish.Id, dish.Review, Show);
+        Review = review is { IsEmpty: false } ? review : null;
     }
 }
