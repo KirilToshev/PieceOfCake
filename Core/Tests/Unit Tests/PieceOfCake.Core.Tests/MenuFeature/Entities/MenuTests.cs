@@ -6,6 +6,7 @@ using PieceOfCake.Core.DishFeature.Entities;
 using PieceOfCake.Core.MenuFeature.Entities;
 using PieceOfCake.Core.MenuFeature.Enumerations;
 using PieceOfCake.Core.MenuFeature.ValueObjects;
+using PieceOfCake.Tests.Common;
 using PieceOfCake.Tests.Common.Fakes.Interfaces;
 
 namespace PieceOfCake.Core.Tests.MenuFeature.Entities;
@@ -360,9 +361,7 @@ public class MenuTests : TestsBase
         Dish NewDish (string name, Guid? ownerId, bool isPublic = false)
         {
             var dish = Dish.Create(ownerId, name, "Description", 1, [lunch], _dishFakes.Lunch().Ingredients, Resources).Value;
-            if (isPublic)
-                Assert.True(dish.SubmitForApproval().IsSuccess && dish.Appove().IsSuccess);
-            return dish;
+            return isPublic ? dish.MakePublic(Resources, Substitute.For<IUnitOfWork>()) : dish;
         }
 
         Guid ownerId = Guid.NewGuid(), someoneElse = Guid.NewGuid();

@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using PieceOfCake.Contracts.AccountFeature;
 using PieceOfCake.Contracts.DishFeature;
 using PieceOfCake.Contracts.MenuFeature;
-using PieceOfCake.Core.DishFeature.Enumerations;
+using PieceOfCake.Core.Common.Enumerations;
 using PieceOfCake.DAL;
 using PieceOfCake.DAL.Identity;
 
@@ -65,7 +65,7 @@ public class OwnersTests(ApiFixture api) : IAsyncLifetime
     {
         await using var scope = api.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<PocDbContext>().Dishes.Where(x => x.Id == dishId)
-            .ExecuteUpdateAsync(x => x.SetProperty(dish => dish.Visibility, DishVisibility.Public));
+            .ExecuteUpdateAsync(x => x.SetProperty(dish => dish.Visibility, Visibility.Public));
     }
 
     /// <summary>

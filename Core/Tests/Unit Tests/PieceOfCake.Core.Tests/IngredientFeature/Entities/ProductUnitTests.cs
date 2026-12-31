@@ -1,6 +1,7 @@
 using AutoFixture;
 using NSubstitute;
 using PieceOfCake.Core.Common;
+using PieceOfCake.Core.Common.Enumerations;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Specifications;
 using PieceOfCake.Core.Common.ValueObjects;
@@ -34,7 +35,7 @@ public class ProductUnitTests : TestsBase
     [InlineData(null)]
     public async Task Create_Should_Return_User_Error_If_Created_Without_Name (string? productName)
     {
-        var productResult = await Product.CreateAsync(productName, Resources, _uowMock, CancellationToken.None);
+        var productResult = await Product.CreateAsync(ownerId: null, productName, Visibility.Public, Resources, _uowMock, CancellationToken.None);
         Assert.True(productResult.IsFailure);
         Assert.Equal("Product must have a name.", productResult.Error);
     }
@@ -42,7 +43,7 @@ public class ProductUnitTests : TestsBase
     [Fact]
     public async Task Create_Should_Return_User_Error_If_Name_Exceeds_Symbols_Count_Limit ()
     {
-        var productResult = await Product.CreateAsync(Fixture.CreateStringOfLength(Constants.FIFTY + 1), Resources, _uowMock, CancellationToken.None);
+        var productResult = await Product.CreateAsync(ownerId: null, Fixture.CreateStringOfLength(Constants.FIFTY + 1), Visibility.Public, Resources, _uowMock, CancellationToken.None);
         Assert.True(productResult.IsFailure);
         Assert.Equal($"{Resources.CommonTerms.Product} name can't be longer than {Constants.FIFTY} characters.", productResult.Error);
     }
@@ -60,7 +61,7 @@ public class ProductUnitTests : TestsBase
             .Returns(_productMock);
 
         //Act
-        var productResult = await Product.CreateAsync(alreadyExistingName, Resources, _uowMock, CancellationToken.None);
+        var productResult = await Product.CreateAsync(ownerId: null, alreadyExistingName, Visibility.Public, Resources, _uowMock, CancellationToken.None);
 
         //Assert
         Assert.True(productResult.IsFailure);
@@ -76,7 +77,7 @@ public class ProductUnitTests : TestsBase
             .Returns(null as Product);
 
         //Act
-        var result = await Product.CreateAsync(validName, Resources, _uowMock, CancellationToken.None);
+        var result = await Product.CreateAsync(ownerId: null, validName, Visibility.Public, Resources, _uowMock, CancellationToken.None);
 
         //Assert
         Assert.True(result.IsSuccess);
@@ -89,7 +90,7 @@ public class ProductUnitTests : TestsBase
     [InlineData(null)]
     public async Task Update_Should_Return_User_Error_If_Created_Without_Name (string? productName)
     {
-        var product = await Product.CreateAsync(Fixture.Create<string>(), Resources, _uowMock, CancellationToken.None);
+        var product = await Product.CreateAsync(ownerId: null, Fixture.Create<string>(), Visibility.Public, Resources, _uowMock, CancellationToken.None);
         _productRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<Product>>(), Arg.Any<CancellationToken>())
             .Returns(product.Value);
 
@@ -105,7 +106,7 @@ public class ProductUnitTests : TestsBase
     {
         //Arrange
         var name = Fixture.Create<string>();
-        var product = await Product.CreateAsync(name, Resources, _uowMock, CancellationToken.None);
+        var product = await Product.CreateAsync(ownerId: null, name, Visibility.Public, Resources, _uowMock, CancellationToken.None);
         _productRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<Product>>(), Arg.Any<CancellationToken>())
             .Returns(product.Value);
 
@@ -121,7 +122,7 @@ public class ProductUnitTests : TestsBase
     {
         //Arrange
         var product = await Product
-            .CreateAsync(Fixture.Create<string>(), Resources, _uowMock, CancellationToken.None);
+            .CreateAsync(ownerId: null, Fixture.Create<string>(), Visibility.Public, Resources, _uowMock, CancellationToken.None);
         var alreadyExistingName = Fixture.Create<string>();
         _nameMock.Value.Returns(alreadyExistingName);
         _productMock.Name.Returns(_nameMock);
@@ -141,7 +142,7 @@ public class ProductUnitTests : TestsBase
     {
         //Arrange
         var name = Fixture.CreateStringOfLength(Constants.FIFTY);
-        var product = await Product.CreateAsync(name, Resources, _uowMock, CancellationToken.None);
+        var product = await Product.CreateAsync(ownerId: null, name, Visibility.Public, Resources, _uowMock, CancellationToken.None);
         _productRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<Product>>(), Arg.Any<CancellationToken>())
             .Returns(null as Product);
 
@@ -160,7 +161,7 @@ public class ProductUnitTests : TestsBase
     public async Task Update_Should_Succeed_If_Only_The_Entity_Itself_Has_The_Name (string updatedName)
     {
         //Arrange
-        var entity = (await Product.CreateAsync("Carrot", Resources, _uowMock, CancellationToken.None)).Value;
+        var entity = (await Product.CreateAsync(ownerId: null, "Carrot", Visibility.Public, Resources, _uowMock, CancellationToken.None)).Value;
         _productRepoMock.FirstOrDefaultAsync(Arg.Any<Specification<Product>>(), Arg.Any<CancellationToken>())
             .Returns(entity);
 

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using PieceOfCake.Core.Common.Enumerations;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Resources;
 using PieceOfCake.Core.DishFeature.Entities;
@@ -102,7 +103,7 @@ internal static class DatabaseSeeder
         var products = new Dictionary<string, Product>();
         foreach (var name in _dishes.SelectMany(x => x.Ingredients).Select(x => x.Product).Distinct())
         {
-            products[name] = (await Product.CreateAsync(name, resources, unitOfWork, cancellationToken)).Value;
+            products[name] = (await Product.CreateAsync(ownerId: null, name, Visibility.Public, resources, unitOfWork, cancellationToken)).Value;
             unitOfWork.ProductRepository.Insert(products[name]);
         }
 
@@ -115,7 +116,7 @@ internal static class DatabaseSeeder
                 ownerId: null, data.Name, data.Description, data.ServingSize, data.MealTypes.Select(x => mealTypes[x]).ToList(), ingredients, resources).Value;
             // Ready to be used in menus, without a review.
             dish.SubmitForApproval();
-            dish.Appove();
+            await dish.ApproveAsync(resources, unitOfWork, cancellationToken);
             unitOfWork.DishRepository.Insert(dish);
         }
 

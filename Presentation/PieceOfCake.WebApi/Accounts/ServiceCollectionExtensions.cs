@@ -55,7 +55,6 @@ public static class ServiceCollectionExtensions
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
             // Who may do what. The reasons are in docs/users.md. Administrators have the claims through their role,
             // except the one to take that role away from others.
-            .AddPolicy(Policies.ManageProducts, policy => policy.RequireClaim(Claims.CanEdit, Claims.Yes))
             .AddPolicy(Policies.ManageMeasureUnits, policy => policy.RequireClaim(Claims.CanEdit, Claims.Yes))
             .AddPolicy(Policies.ManageMealTypes, policy => policy.RequireClaim(Claims.CanEdit, Claims.Yes))
             .AddPolicy(Policies.ManageUsers, policy => policy.RequireRole(Roles.Admin))

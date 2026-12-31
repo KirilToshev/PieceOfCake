@@ -1,7 +1,11 @@
 using PieceOfCake.Application.Common.Services;
+using PieceOfCake.Core.Common.Enumerations;
+using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.DishFeature.Entities;
+using PieceOfCake.Core.IngredientFeature.Entities;
 using PieceOfCake.Core.MenuFeature.Entities;
 using PieceOfCake.Core.MenuFeature.ValueObjects;
+using PieceOfCake.Tests.Common;
 using PieceOfCake.Tests.Common.Fakes.Interfaces;
 
 namespace PieceOfCake.Application.Tests.Common.Services;
@@ -20,10 +24,7 @@ public class CurrentUserTests : TestsBase
             var example = GetRequiredService<IDishFakes>().Lunch();
             var dish = Dish.Create(ownerId, "Soup", "Boil.", 2, example.MealOfTheDayTypes, example.Ingredients, Resources).Value;
             if (isPublic)
-            {
-                dish.SubmitForApproval();
-                dish.Appove();
-            }
+                dish.MakePublic(Resources, GetRequiredService<IUnitOfWork>());
 
             return user.CanChange(dish);
         }
@@ -36,6 +37,28 @@ public class CurrentUserTests : TestsBase
                     (false, isPublic, true),
                     (CanChange(_user, ownerId, isPublic), CanChange(_editor, ownerId, isPublic), CanChange(_admin, ownerId, isPublic)));
         }
+    }
+
+    [Fact]
+    public async Task Private_Product_Should_Be_Seen_And_Changed_By_Its_Owner_And_Editors_But_Only_Seen_By_Reviewers ()
+    {
+        var reviewer = _user with { CanReview = true };
+        async Task<string> Rights (ICurrentUser user, Guid? ownerId, Visibility visibility)
+        {
+            var product = (await Product.CreateAsync(
+                ownerId, "Tahini", visibility, Resources, GetRequiredService<IUnitOfWork>(), CancellationToken.None)).Value;
+            return $"{(user.CanSee(product) ? "see" : "-")} {(user.CanChange(product) ? "change" : "-")}";
+        }
+
+        Assert.Equal("see change", await Rights(_user, _user.Id, Visibility.Private));
+        // Others use a public product too.
+        Assert.Equal("see -", await Rights(_user, _user.Id, Visibility.Public));
+        foreach (var ownerId in new Guid?[] { Guid.NewGuid(), null })
+            foreach (var (user, ofPrivate, ofPublic) in new (ICurrentUser, string, string)[]
+            {
+                (_user, "- -", "see -"), (reviewer, "see -", "see -"), (_editor, "see change", "see change"), (_admin, "see change", "see change")
+            })
+                Assert.Equal((ofPrivate, ofPublic), (await Rights(user, ownerId, Visibility.Private), await Rights(user, ownerId, Visibility.Public)));
     }
 
     [Fact]

@@ -16,12 +16,15 @@ public interface IUserErrors
     public string ServingSizeMustBeLessThanByteLimit { get; }
     public string InvalidStateTransition { get; }
     public string IngredientAlreadyExists { get; }
+    public string IngredientNeedsProduct { get; }
     public string ItemIsInUse { get; }
     public string OnlyAdminCanSearchPrivateDishes { get; }
+    public string OnlyEditorCanChange { get; }
     public string OnlyOwnerCanChange { get; }
     public string OnlyOwnerOrEditorCanChange { get; }
     public string PeriodStartDateLaterThanEndDate { get; }
     public string MenuMustHaveAtLeastOneServing { get; }
+    public string ProductsAreInSameDish { get; }
     public string StartDateIsMandatory { get; }
     public string EndDateIsMandatory { get; }
     public string MealsWithoutDishes { get; }

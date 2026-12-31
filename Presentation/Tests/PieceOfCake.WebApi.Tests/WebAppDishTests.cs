@@ -308,12 +308,40 @@ public class WebAppDishTests(ApiFixture api) : IAsyncLifetime
         Assert.True(form.Ingredients[0].IsProductUnknown);
         Assert.Empty(await Type(_app, name));
 
-        await form.AddProductCommand.ExecuteAsync(form.Ingredients[0]);
-        Assert.Null(form.SaveError);
-        Assert.False(form.Ingredients[0].IsProductUnknown);
-        Assert.Equal([name], await Type(_app, name));
+        form.Ingredients[0].AddProduct();
+        Assert.Equal((false, true), (form.Ingredients[0].IsProductUnknown, form.Ingredients[0].IsProductNew));
+        // Nothing is left behind when people don't save the dish.
+        Assert.Empty(await Type(_app, name));
         await form.SaveCommand.ExecuteAsync(null);
+        Assert.Null(form.SaveError);
+        Assert.Equal([name], await Type(_app, name));
         Assert.Equal(name, Assert.Single((await OpenDish(_app, form.SavedId!.Value)).Dish!.Ingredients).Product.Name);
+    }
+
+    [Fact]
+    public async Task Administrator_Should_Find_The_Products_Of_The_Owner_In_The_Form()
+    {
+        var name = $"Product {Guid.NewGuid():N}"[..20];
+        var form = await OpenForm(_app, (await SaveNewDish(_app)).SavedId);
+        form.AddIngredientCommand.Execute(null);
+        var row = form.Ingredients[^1];
+        Fill(form, row, name, 1, "pcs");
+        await row.FindProductAsync();
+        row.AddProduct();
+        await form.SaveCommand.ExecuteAsync(null);
+        Assert.Null(form.SaveError);
+
+        await using var adminApp = WebAppTests.NewWebApp(api.CreateClient());
+        Assert.Null(await WebAppTests.SignIn(adminApp, $"test-{Roles.Admin}@example.com", "Correct-horse-1"));
+        Assert.Empty(await Type(adminApp, name));
+        form = await OpenForm(adminApp, form.SavedId);
+        form.RemoveIngredientCommand.Execute(form.Ingredients.Single(x => x.ProductName == name));
+        form.AddIngredientCommand.Execute(null);
+        row = form.Ingredients[^1];
+        Fill(form, row, name.ToUpperInvariant(), 2, "pcs");
+        await form.SaveCommand.ExecuteAsync(null);
+        Assert.Null(form.SaveError);
+        Assert.Equal(name, row.ProductName);
     }
 
     [Fact]

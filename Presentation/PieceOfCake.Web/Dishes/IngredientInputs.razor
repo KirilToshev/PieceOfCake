@@ -36,8 +36,12 @@
     {
         <p role="status">
             @Texts["ProductUnknown", Row.ProductName.Trim()]
-            <button type="button" class="quiet" disabled="@IsAddingProduct" @onclick="AddProduct">@Texts["AddProduct"]</button>
+            <button type="button" class="quiet" @onclick="Row.AddProduct">@Texts["AddProduct"]</button>
         </p>
+    }
+    else if (Row.IsProductNew)
+    {
+        <p role="status">@Texts["ProductIsNew", Row.ProductName.Trim()]</p>
     }
 </div>
 
@@ -52,12 +56,6 @@
 
     [Parameter, EditorRequired]
     public required IReadOnlyList<MeasureUnitGetDto> MeasureUnits { get; set; }
-
-    [Parameter]
-    public bool IsAddingProduct { get; set; }
-
-    [Parameter]
-    public EventCallback AddProduct { get; set; }
 
     [Parameter]
     public EventCallback Remove { get; set; }
@@ -109,7 +107,7 @@
         }
     }
 
-    private void Choose(ProductGetDto product)
+    private void Choose(IdNameDto<Guid> product)
     {
         Row.Choose(product);
         _isListWanted = false;

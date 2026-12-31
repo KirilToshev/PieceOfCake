@@ -35,6 +35,11 @@ public class Ingredient : ValueObject<Ingredient>
         return Result.Success(new Ingredient(quantity, measureUnit, product));
     }
 
+    /// <summary>
+    /// Changes this ingredient instead of making a new one, because that would move to the end of the list in the database.
+    /// </summary>
+    internal void ReplaceProduct (Product product) => Product = product;
+
     protected override bool EqualsCore (Ingredient other)
     {
         if (ReferenceEquals(this, other))

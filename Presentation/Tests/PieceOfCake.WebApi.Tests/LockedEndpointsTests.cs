@@ -44,14 +44,14 @@ public class LockedEndpointsTests(ApiFixture api)
         Assert.Equal(
             [
                 "DELETE /api/claims/{claim}/users/{userId:guid}",
-                "DELETE /api/meal-of-the-day-types/{id:guid}", "DELETE /api/measure-units/{id:guid}", "DELETE /api/products/{id:guid}",
+                "DELETE /api/meal-of-the-day-types/{id:guid}", "DELETE /api/measure-units/{id:guid}",
                 "DELETE /api/roles/{role}/users/{userId:guid}",
                 "GET /api/claims/{claim}/users", "GET /api/roles/{role}/users", "GET /api/users",
                 "POST /api/claims/{claim}/users",
                 "POST /api/meal-of-the-day-types", "POST /api/measure-units",
                 "POST /api/roles/{role}/users",
                 "PUT /api/meal-of-the-day-types/{id:guid}", "PUT /api/meal-of-the-day-types/{id:guid}/position",
-                "PUT /api/measure-units/{id:guid}", "PUT /api/products/{id:guid}"
+                "PUT /api/measure-units/{id:guid}"
             ],
             await FindRefused(api.CreateSignedInClient(access), HttpStatusCode.Forbidden));
 

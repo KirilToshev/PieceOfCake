@@ -70,7 +70,7 @@
     <value>Can edit</value>
   </data>
   <data name="CanEditHelp" xml:space="preserve">
-    <value>may change and delete products, public dishes, meal types and measure units.</value>
+    <value>may change and delete all products, also private ones, and public dishes, meal types and measure units.</value>
   </data>
   <data name="CanManageAdmin" xml:space="preserve">
     <value>Can manage administrators</value>
@@ -82,7 +82,7 @@
     <value>Can review</value>
   </data>
   <data name="CanReviewHelp" xml:space="preserve">
-    <value>will approve and reject new dishes. The app has no page for that yet.</value>
+    <value>may see private products, and will approve and reject new dishes. The app has no page for that yet.</value>
   </data>
   <data name="Change" xml:space="preserve">
     <value>Change</value>
@@ -139,7 +139,7 @@
     <value>Delete account for good</value>
   </data>
   <data name="DeleteAccountHelp" xml:space="preserve">
-    <value>Your menus are deleted too, also for the other people who eat from them, and so are your private dishes. Public dishes stay, and so do private ones in menus of others. This can't be undone.</value>
+    <value>Your menus are deleted too, also for the other people who eat from them, and so are your private dishes and products. Public ones stay, and so do private dishes in menus of others. This can't be undone.</value>
   </data>
   <data name="Deleted" xml:space="preserve">
     <value>“{0}” is deleted.</value>
@@ -313,7 +313,7 @@
     <value>New link</value>
   </data>
   <data name="NewNameHelp" xml:space="preserve">
-    <value>Everyone sees the new name, also in all dishes.</value>
+    <value>The new name also shows up in all dishes with it.</value>
   </data>
   <data name="NewPassword" xml:space="preserve">
     <value>New password</value>
@@ -332,6 +332,9 @@
   </data>
   <data name="NoDishes" xml:space="preserve">
     <value>No dishes found.</value>
+  </data>
+  <data name="NoOwner" xml:space="preserve">
+    <value>Without an owner</value>
   </data>
   <data name="NoFreePlace" xml:space="preserve">
     <value>All places are taken or have an invitation. To add someone, remove a person, cancel an invitation or raise the number of people.</value>
@@ -399,14 +402,26 @@
   <data name="Private" xml:space="preserve">
     <value>Private</value>
   </data>
+  <data name="PrivateProducts" xml:space="preserve">
+    <value>Private</value>
+  </data>
+  <data name="PrivateProductsHelp" xml:space="preserve">
+    <value>Only the owner, editors, reviewers and administrators see these. Everyone sees them once a dish with them becomes public.</value>
+  </data>
   <data name="Product" xml:space="preserve">
     <value>Product</value>
   </data>
   <data name="Products" xml:space="preserve">
     <value>Products</value>
   </data>
+  <data name="ProductIsNew" xml:space="preserve">
+    <value>“{0}” is a new product. It is added when you save the dish.</value>
+  </data>
   <data name="ProductUnknown" xml:space="preserve">
     <value>There is no product “{0}” yet. Choose one from the list, or add it.</value>
+  </data>
+  <data name="PublicProducts" xml:space="preserve">
+    <value>Public</value>
   </data>
   <data name="Quantity" xml:space="preserve">
     <value>Quantity</value>

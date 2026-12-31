@@ -71,7 +71,7 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
                 {
                     quantity = 1,
                     measureUnitId = (await client.GetFromJsonAsync<MeasureUnitGetDto[]>("/api/measure-units"))![0].Id,
-                    productId = (await client.GetFromJsonAsync<ProductGetDto[]>("/api/products"))![0].Id
+                    productId = (await client.GetFromJsonAsync<ProductGetDto[]>("/api/products"))!.First(x => !x.IsPrivate).Id
                 }
             }
         };

@@ -1,9 +1,11 @@
 ﻿using CSharpFunctionalExtensions;
 using PieceOfCake.Core.Common;
 using PieceOfCake.Core.Common.Entities;
+using PieceOfCake.Core.Common.Enumerations;
+using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Resources;
 using PieceOfCake.Core.Common.ValueObjects;
-using PieceOfCake.Core.DishFeature.Enumerations;
+using PieceOfCake.Core.IngredientFeature.Entities;
 using PieceOfCake.Core.IngredientFeature.ValueObjects;
 using PieceOfCake.Core.MenuFeature.Entities;
 
@@ -32,7 +34,7 @@ public class Dish : GuidEntity, IOwned
         Name = name;
         Description = description;
         DishState = new States.DraftState(resources);
-        Visibility = DishVisibility.Private;
+        Visibility = Visibility.Private;
         _ingredients = ingredients.ToList();
         ServingSize = servingSize;
         MealOfTheDayTypes = mealOfTheDayTypes.ToList();
@@ -53,7 +55,7 @@ public class Dish : GuidEntity, IOwned
     /// <summary>
     /// Private until someone approves the dish.
     /// </summary>
-    public DishVisibility Visibility { get; protected set; }
+    public Visibility Visibility { get; protected set; }
 
     public virtual IReadOnlyCollection<Ingredient> Ingredients => _ingredients.ToList().AsReadOnly();
 
@@ -138,16 +140,42 @@ public class Dish : GuidEntity, IOwned
             });
     }
 
-    public Result Appove ()
+    /// <summary>
+    /// Makes the dish public, together with its products.
+    /// </summary>
+    public async Task<Result> ApproveAsync (IResources resources, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
-        return DishState
-            .Active(() => Result.Success())
-            .Map(activeState =>
+        return await DishState.Active(() => Result.Success())
+            .Check(_ => PublishProductsAsync(resources, unitOfWork, cancellationToken))
+            .Tap(activeState =>
             {
                 DishState = activeState;
-                Visibility = DishVisibility.Public;
-                return Result.Success();
+                Visibility = Visibility.Public;
             });
+    }
+
+    /// <summary>
+    /// Everyone can see all ingredients of a public dish. So this is also needed when a public dish gets a new product.
+    /// </summary>
+    public async Task<Result> PublishProductsAsync (IResources resources, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+    {
+        foreach (var product in _ingredients.Select(x => x.Product))
+        {
+            var result = await product.PublishAsync(resources, unitOfWork, cancellationToken);
+            if (result.IsFailure)
+                return result;
+        }
+
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// The recipe stays the same, so this needs no new review. The caller checks that the dish doesn't get the same product twice.
+    /// </summary>
+    internal void ReplaceProducts (IReadOnlyCollection<Product> replaced, Product replacement)
+    {
+        foreach (var ingredient in _ingredients.Where(x => replaced.Contains(x.Product)))
+            ingredient.ReplaceProduct(replacement);
     }
 
     public Result Reject ()

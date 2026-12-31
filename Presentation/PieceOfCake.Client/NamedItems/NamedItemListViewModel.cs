@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Localization;
 using PieceOfCake.Client.Accounts;
 using PieceOfCake.Client.Api;
@@ -31,8 +32,13 @@ public abstract partial class NamedItemListViewModel(
     /// for people who searched for a typo and corrected it.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(NewName))]
+    [NotifyPropertyChangedFor(nameof(NewName), nameof(Groups))]
     public partial IReadOnlyList<NamedItemViewModel> Items { get; private set; } = [];
+
+    /// <summary>
+    /// The items in the sections of the page. Most lists have only one.
+    /// </summary>
+    public virtual IReadOnlyList<NamedItemGroup> Groups => Items.Count > 0 ? [new(Title: null, Help: null, Items)] : [];
 
     /// <summary>
     /// Why there is no list.
@@ -56,10 +62,10 @@ public abstract partial class NamedItemListViewModel(
     /// What people can add now. Empty when they typed nothing, or a name that is already there.
     /// </summary>
     public string? NewName => Search.Trim() is { Length: > 0 } name
-        && !_allItems.Any(x => x.Name.Equals(name, StringComparison.CurrentCultureIgnoreCase)) ? name : null;
+        && !_allItems.Any(x => HasName(x, name) && IsRival(x)) ? name : null;
 
     /// <summary>
-    /// Whether the user may change and delete the items.
+    /// Whether the user has the claim to change what everyone shares.
     /// </summary>
     public bool CanEdit => session.User is { CanEdit: true };
 
@@ -76,15 +82,28 @@ public abstract partial class NamedItemListViewModel(
     [RelayCommand]
     private async Task LoadAsync(CancellationToken cancellationToken)
     {
-        var result = await api.GetAsync<IdNameDto<Guid>[]>(url, cancellationToken);
+        var result = await GetItemsAsync(cancellationToken);
         Error = result.IsFailure ? result.Error.Text : null;
         if (result.IsFailure)
             return;
 
         _allItems.Clear();
-        _allItems.AddRange(result.Value.Select(NewItem));
+        _allItems.AddRange(result.Value);
         ShowItems();
     }
+
+    protected virtual async Task<Result<IReadOnlyList<NamedItemViewModel>, ApiError>> GetItemsAsync(CancellationToken cancellationToken) =>
+        await api.GetAsync<IdNameDto<Guid>[]>(url, cancellationToken).Map(items => (IReadOnlyList<NamedItemViewModel>)[.. items.Select(NewItem)]);
+
+    protected virtual Task<Result<NamedItemViewModel, ApiError>> AddItemAsync(string name) =>
+        api.PostAsync<IdNameDto<Guid>>(url, new { name }).Map(NewItem);
+
+    /// <summary>
+    /// Whether nobody can add another item with the name of this one.
+    /// </summary>
+    protected virtual bool IsRival(NamedItemViewModel item) => true;
+
+    protected static bool HasName(NamedItemViewModel item, string name) => item.Name.Equals(name, StringComparison.CurrentCultureIgnoreCase);
 
     [RelayCommand]
     private async Task AddAsync()
@@ -93,14 +112,14 @@ public abstract partial class NamedItemListViewModel(
             return;
 
         (ActionError, Status) = (null, null);
-        var result = await api.PostAsync<IdNameDto<Guid>>(url, new { name });
+        var result = await AddItemAsync(name);
         if (result.IsFailure)
         {
             ActionError = result.Error.Text;
             return;
         }
 
-        _allItems.Add(NewItem(result.Value));
+        _allItems.Add(result.Value);
         ShowItems();
         Status = texts["Added", result.Value.Name];
     }
@@ -142,6 +161,15 @@ public abstract partial class NamedItemListViewModel(
         (ActionError, Status) = (null, texts["Deleted", item.Name]);
     }
 
+    /// <summary>
+    /// For items that are gone. The others keep their place.
+    /// </summary>
+    protected void TakeOff(Func<NamedItemViewModel, bool> isGone)
+    {
+        _allItems.RemoveAll(x => isGone(x));
+        Items = [.. Items.Where(x => !isGone(x))];
+    }
+
     partial void OnSearchChanged(string value)
     {
         (ActionError, Status) = (null, null);
@@ -154,5 +182,5 @@ public abstract partial class NamedItemListViewModel(
         Items = [.. hasOrder ? found : found.OrderBy(x => x.Name, StringComparer.CurrentCulture)];
     }
 
-    private NamedItemViewModel NewItem(IdNameDto<Guid> item) => new(api, texts, $"{url}/{item.Id}", item);
+    private NamedItemViewModel NewItem(IdNameDto<Guid> item) => new(api, texts, $"{url}/{item.Id}", item, CanEdit);
 }

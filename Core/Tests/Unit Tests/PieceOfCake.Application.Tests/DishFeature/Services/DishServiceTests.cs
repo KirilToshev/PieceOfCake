@@ -136,13 +136,7 @@ public class DishServiceTests : TestsBase
         var dish = Dish.Create(
             ownerId ?? Guid.NewGuid(), name, "Description", 2,
             [_mealOfTheDayTypeFakes.Breakfast], [_ingredientFakes.Two_Kilogram_Of_Peppers], Resources).Value;
-        if (isPublic)
-        {
-            dish.SubmitForApproval();
-            dish.Appove();
-        }
-
-        return dish;
+        return isPublic ? dish.MakePublic(Resources, _uowMock) : dish;
     }
 
     private void StoreDishes(params Dish[] dishes) =>

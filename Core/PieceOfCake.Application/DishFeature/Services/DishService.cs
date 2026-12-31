@@ -1,12 +1,13 @@
 ﻿using CSharpFunctionalExtensions;
+using PieceOfCake.Core.Common.Enumerations;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Resources;
 using PieceOfCake.Core.Common.Specifications;
 using PieceOfCake.Contracts.DishFeature;
 using PieceOfCake.Core.DishFeature.Entities;
-using PieceOfCake.Core.DishFeature.Enumerations;
 using PieceOfCake.Core.DishFeature.Specifications;
 using PieceOfCake.Core.IngredientFeature.Entities;
+using PieceOfCake.Core.IngredientFeature.Specifications;
 using PieceOfCake.Core.IngredientFeature.ValueObjects;
 using PieceOfCake.Core.MenuFeature.Specifications;
 using PieceOfCake.Application.Common;
@@ -40,7 +41,7 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
     }
 
     private async Task<bool> CanSee(Dish dish, CancellationToken cancellationToken) =>
-        dish.Visibility == DishVisibility.Public
+        dish.Visibility == Visibility.Public
         || _currentUser.CanChange(dish)
         || await UnitOfWork.MenuRepository.AnyAsync(
             new MenuWithDishSpecification(dish.Id).And(
@@ -51,6 +52,8 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
     {
         return await ValidateInputs(
                 createDto,
+                _currentUser.Id,
+                new ProductForDishSpecification(_currentUser.Id),
                 (name, description, servingSize, mealTypes, ingredients, resources) =>
                     Dish.Create(_currentUser.Id, name, description, servingSize, mealTypes, ingredients, resources),
                 cancellationToken)
@@ -68,7 +71,11 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
             .Bind(CheckOwner)
             .Bind(async dish =>
             {
-                var result = await ValidateInputs(updateDto, dish.Update, cancellationToken)
+                // The new products get the owner of the dish, also when an administrator changes it.
+                var result = await ValidateInputs(updateDto, dish.OwnerId, new ProductForDishSpecification(dish), dish.Update, cancellationToken)
+                    .Check(dish => dish.Visibility == Visibility.Public
+                        ? dish.PublishProductsAsync(I18N, UnitOfWork, cancellationToken)
+                        : Task.FromResult(Result.Success()))
                     .Tap(async dish =>
                     {
                         Repository.Update(dish);
@@ -133,23 +140,25 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
         _currentUser.CanChange(dish)
             ? dish
             : Result.Failure<Dish>(I18N.GenereteSentence(
-                x => dish.Visibility == DishVisibility.Public ? x.UserErrors.OnlyOwnerOrEditorCanChange : x.UserErrors.OnlyOwnerCanChange,
+                x => dish.Visibility == Visibility.Public ? x.UserErrors.OnlyOwnerOrEditorCanChange : x.UserErrors.OnlyOwnerCanChange,
                 x => x.CommonTerms.Dish));
 
     private async Task<Result<Dish>> ValidateInputs(
         DishCreateDto createDto,
+        Guid? ownerId,
+        ProductForDishSpecification forDish,
         Func<string, string, byte, IEnumerable<MealOfTheDayType>, IEnumerable<Ingredient>, IResources, Result<Dish>> callbackCreateFunc,
         CancellationToken cancellationToken)
     {
         //TODO: Implement cacheing
         var measureUnitIds = createDto.IngredientsDtos.Select(x => x.MeasureUnitId).Distinct();
-        var productIds = createDto.IngredientsDtos.Select(x => x.ProductId).Distinct();
+        var productIds = createDto.IngredientsDtos.Select(x => x.ProductId).OfType<Guid>().Distinct();
         var mealTypeIds = createDto.MealOfTheDayTypeIds.Distinct();
 
         var measureUnitEntities = await UnitOfWork.MeasureUnitRepository
             .GetAsync(new ByIdsSpecification<MeasureUnit>(measureUnitIds), cancellationToken);
         var productEntities = await UnitOfWork.ProductRepository
-            .GetAsync(new ByIdsSpecification<Product>(productIds), cancellationToken);
+            .GetAsync(new ByIdsSpecification<Product>(productIds).And(forDish), cancellationToken);
         var mealTypeEntities = await UnitOfWork.MealOfTheDayTypeRepository
             .GetAsync(new ByIdsSpecification<MealOfTheDayType>(mealTypeIds), cancellationToken);
 
@@ -179,8 +188,24 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
                 x => string.Join("; ", invalidMealTypeIds)));
         }
 
+        if (createDto.IngredientsDtos.Any(x => x.ProductId is null == string.IsNullOrWhiteSpace(x.ProductName)))
+            errors.Add(I18N.UserErrors.IngredientNeedsProduct);
+
         if(errors.Any())
             return Result.Failure<Dish>(string.Join("; ", errors));
+
+        var productsByName = new Dictionary<string, Product>(StringComparer.OrdinalIgnoreCase);
+        foreach (var name in createDto.IngredientsDtos.Select(x => x.ProductName?.Trim()).Where(x => !string.IsNullOrEmpty(x)))
+        {
+            // The same new name can be there twice. Then the dish is refused, as with any other product.
+            if (productsByName.ContainsKey(name!))
+                continue;
+
+            var productResult = await Product.FindOrAddAsync(ownerId, name!, forDish, I18N, UnitOfWork, cancellationToken);
+            if (productResult.IsFailure)
+                return productResult.ConvertFailure<Dish>();
+            productsByName.Add(name!, productResult.Value);
+        }
 
         var ingredients = new List<Ingredient>(20);
 
@@ -190,7 +215,9 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
         foreach(var ingredientDto in createDto.IngredientsDtos)
         {
             var measureUnit = measureUnitEntities.First(mu => mu.Id == ingredientDto.MeasureUnitId);
-            var product = productEntities.First(product => product.Id == ingredientDto.ProductId);
+            var product = ingredientDto.ProductId is { } productId
+                ? productEntities.First(product => product.Id == productId)
+                : productsByName[ingredientDto.ProductName!.Trim()];
 
             var ingredientResult = Ingredient.Create(ingredientDto.Quantity, measureUnit, product, I18N);
             if(ingredientResult.IsFailure)

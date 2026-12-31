@@ -1,5 +1,6 @@
 ﻿using NSubstitute;
 using PieceOfCake.Core.Common;
+using PieceOfCake.Core.Common.Enumerations;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Specifications;
 using PieceOfCake.Core.DishFeature.Entities;
@@ -240,7 +241,7 @@ public class DishTests : TestsBase
         Assert.Equal(validDish.MealOfTheDayTypes, dish.MealOfTheDayTypes);
         Assert.Equal(validDish.Ingredients, dish.Ingredients);
         Assert.Equal(DishState.Draft, dish.DishState.State);
-        Assert.Equal(DishVisibility.Private, dish.Visibility);
+        Assert.Equal(Visibility.Private, dish.Visibility);
     }
 
     [Theory]
@@ -427,20 +428,20 @@ public class DishTests : TestsBase
 
         Assert.True(dishResult.IsSuccess);
         Assert.Equal(DishState.AwaitingApproval, dish.DishState.State);
-        Assert.Equal(DishVisibility.Private, dish.Visibility);
+        Assert.Equal(Visibility.Private, dish.Visibility);
     }
 
     [Fact]
-    public void Appove_Should_Change_Dish_State ()
+    public async Task Approve_Should_Change_Dish_State ()
     {
         var dish = _dishFakes.Create();
         dish.SubmitForApproval();
 
-        var dishResult = dish.Appove();
+        var dishResult = await dish.ApproveAsync(Resources, _uowMock, CancellationToken.None);
 
         Assert.True(dishResult.IsSuccess);
         Assert.Equal(DishState.Active, dish.DishState.State);
-        Assert.Equal(DishVisibility.Public, dish.Visibility);
+        Assert.Equal(Visibility.Public, dish.Visibility);
     }
 
     [Fact]
@@ -453,6 +454,6 @@ public class DishTests : TestsBase
 
         Assert.True(dishResult.IsSuccess);
         Assert.Equal(DishState.Rejected, dish.DishState.State);
-        Assert.Equal(DishVisibility.Private, dish.Visibility);
+        Assert.Equal(Visibility.Private, dish.Visibility);
     }
 }
