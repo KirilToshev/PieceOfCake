@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using PieceOfCake.Contracts.Common;
 using PieceOfCake.Contracts.DishFeature;
 using PieceOfCake.Contracts.IngredientFeature;
 using PieceOfCake.Contracts.MenuFeature;
@@ -38,16 +39,16 @@ public class ApiTests(ApiFixture api)
     {
         var name = NewName();
         var created = await _client.PostAsJsonAsync(url, new { name });
-        var item = await Read<ProductGetDto>(created, HttpStatusCode.Created);
+        var item = await Read<IdNameDto<Guid>>(created, HttpStatusCode.Created);
         var itemUrl = $"{url}/{item.Id}";
         Assert.Equal(name, item.Name);
         Assert.Equal(itemUrl, created.Headers.Location!.AbsolutePath);
-        Assert.Equal(item, await _client.GetFromJsonAsync<ProductGetDto>(itemUrl));
-        Assert.Contains(item, (await _client.GetFromJsonAsync<ProductGetDto[]>(url))!);
+        Assert.Equal(item, await _client.GetFromJsonAsync<IdNameDto<Guid>>(itemUrl));
+        Assert.Contains(item, (await _client.GetFromJsonAsync<IdNameDto<Guid>[]>(url))!);
 
         var changed = item with { Name = NewName() };
-        Assert.Equal(changed, await Read<ProductGetDto>(await _client.PutAsJsonAsync(itemUrl, changed), HttpStatusCode.OK));
-        Assert.Equal(changed, await _client.GetFromJsonAsync<ProductGetDto>(itemUrl));
+        Assert.Equal(changed, await Read<IdNameDto<Guid>>(await _client.PutAsJsonAsync(itemUrl, changed), HttpStatusCode.OK));
+        Assert.Equal(changed, await _client.GetFromJsonAsync<IdNameDto<Guid>>(itemUrl));
 
         Assert.Equal(HttpStatusCode.NoContent, (await _client.DeleteAsync(itemUrl)).StatusCode);
         await ReadError(await _client.GetAsync(itemUrl), HttpStatusCode.NotFound);
@@ -91,8 +92,9 @@ public class ApiTests(ApiFixture api)
     {
         var product = await Create<ProductGetDto>("/api/products", new { name = NewName() });
 
-        Assert.Equal([product], await _client.GetFromJsonAsync<ProductGetDto[]>($"/api/products/search?text={product.Name[1..].ToUpperInvariant()}"));
-        Assert.Empty((await _client.GetFromJsonAsync<ProductGetDto[]>("/api/products/search"))!);
+        var found = await _client.GetFromJsonAsync<IdNameDto<Guid>[]>($"/api/products/search?text={product.Name[1..].ToUpperInvariant()}");
+        Assert.Equal((product.Id, product.Name), Assert.Single(found!.Select(x => (x.Id, x.Name))));
+        Assert.Empty((await _client.GetFromJsonAsync<IdNameDto<Guid>[]>("/api/products/search"))!);
     }
 
     [Theory]
@@ -149,7 +151,7 @@ public class ApiTests(ApiFixture api)
             mealOfTheDayTypeIds = new[] { mealType.Id },
             ingredientsDtos = new[] { new { quantity = 1.5, measureUnitId = unit.Id, productId = product.Id } }
         });
-        Assert.Equal(product, Assert.Single(dish.Ingredients).Product);
+        Assert.Equal((product.Id, product.Name), Assert.Single(dish.Ingredients.Select(x => (x.Product.Id, x.Product.Name))));
 
         await Read<MenuGetDto>(await _client.PostAsync($"/api/menus/{menu.Id}/calendar", null), HttpStatusCode.OK);
 

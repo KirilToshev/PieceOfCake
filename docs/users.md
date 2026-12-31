@@ -43,6 +43,21 @@ A family or an office often shares one internet address, so these limits are hig
 - Editing a rejected dish clears the rejection.
 - Menus that already contain a dish keep it after a change, also when it became private, and show the new recipe. Keeping the old version for others until the new one is approved comes later.
 
+### Products
+
+Agreed on 2026-12-31.
+
+- A product has an **owner**, the user who added it, and is **private** or **public**, like a dish. The starting products and all products from before 2026-12-31 are public, and have no owner.
+- A **private** product is seen by its owner, and by everyone who looks after the library: administrators and people with `canEdit` or `canReview`. They also see whose it is: the display name, or the email address of someone without one. For everyone else it looks like it doesn't exist. But everyone who can open a dish sees all its products.
+- The owner, people with `canEdit` and administrators can change and delete a private product. This is different from dishes, where `canEdit` doesn't count for private ones.
+- Only people with `canEdit` and administrators can change and delete a **public** product, not its owner, because a new name shows up in the dishes of others. It never becomes private again.
+- Someone who types an unknown product in a dish can add it. It is stored together with the dish, as a private product of the dish's owner. So nothing is left behind when they don't save the dish.
+- On the page with all products, most people add a private one. People with `canEdit` and administrators add a public one there.
+- A dish can only contain public products and the private ones of **its owner**, also when an administrator changes the dish. The form only suggests those, so editors don't find private products of others there.
+- When a dish becomes public, **all its products become public** too. When someone changes a public dish and it stays public, its new products become public at once.
+- Two people can have a private product with the same name, because they don't see each other's. A name is only taken when there is a public product with it, or a private one of the same owner.
+- A public product **replaces all private ones with its name**: when it is added, when it gets a new name, and when it becomes public with a dish. The dishes of everyone then use the public one, and the private ones are deleted. A new name is refused when a dish contains both products, because it would then have the same one twice.
+
 ### Menus
 
 - A menu has an **owner**: the user who created it.
@@ -86,8 +101,8 @@ Not in the first version. It comes after the first version of the web app, see s
 
 What someone may do besides their own things comes from **claims**. Administrators give them to a user, one by one, on the page `/users`:
 
-- **`canEdit`**: change and delete what everyone shares, and add measure units and meal types. Private dishes and menus of others are not shared, so it doesn't count there.
-- **`canReview`**: approve and reject dishes.
+- **`canEdit`**: change and delete what everyone shares, and add measure units and meal types. Private dishes and menus of others are not shared, so it doesn't count there. It does count for private products, because those become public with a dish.
+- **`canReview`**: approve and reject dishes, and see private products.
 
 There is one role, **`admin`**. It has both claims, and may also manage users. An administrator may do anything, also with what others added, except take the role away from others.
 
@@ -101,12 +116,13 @@ They can't take away their own role or their own `canManageAdmin`. So there is a
 | | Everyone signed in | `canEdit` | `canReview` | `admin` |
 |---|---|---|---|---|
 | Add dishes, change and delete their own | Yes | Yes | Yes | Yes |
+| See private products of others | No | Yes | Yes | Yes |
 | See all dishes that wait for approval | No | No | Yes | Yes |
 | Approve and reject dishes, also their own | No | No | Yes | Yes |
 | Change and delete public dishes of others | No | Yes | No | Yes |
 | See, change and delete private dishes of others | No | No | No | Yes |
-| See, search and add products | Yes | Yes | Yes | Yes |
-| Change and delete products | No | Yes | No | Yes |
+| Add products, change and delete their own private ones | Yes | Yes | Yes | Yes |
+| Change and delete public products, and private ones of others | No | Yes | No | Yes |
 | Add, change and delete measure units and meal types, and put meal types in order | No | Yes | No | Yes |
 | See, change and delete menus of others | No | No | No | Yes |
 | See and search all users, by email address | No | No | No | Yes |
@@ -128,6 +144,7 @@ People can delete their own account on the page `/account`, which the app stores
 
 - Their menus are deleted, also for the people linked to them.
 - Their public dishes stay without an owner, and so do the private ones that menus of others contain. Changing the public ones needs `canEdit`, and only an administrator can change the private ones. Their other dishes are deleted.
+- The same goes for their products: the public ones stay without an owner, and so do the private ones in dishes that stay. Their other products are deleted.
 - Their places in menus of others become empty.
 - Where they approved or rejected a dish, the date stays and the user is removed.
 

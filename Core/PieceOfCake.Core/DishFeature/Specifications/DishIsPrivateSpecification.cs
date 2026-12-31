@@ -1,7 +1,7 @@
 using System.Linq.Expressions;
+using PieceOfCake.Core.Common.Enumerations;
 using PieceOfCake.Core.Common.Specifications;
 using PieceOfCake.Core.DishFeature.Entities;
-using PieceOfCake.Core.DishFeature.Enumerations;
 
 namespace PieceOfCake.Core.DishFeature.Specifications;
 
@@ -11,5 +11,5 @@ namespace PieceOfCake.Core.DishFeature.Specifications;
 public class DishIsPrivateSpecification : Specification<Dish>
 {
     public override Expression<Func<Dish, bool>> ToExpression () =>
-        dish => dish.Visibility == DishVisibility.Private;
+        dish => dish.Visibility == Visibility.Private;
 }

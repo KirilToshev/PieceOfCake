@@ -85,6 +85,77 @@ public class WebAppNamedItemTests(ApiFixture api) : IAsyncLifetime
         Assert.Contains(list.Items, x => x.Name == name);
     }
 
+    private async Task<(ServiceProvider App, string Email)> SignInNewUser()
+    {
+        var app = WebAppTests.NewWebApp(api.CreateClient());
+        var email = $"{Guid.NewGuid():N}@example.com";
+        await api.RegisterAndLogin(email);
+        Assert.Null(await WebAppTests.SignIn(app, email, "Correct-horse-1"));
+        return (app, email);
+    }
+
+    [Fact]
+    public async Task Private_And_Public_Products_Should_Be_In_Their_Own_Sections()
+    {
+        var (app, _) = await SignInNewUser();
+        await using var disposal = app;
+        var list = await OpenList(app);
+        // Someone without private products only sees the other section.
+        var section = Assert.Single(list.Groups);
+        Assert.Equal(("Public", null), (section.Title, section.Help));
+        Assert.All(section.Items, x => Assert.Equal((false, null), (x.CanChange, x.Note)));
+
+        var name = UniqueName("Product");
+        var item = await Add(list, name);
+        Assert.Equal((true, null), (item.CanChange, item.Note));
+        list.Search = "";
+        Assert.Equal(["Private", "Public"], list.Groups.Select(x => x.Title));
+        Assert.StartsWith("Only the owner", list.Groups[0].Help);
+        Assert.Same(item, Assert.Single(list.Groups[0].Items));
+        Assert.Contains(list.Groups[1].Items, x => x.Name == "Lentils");
+        Assert.Equal(["Private", "Public"], (await OpenList(app)).Groups.Select(x => x.Title));
+
+        await Rename(item, "Lentils");
+        Assert.Contains("already in use", item.Error);
+        await Rename(item, UniqueName("Product"));
+        Assert.Null(item.Error);
+        await Delete(item);
+        Assert.True(item.Deletion.IsDeleted);
+    }
+
+    [Fact]
+    public async Task Editor_Should_See_Whose_Private_Product_It_Is_And_Replace_It_By_A_Public_One()
+    {
+        var (app, email) = await SignInNewUser();
+        await using var disposal = app;
+        var (name, typo) = (UniqueName("Product"), UniqueName("Typo"));
+        await Add(await OpenList(app), name);
+        await Add(await OpenList(app), typo);
+
+        var list = await OpenList(_app);
+        list.Search = name;
+        var ofOther = Assert.Single(Assert.Single(list.Groups).Items);
+        Assert.Equal(("Private", $"Owner: {email}", true), (list.Groups[0].Title, ofOther.Note, ofOther.CanChange));
+
+        // The name is only taken for the owner.
+        Assert.Equal(name, list.NewName);
+        await list.AddCommand.ExecuteAsync(null);
+        var product = Assert.Single(list.Items);
+        Assert.NotSame(ofOther, product);
+        Assert.Equal(("Public", null, null), (Assert.Single(list.Groups).Title, product.Note, list.NewName));
+
+        // A public one with a new name replaces private ones too.
+        list.Search = "";
+        Assert.Contains(list.Items, x => x.Name == typo);
+        await Rename(product, typo);
+        Assert.Null(product.Error);
+        Assert.Equal([product], list.Items.Where(x => x.Name == typo));
+
+        // The owner now sees the public one, and can't change it.
+        var seen = (await OpenList(app)).Items.Single(x => x.Name == typo);
+        Assert.Equal((product.Id, false), (seen.Id, seen.CanChange));
+    }
+
     [Fact]
     public async Task Refused_Product_Should_Be_Explained()
     {

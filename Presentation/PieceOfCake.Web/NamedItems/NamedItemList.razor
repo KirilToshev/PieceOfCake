@@ -15,17 +15,27 @@
     }
     <p @ref="_status" role="status" tabindex="-1">@Model.Status</p>
 
-    @if (Model.Items.Count > 0)
+    @foreach (var group in Model.Groups)
     {
-        <ul class="card items">
-            @foreach (var (index, item) in Model.Items.Index())
+        <section @key="group.Title">
+            @if (group.Title is not null)
             {
-                <NamedItemRow @key="item" Item="item" CanEdit="Model.CanEdit" CanMove="Model.CanMove"
-                              CanMoveUp="index > 0 && !Model.IsMoving" CanMoveDown="index < Model.Items.Count - 1 && !Model.IsMoving"
-                              MoveUp="() => Model.MoveUpCommand.ExecuteAsync(item)" MoveDown="() => Model.MoveDownCommand.ExecuteAsync(item)"
-                              Deleted="() => RemoveAsync(item)" />
+                <h2>@group.Title</h2>
             }
-        </ul>
+            @if (group.Help is not null)
+            {
+                <p><small>@group.Help</small></p>
+            }
+            <ul class="card items">
+                @foreach (var (index, item) in group.Items.Index())
+                {
+                    <NamedItemRow @key="item" Item="item" CanMove="Model.CanMove"
+                                  CanMoveUp="index > 0 && !Model.IsMoving" CanMoveDown="index < group.Items.Count - 1 && !Model.IsMoving"
+                                  MoveUp="() => Model.MoveUpCommand.ExecuteAsync(item)" MoveDown="() => Model.MoveDownCommand.ExecuteAsync(item)"
+                                  Deleted="() => RemoveAsync(item)" />
+                }
+            </ul>
+        </section>
     }
 </LoadStatus>
 

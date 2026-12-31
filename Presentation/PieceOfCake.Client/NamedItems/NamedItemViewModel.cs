@@ -19,14 +19,24 @@ public partial class NamedItemViewModel : ObservableObject
     private readonly string _url;
 
     /// <param name="url">The address of the item in the API.</param>
-    public NamedItemViewModel(ApiClient api, IStringLocalizer<AppTexts> texts, string url, IdNameDto<Guid> item)
+    public NamedItemViewModel(ApiClient api, IStringLocalizer<AppTexts> texts, string url, IdNameDto<Guid> item, bool canChange)
     {
         (_api, _texts, _url) = (api, texts, url);
-        (Id, Name) = (item.Id, item.Name);
+        (Id, Name, CanChange) = (item.Id, item.Name, canChange);
         Deletion = new DeleteViewModel(api, url, Explain);
     }
 
     public Guid Id { get; }
+
+    /// <summary>
+    /// Whether the user may change and delete it.
+    /// </summary>
+    public bool CanChange { get; }
+
+    /// <summary>
+    /// What else people should know about it. Usually empty.
+    /// </summary>
+    public virtual string? Note => null;
 
     [ObservableProperty]
     public partial string Name { get; private set; }

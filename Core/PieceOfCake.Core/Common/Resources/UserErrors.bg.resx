@@ -162,6 +162,9 @@
   <data name="IngredientAlreadyExists" xml:space="preserve">
     <value>Всеки продукт може да бъде в съставките само веднъж.</value>
   </data>
+  <data name="IngredientNeedsProduct" xml:space="preserve">
+    <value>За всяка съставка е нужен или продукт, или име на нов продукт.</value>
+  </data>
   <data name="InvalidStateTransition" xml:space="preserve">
     <value>Преминаване от състояние {0} към състояние {1} е невалидно.</value>
   </data>
@@ -231,6 +234,9 @@
   <data name="OnlyAdminCanSearchPrivateDishes" xml:space="preserve">
     <value>Само администратор може да търси в личните ястия на другите.</value>
   </data>
+  <data name="OnlyEditorCanChange" xml:space="preserve">
+    <value>Публичен продукт може да се променя или изтрива само от редактор, защото и други могат да го използват.</value>
+  </data>
   <data name="OnlyOwnerCanChange" xml:space="preserve">
     <value>{0}: само собственикът или администратор може да го променя или изтрива.</value>
   </data>
@@ -266,6 +272,9 @@
   </data>
   <data name="PeriodStartDateLaterThanEndDate" xml:space="preserve">
     <value>Стартовата дата {0} на времевия период трябва да е по-малка от крайната {1}</value>
+  </data>
+  <data name="ProductsAreInSameDish" xml:space="preserve">
+    <value>Името {0} не може да се използва. То би заменило личните продукти с това име, но тогава един и същ продукт би бил два пъти в {1}.</value>
   </data>
   <data name="QuantityMustBeGraterThanZero" xml:space="preserve">
     <value>Всяко количество трябва да е по-голямо от нула.</value>

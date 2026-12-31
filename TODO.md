@@ -118,6 +118,13 @@ The first of two apps in .NET that use the Web API. The mobile app comes later, 
 - [x] Give accounts a display name (new migration), which others see in menus instead of the email address. People choose it when they register or on `/account`. It is optional, because older accounts have none: others then still see the address
 - [x] Invite someone to a menu with a link, also when they have no account yet (new migration). The rules are in [docs/users.md](docs/users.md#menus), agreed on 2026-12-30
 - [x] Turn a name in a menu into a user, for when they get an account. They keep their place and dishes. The invite link does this: whoever uses it takes the place
+- [x] Private and public products, agreed on 2026-12-31. The rules are in [docs/users.md](docs/users.md#products)
+  - [x] The owner and the visibility of a product (new migration). Existing products become public. Dishes and products share the enumeration `Visibility`
+  - [x] Who can see and change a product: `ICurrentUser.CanSee` and `CanChange`. The policy `ManageProducts` is gone, because it also depends on the owner
+  - [x] A new product in a dish is stored together with the dish: `productName` instead of `productId`. A dish refuses private products of others
+  - [x] A public product replaces the private ones with the same name, in `Product`
+  - [x] `Dish.ApproveAsync` makes all products of the dish public. The API can't approve a dish yet, see section 4
+  - [x] Web app: `/products` has the sections "Private" and "Public". Editors, reviewers and administrators also see whose private product it is
 
 ## 4. Dish approval
 
@@ -125,7 +132,7 @@ The owner of a private dish asks to make it public, and someone with `canReview`
 
 **Decided:** this comes after the first version of the web app. Until then new dishes stay private, see "Private and public dishes" in section 3.
 
-- [ ] **This is the next step.** Endpoints to ask for a public dish, and to approve or reject it, with a required reason for rejecting, and a policy for the claim `canReview`. Approving makes the dish public, which `Appove` already does. While it waits and after a rejection it stays private. `Dish` already has the transitions (`SubmitForApproval`, `Appove`, `Reject`), but the API can't reach them
+- [ ] **This is the next step.** Endpoints to ask for a public dish, and to approve or reject it, with a required reason for rejecting, and a policy for the claim `canReview`. Approving makes the dish and all its products public, which `ApproveAsync` already does. While it waits and after a rejection it stays private. `Dish` already has the transitions (`SubmitForApproval`, `ApproveAsync`, `Reject`), but the API can't reach them
 - [ ] Buttons for this in the web app: the owner asks and sees the answer, and reviewers get a list of the dishes that wait. The text `CanReviewHelp` on `/users` says that there is no page for this yet, so change it then
 - [ ] Store who approved or rejected a dish, and when
 - [ ] People with `canReview` can open a private dish while it waits for approval, and only then
@@ -174,6 +181,7 @@ Android can be built and tried on our own computer. iOS needs a Mac to build it,
 - [ ] Clean up unused dishes. A background worker looks for dishes that are private, have no owner and are not in any menu, and marks them for deletion. People with `canEdit` and administrators see the marked ones on their own page, "Unused dishes", and can delete them there. The worker never deletes anything itself
   - Such a dish is left over when someone deletes their account while a menu of someone else contains it, and that menu is deleted later
   - To decide: how the worker runs. The Web API sleeps when nobody uses it, so a worker inside it would not run on time. A Container Apps job with a schedule can, but each run keeps the free database awake for at least an hour, of about 55 a month. So run it rarely, for example once a week
+  - Private products without an owner are left over in the same way. Editors can already see and delete those on `/products`
   - `canEdit` doesn't count for private dishes now, so this page needs an exception. Add it to [docs/users.md](docs/users.md#dishes) first
 - [ ] Menu summary and shopping list
 - [ ] Diet-based menus: high-protein, vegetarian, low-carb

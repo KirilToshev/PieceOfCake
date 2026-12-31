@@ -8,7 +8,7 @@ What users and roles can do is in `docs/users.md`. Read it before working on acc
 
 ## Domain
 
-- **Product**, **MeasureUnit**: together with a quantity they form an **Ingredient**.
+- **Product**, **MeasureUnit**: together with a quantity they form an **Ingredient**. A product is private or public, like a dish, and a public dish only has public products.
 - **MealOfTheDayType**: user-defined, e.g. breakfast, lunch.
 - **Dish**: ingredients, serving size, suitable meal types. States: Draft -> AwaitingApproval -> Active or Rejected. Editing returns it to Draft.
 - **Menu**: period, people, meal types and the generated calendar. The algorithm is an `IMenuCalculationStrategy`, chosen by `MenuType`.

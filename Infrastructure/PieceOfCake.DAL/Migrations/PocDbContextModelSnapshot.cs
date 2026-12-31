@@ -17,7 +17,7 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230213918_AddMenuInvitations";
+    public override string LastMigrationId => "20261231075310_AddProductOwnerAndVisibility";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -388,10 +388,24 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)");
 
+                b.Property<Guid?>("OwnerId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Visibility")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(20)");
+
                 b.HasKey("Id");
 
                 b.HasIndex("Name")
-                    .IsUnique();
+                    .IsUnique()
+                    .HasFilter("[Visibility] = 'Public'");
+
+                b.HasIndex("OwnerId", "Name")
+                    .IsUnique()
+                    .HasFilter("[Visibility] = 'Private' AND [OwnerId] IS NOT NULL");
 
                 b.ToTable("Products");
             });
@@ -684,6 +698,14 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
                     });
 
                 b.Navigation("Ingredients");
+            });
+
+        modelBuilder.Entity("PieceOfCake.Core.IngredientFeature.Entities.Product", b =>
+            {
+                b.HasOne("PieceOfCake.DAL.Identity.User", null)
+                    .WithMany()
+                    .HasForeignKey("OwnerId")
+                    .OnDelete(DeleteBehavior.SetNull);
             });
 
         modelBuilder.Entity("PieceOfCake.Core.MenuFeature.Entities.Menu", b =>

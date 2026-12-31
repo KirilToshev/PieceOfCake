@@ -18,4 +18,6 @@ public class CurrentUser(IHttpContextAccessor httpContextAccessor) : ICurrentUse
     public bool IsAdmin => User.IsInRole(Roles.Admin);
 
     public bool CanEdit => User.HasClaim(Claims.CanEdit, Claims.Yes);
+
+    public bool CanReview => User.HasClaim(Claims.CanReview, Claims.Yes);
 }

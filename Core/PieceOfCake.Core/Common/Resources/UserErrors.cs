@@ -37,9 +37,13 @@ public class UserErrors : IUserErrors
 
     public string IngredientAlreadyExists => GetString(nameof(IngredientAlreadyExists));
 
+    public string IngredientNeedsProduct => GetString(nameof(IngredientNeedsProduct));
+
     public string ItemIsInUse => GetString(nameof(ItemIsInUse));
 
     public string OnlyAdminCanSearchPrivateDishes => GetString(nameof(OnlyAdminCanSearchPrivateDishes));
+
+    public string OnlyEditorCanChange => GetString(nameof(OnlyEditorCanChange));
 
     public string OnlyOwnerCanChange => GetString(nameof(OnlyOwnerCanChange));
 
@@ -48,6 +52,8 @@ public class UserErrors : IUserErrors
     public string PeriodStartDateLaterThanEndDate => GetString(nameof(PeriodStartDateLaterThanEndDate));
 
     public string MenuMustHaveAtLeastOneServing => GetString(nameof(MenuMustHaveAtLeastOneServing));
+
+    public string ProductsAreInSameDish => GetString(nameof(ProductsAreInSameDish));
 
     public string StartDateIsMandatory => GetString(nameof(StartDateIsMandatory));
 

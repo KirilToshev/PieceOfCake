@@ -1,14 +1,15 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using PieceOfCake.Client.Api;
 using PieceOfCake.Client.Common;
-using PieceOfCake.Contracts.IngredientFeature;
+using PieceOfCake.Contracts.Common;
 
 namespace PieceOfCake.Client.Dishes;
 
 /// <summary>
 /// One row of ingredients in the form of a dish. People find the product by typing a part of its name.
 /// </summary>
-public partial class IngredientViewModel(ApiClient api) : ObservableObject
+/// <param name="dishId">The dish that people change, because its owner decides which private products it can have. Empty for a new one.</param>
+public partial class IngredientViewModel(ApiClient api, Guid? dishId) : ObservableObject
 {
     private const int MinLengthToSearch = 2;
 
@@ -21,16 +22,22 @@ public partial class IngredientViewModel(ApiClient api) : ObservableObject
     /// Empty until people choose one, or type its whole name.
     /// </summary>
     [ObservableProperty]
-    public partial ProductGetDto? Product { get; private set; }
+    public partial IdNameDto<Guid>? Product { get; private set; }
 
     [ObservableProperty]
-    public partial IReadOnlyList<ProductGetDto> Suggestions { get; private set; } = [];
+    public partial IReadOnlyList<IdNameDto<Guid>> Suggestions { get; private set; } = [];
 
     /// <summary>
     /// No product has exactly this name.
     /// </summary>
     [ObservableProperty]
     public partial bool IsProductUnknown { get; private set; }
+
+    /// <summary>
+    /// People asked to add a product with this name. That happens when they save the dish.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsProductNew { get; private set; }
 
     [ObservableProperty]
     public partial string? SearchError { get; private set; }
@@ -51,16 +58,21 @@ public partial class IngredientViewModel(ApiClient api) : ObservableObject
     /// </summary>
     public bool IsEmpty => string.IsNullOrWhiteSpace(ProductName) && Quantity is null && MeasureUnitId is null;
 
-    public bool IsComplete => Product is not null && Quantity is not null && MeasureUnitId is not null;
+    public bool IsComplete => (Product is not null || IsProductNew) && Quantity is not null && MeasureUnitId is not null;
 
-    public bool IsNamed(ProductGetDto product) =>
+    private bool IsNamed(IdNameDto<Guid> product) =>
         product.Name.Equals(ProductName.Trim(), StringComparison.CurrentCultureIgnoreCase);
 
-    public void Choose(ProductGetDto product)
+    /// <summary>
+    /// Only when people ask for it, so a typo doesn't become a product.
+    /// </summary>
+    public void AddProduct() => (IsProductNew, IsProductUnknown) = (IsProductUnknown, false);
+
+    public void Choose(IdNameDto<Guid> product)
     {
         _search.Cancel();
         (Product, ProductName) = (product, product.Name);
-        (Suggestions, IsProductUnknown, SearchError) = ([], false, null);
+        (Suggestions, IsProductUnknown, IsProductNew, SearchError) = ([], false, false, null);
     }
 
     /// <summary>
@@ -68,7 +80,7 @@ public partial class IngredientViewModel(ApiClient api) : ObservableObject
     /// </summary>
     public async Task FindProductAsync()
     {
-        if (Product is null && !IsProductUnknown && !string.IsNullOrWhiteSpace(ProductName))
+        if (Product is null && !IsProductUnknown && !IsProductNew && !string.IsNullOrWhiteSpace(ProductName))
         {
             StartSearch(TimeSpan.Zero);
             await Search;
@@ -85,7 +97,7 @@ public partial class IngredientViewModel(ApiClient api) : ObservableObject
             return;
 
         _search.Cancel();
-        (Product, IsProductUnknown, SearchError) = (null, false, null);
+        (Product, IsProductUnknown, IsProductNew, SearchError) = (null, false, false, null);
         if (value.Trim().Length >= MinLengthToSearch)
             StartSearch(TypingSearch.TypingPause);
         else
@@ -94,8 +106,8 @@ public partial class IngredientViewModel(ApiClient api) : ObservableObject
 
     private void StartSearch(TimeSpan pause)
     {
-        var url = $"api/products/search?text={Uri.EscapeDataString(ProductName.Trim())}";
-        _search.Start(pause, cancellationToken => api.GetAsync<ProductGetDto[]>(url, cancellationToken), result =>
+        var url = $"api/products/search?text={Uri.EscapeDataString(ProductName.Trim())}{(dishId is null ? "" : $"&dishId={dishId}")}";
+        _search.Start(pause, cancellationToken => api.GetAsync<IdNameDto<Guid>[]>(url, cancellationToken), result =>
         {
             Suggestions = result.IsSuccess ? result.Value : [];
             Product = Suggestions.FirstOrDefault(IsNamed);

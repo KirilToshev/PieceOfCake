@@ -70,7 +70,7 @@
     <value>Може да редактира</value>
   </data>
   <data name="CanEditHelp" xml:space="preserve">
-    <value>може да променя и изтрива продукти, публични ястия, хранения и мерки.</value>
+    <value>може да променя и изтрива всички продукти, също и личните, както и публични ястия, хранения и мерки.</value>
   </data>
   <data name="CanManageAdmin" xml:space="preserve">
     <value>Може да управлява администраторите</value>
@@ -82,7 +82,7 @@
     <value>Може да одобрява</value>
   </data>
   <data name="CanReviewHelp" xml:space="preserve">
-    <value>ще одобрява и отхвърля нови ястия. В приложението още няма страница за това.</value>
+    <value>може да вижда личните продукти и ще одобрява и отхвърля нови ястия. В приложението още няма страница за това.</value>
   </data>
   <data name="Change" xml:space="preserve">
     <value>Промяна</value>
@@ -139,7 +139,7 @@
     <value>Окончателно изтриване на профила</value>
   </data>
   <data name="DeleteAccountHelp" xml:space="preserve">
-    <value>Изтриват се и Вашите менюта, също и за другите хора, които се хранят от тях, както и личните Ви ястия. Публичните ястия остават, както и личните, които са в чужди менюта. Това не може да се отмени.</value>
+    <value>Изтриват се и Вашите менюта, също и за другите хора, които се хранят от тях, както и личните Ви ястия и продукти. Публичните остават, както и личните ястия, които са в чужди менюта. Това не може да се отмени.</value>
   </data>
   <data name="Deleted" xml:space="preserve">
     <value>Изтрито: „{0}“.</value>
@@ -313,7 +313,7 @@
     <value>Нов линк</value>
   </data>
   <data name="NewNameHelp" xml:space="preserve">
-    <value>Всички ще виждат новото име, също и в ястията.</value>
+    <value>Новото име се вижда и във всички ястия, които го съдържат.</value>
   </data>
   <data name="NewPassword" xml:space="preserve">
     <value>Нова парола</value>
@@ -332,6 +332,9 @@
   </data>
   <data name="NoDishes" xml:space="preserve">
     <value>Няма намерени ястия.</value>
+  </data>
+  <data name="NoOwner" xml:space="preserve">
+    <value>Без собственик</value>
   </data>
   <data name="NoFreePlace" xml:space="preserve">
     <value>Всички места са заети или имат покана. За да добавите някого, премахнете човек, отменете покана или увеличете броя на хората.</value>
@@ -399,14 +402,26 @@
   <data name="Private" xml:space="preserve">
     <value>Лично</value>
   </data>
+  <data name="PrivateProducts" xml:space="preserve">
+    <value>Лични</value>
+  </data>
+  <data name="PrivateProductsHelp" xml:space="preserve">
+    <value>Виждат ги само собственикът, редакторите, рецензентите и администраторите. Когато ястие с тях стане публично, ги виждат всички.</value>
+  </data>
   <data name="Product" xml:space="preserve">
     <value>Продукт</value>
   </data>
   <data name="Products" xml:space="preserve">
     <value>Продукти</value>
   </data>
+  <data name="ProductIsNew" xml:space="preserve">
+    <value>„{0}“ е нов продукт. Ще бъде добавен, когато запазите ястието.</value>
+  </data>
   <data name="ProductUnknown" xml:space="preserve">
     <value>Все още няма продукт „{0}“. Изберете от списъка или го добавете.</value>
+  </data>
+  <data name="PublicProducts" xml:space="preserve">
+    <value>Публични</value>
   </data>
   <data name="Quantity" xml:space="preserve">
     <value>Количество</value>
