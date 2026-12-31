@@ -40,7 +40,7 @@
     <value>Add “{0}”</value>
   </data>
   <data name="AddPerson" xml:space="preserve">
-    <value>Add a person</value>
+    <value>Add</value>
   </data>
   <data name="AddPictures" xml:space="preserve">
     <value>Add pictures</value>

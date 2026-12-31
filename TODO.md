@@ -77,7 +77,7 @@ The first of two apps in .NET that use the Web API. The mobile app comes later, 
 - [x] Web app: a page for each dish, with its ingredients and how to prepare it
 - [x] Web app: add and change dishes. The form suggests products while you type, and only adds a new one when you ask for it
 - [x] Web app: delete dishes. The page asks first, and explains when a menu still uses the dish
-- [ ] Web app: products, meal types and measure units, on the branch `feature/products-and-meal-types`. Who may do what is in [docs/users.md](docs/users.md#roles-and-claims). Each step gets its own commit:
+- [x] Web app: products, meal types and measure units, on the branch `feature/products-and-meal-types`. Who may do what is in [docs/users.md](docs/users.md#roles-and-claims). Each step gets its own commit:
   - [x] The policies check the claim `canEdit` instead of the role `admin`
   - [x] Endpoints where administrators give and take away claims: `api/claims/{claim}/users`
   - [x] `canEdit` also allows changing and deleting dishes of others, but never opens a private menu
@@ -87,7 +87,7 @@ The first of two apps in .NET that use the Web API. The mobile app comes later, 
   - [x] `/products`, for everyone signed in: the whole list, and one box to search and to add a product, so people see what is already there first. "Change" and "Delete" need `canEdit`. "Change" turns the row into a text field and says that the new name shows up in all dishes. A name that is taken shows the error next to the field. One view model and one list component for everything that only has a name
   - [x] `/meal-types` and `/measure-units`, with the same two parts, only with `canEdit`. Links in the header, also on a phone
   - [x] Check it in Chrome: both languages, phone width, only the keyboard, and the production Docker image
-  - [ ] When it is released: administrators have to sign in again, or wait up to an hour, before they can edit
+  - [x] When it is released: administrators have to sign in again, or wait up to an hour, before they can edit
 - [x] Give meal types an order (new migration), with buttons to move them up and down. The API returns them in this order everywhere, and menus are planned in it. Before, dinner could be planned before lunch
 - [x] Private and public dishes. Do it before the pages for menus, because those show dishes too. Each step gets its own commit
   - The rules are in [docs/users.md](docs/users.md#dishes), agreed on 2026-12-29. In short: a new dish is private, everyone sees the public ones, and until there is a review (section 4) only the starting dishes are public
@@ -114,7 +114,7 @@ The first of two apps in .NET that use the Web API. The mobile app comes later, 
   - [x] `/users`, only for administrators: the users with their claims, those who may do more than others first, and a search by email address. A click on a claim saves it at once. `GET /api/users` returns at most 50 users
   - [x] Give and take away the role `admin` on `/users` too. The page asks first, and has no button for your own role
   - [x] The claim `canManageAdmin`: only administrators with this claim can take the role `admin` away, and give and take away the claim itself. Every administrator can give the role. The first one gets it from `infra/main/first-admin.sql`
-  - [ ] When it is released: run `infra/main/first-admin.sql` again in SSMS, with the address of the first administrator, and sign in again. Until then nobody can take away the role
+  - [x] When it is released: run `infra/main/first-admin.sql` again in SSMS, with the address of the first administrator, and sign in again. Until then nobody can take away the role
 - [x] Give accounts a display name (new migration), which others see in menus instead of the email address. People choose it when they register or on `/account`. It is optional, because older accounts have none: others then still see the address
 - [x] Invite someone to a menu with a link, also when they have no account yet (new migration). The rules are in [docs/users.md](docs/users.md#menus), agreed on 2026-12-30
 - [x] Turn a name in a menu into a user, for when they get an account. They keep their place and dishes. The invite link does this: whoever uses it takes the place
@@ -132,7 +132,7 @@ The first of two apps in .NET that use the Web API. The mobile app comes later, 
   - [x] `PictureShrinker` checks the file, draws it again in two sizes and leaves out where it was taken. The library is SkiaSharp
   - [x] Only another recipe or a new picture needs a new review. Before, every change did
   - [x] Web app: choose, order and remove pictures in the form, all of them on the page of the dish, and the first one in `/dishes` and `/reviews`
-  - [ ] Check it in Chrome, with the keyboard and in both languages, and on a phone: an iPhone has to turn its own photos (HEIC) into JPEG
+  - [x] Check it in Chrome, with the keyboard and in both languages, and on a phone: an iPhone has to turn its own photos (HEIC) into JPEG
   - [ ] Move the pictures to Azure Blob Storage when they take about 10 GB
 
 ## 4. Dish approval
@@ -148,7 +148,7 @@ The rules are in [docs/users.md](docs/users.md#dishes), the last ones agreed on 
 - [x] A reviewer can't approve a recipe that changed after they opened it, also not at the same moment
 - [x] Web app: the owner asks on the page of the dish and sees the answer there. `/reviews` lists the dishes that wait, for people with `canReview`. The form says what a change does to the approval
 - [x] Translate the names of the states in the error about a wrong transition
-- [ ] Check it in Chrome: both languages, phone width and only the keyboard
+- [x] Check it in Chrome: both languages, phone width and only the keyboard
 - [ ] Later: a reviewer can send a public dish to the editors, for a small mistake that needs no rejection. That is a new state next to `Active`, something like `AwaitingEditorReview`. Agree first on whether the dish stays public meanwhile, and who ends it. Until then a reviewer can only reject it, which makes it private
 
 ## 5. Friends

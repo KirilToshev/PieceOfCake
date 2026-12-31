@@ -97,10 +97,11 @@ public class WebAppMenuTests(ApiFixture api) : IAsyncLifetime
         return form;
     }
 
-    private static async Task AddPerson(MenuViewModel page, string person)
+    private static async Task AddPerson(MenuViewModel page, int number, string person)
     {
-        page.NewPerson = person;
-        await page.AddPersonCommand.ExecuteAsync(null);
+        var place = page.Places.Single(x => x.Number == number);
+        place.NewPerson!.Text = person;
+        await page.AddPersonCommand.ExecuteAsync(place);
     }
 
     private static async Task Remove(MenuViewModel page, int number)
@@ -295,22 +296,26 @@ public class WebAppMenuTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(("Holiday", "You, Free place 2, Free place 3"), (page.Menu!.Title, page.People));
         await page.FillCommand.ExecuteAsync(null);
 
-        await AddPerson(page, $" {_guestEmail} ");
-        Assert.Equal(("", null, $"“{_guestEmail}” is added."), (page.NewPerson, page.PersonError, page.PersonStatus));
+        // The API gives the first free place, so what is already typed there moves to the other field.
+        page.Places[1].NewPerson!.Text = "Ivan";
+        await AddPerson(page, 3, $" {_guestEmail} ");
+        Assert.Equal(($"You, {_guestEmail}, Free place 3", $"“{_guestEmail}” is added."), (page.People, page.PersonStatus));
+        Assert.Equal([null, null, "Ivan"], page.Places.Select(x => x.NewPerson?.Text));
         Assert.Single(await OpenList(_guest));
 
         // The text stays, so people can correct it.
-        await AddPerson(page, "nobody@example.com");
-        Assert.Equal(("nobody@example.com", null), (page.NewPerson, page.PersonStatus));
-        Assert.Equal("There is no account with the email address nobody@example.com.", page.PersonError);
+        await AddPerson(page, 3, "nobody@example.com");
+        Assert.Equal(("nobody@example.com", null), (page.Places[2].NewPerson!.Text, page.PersonStatus));
+        Assert.Equal("There is no account with the email address nobody@example.com.", page.Places[2].NewPerson!.Error);
 
         Assert.True(page.HasFreePlace);
-        await AddPerson(page, "Maria");
-        Assert.Null(page.PersonError);
+        await AddPerson(page, 3, "Maria");
+        Assert.Equal($"You, {_guestEmail}, Maria", page.People);
         Assert.False(page.HasFreePlace);
 
         await Remove(page, 2);
         Assert.Equal(("You, Free place 2, Maria", $"“{_guestEmail}” is removed."), (page.People, page.PersonStatus));
+        Assert.Equal(("", null), (page.Places[1].NewPerson!.Text, page.Places[1].NewPerson!.Error));
         Assert.True(page.HasFreePlace);
         Assert.Empty(await OpenList(_guest));
 
