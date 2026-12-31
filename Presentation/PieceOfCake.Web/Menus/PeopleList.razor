@@ -27,6 +27,20 @@
             }
         </li>
     }
+    @if (Model.HasFreePlace)
+    {
+        <li>
+            <form @onsubmit="AddAsync">
+                <div class="with-button">
+                    <input name="person" autocomplete="off" required placeholder="@Texts["PersonNameOrEmail"]" aria-label="@Texts["PersonNameOrEmail"]"
+                           aria-describedby="person-help" @bind="Model.NewPerson" />
+                    <button type="submit" class="quiet" disabled="@Model.AddPersonCommand.IsRunning">@Texts["AddPerson"]</button>
+                </div>
+                <small id="person-help">@Texts["PersonHelp"]</small>
+                <FormStatus Error="@Model.PersonError" />
+            </form>
+        </li>
+    }
 </ul>
 <p @ref="_status" role="status" tabindex="-1">@Model.PersonStatus</p>
 @if (Model.InviteError is not null)
@@ -37,20 +51,7 @@
 {
     <p>@Texts["InviteHelp"]</p>
 }
-
-@if (Model.HasFreePlace)
-{
-    <form class="card" @onsubmit="AddAsync">
-        <label>
-            @Texts["PersonNameOrEmail"]
-            <input name="person" autocomplete="off" required aria-describedby="person-help" @bind="Model.NewPerson" />
-        </label>
-        <small id="person-help">@Texts["PersonHelp"]</small>
-        <FormStatus Error="@Model.PersonError" />
-        <button type="submit" disabled="@Model.AddPersonCommand.IsRunning">@Texts["AddPerson"]</button>
-    </form>
-}
-else
+@if (!Model.HasFreePlace)
 {
     <p>@Texts["NoFreePlace"]</p>
 }
