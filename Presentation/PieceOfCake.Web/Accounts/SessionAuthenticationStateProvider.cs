@@ -33,6 +33,8 @@ public class SessionAuthenticationStateProvider : AuthenticationStateProvider
         var claims = user.Roles.Select(x => new Claim(ClaimTypes.Role, x)).Append(new Claim(ClaimTypes.Name, user.DisplayName ?? user.Email));
         if (user.CanEdit)
             claims = claims.Append(new Claim(Policies.CanEdit, "true"));
+        if (user.CanReview)
+            claims = claims.Append(new Claim(Policies.CanReview, "true"));
         return new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity(claims, "Cookie")));
     }
 }

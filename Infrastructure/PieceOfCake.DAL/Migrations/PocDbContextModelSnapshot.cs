@@ -17,7 +17,7 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231075310_AddProductOwnerAndVisibility";
+    public override string LastMigrationId => "20261231112403_AddDishReviews";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -645,6 +645,44 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("OwnerId")
                     .OnDelete(DeleteBehavior.SetNull);
 
+                b.OwnsOne("PieceOfCake.Core.DishFeature.ValueObjects.DishReview", "Review", b1 =>
+                    {
+                        b1.Property<Guid>("DishId")
+                            .HasColumnType("uniqueidentifier");
+
+                        b1.Property<string>("RejectionReason")
+                            .HasMaxLength(1000)
+                            .HasColumnType("nvarchar(1000)")
+                            .HasColumnName("RejectionReason");
+
+                        b1.Property<DateTimeOffset?>("RequestedAt")
+                            .IsConcurrencyToken()
+                            .HasColumnType("datetimeoffset")
+                            .HasColumnName("ApprovalRequestedAt");
+
+                        b1.Property<DateTimeOffset?>("ReviewedAt")
+                            .HasColumnType("datetimeoffset")
+                            .HasColumnName("ReviewedAt");
+
+                        b1.Property<Guid?>("ReviewerId")
+                            .HasColumnType("uniqueidentifier")
+                            .HasColumnName("ReviewerId");
+
+                        b1.HasKey("DishId");
+
+                        b1.HasIndex("ReviewerId");
+
+                        b1.ToTable("Dishes");
+
+                        b1.WithOwner()
+                            .HasForeignKey("DishId");
+
+                        b1.HasOne("PieceOfCake.DAL.Identity.User", null)
+                            .WithMany()
+                            .HasForeignKey("ReviewerId")
+                            .OnDelete(DeleteBehavior.Restrict);
+                    });
+
                 b.OwnsMany("PieceOfCake.Core.IngredientFeature.ValueObjects.Ingredient", "Ingredients", b1 =>
                     {
                         var id = b1.Property<int>("Id")
@@ -698,6 +736,9 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
                     });
 
                 b.Navigation("Ingredients");
+
+                b.Navigation("Review")
+                    .IsRequired();
             });
 
         modelBuilder.Entity("PieceOfCake.Core.IngredientFeature.Entities.Product", b =>

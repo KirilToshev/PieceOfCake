@@ -123,24 +123,24 @@ The first of two apps in .NET that use the Web API. The mobile app comes later, 
   - [x] Who can see and change a product: `ICurrentUser.CanSee` and `CanChange`. The policy `ManageProducts` is gone, because it also depends on the owner
   - [x] A new product in a dish is stored together with the dish: `productName` instead of `productId`. A dish refuses private products of others
   - [x] A public product replaces the private ones with the same name, in `Product`
-  - [x] `Dish.ApproveAsync` makes all products of the dish public. The API can't approve a dish yet, see section 4
+  - [x] `Dish.ApproveAsync` makes all products of the dish public, see section 4
   - [x] Web app: `/products` has the sections "Private" and "Public". Editors, reviewers and administrators also see whose private product it is
 
 ## 4. Dish approval
 
 The owner of a private dish asks to make it public, and someone with `canReview` decides.
 
-**Decided:** this comes after the first version of the web app. Until then new dishes stay private, see "Private and public dishes" in section 3.
+The rules are in [docs/users.md](docs/users.md#dishes), the last ones agreed on 2026-12-31.
 
-- [ ] **This is the next step.** Endpoints to ask for a public dish, and to approve or reject it, with a required reason for rejecting, and a policy for the claim `canReview`. Approving makes the dish and all its products public, which `ApproveAsync` already does. While it waits and after a rejection it stays private. `Dish` already has the transitions (`SubmitForApproval`, `ApproveAsync`, `Reject`), but the API can't reach them
-- [ ] Buttons for this in the web app: the owner asks and sees the answer, and reviewers get a list of the dishes that wait. The text `CanReviewHelp` on `/users` says that there is no page for this yet, so change it then
-- [ ] Store who approved or rejected a dish, and when
-- [ ] People with `canReview` can open a private dish while it waits for approval, and only then
-- [ ] Changing a public dish: when its owner does it, the dish becomes private and needs a new review. When someone with `canEdit` or an administrator does it, it stays public. `Dish.Update` always returns it to Draft now
-- [ ] Clear the approval or rejection of a dish when it is edited
-- [ ] Translate the names of the states in the error about a wrong transition. They are always in English now
-- To decide: whether the owner can make a public dish private again. Menus of others can contain it by then
-- To decide: whether an owner who has `canEdit` needs a review after changing their own public dish
+- [x] Endpoints to ask for a public dish and take that back, `POST` and `DELETE /api/dishes/{id}/approval-request`, and for people with `canReview` the list `GET /api/dishes/awaiting-approval`, `POST /api/dishes/{id}/approve` and `POST /api/dishes/{id}/reject`. Rejecting needs a reason
+- [x] Store who approved or rejected a dish, when, and why it was rejected (new migration). It also makes public dishes `Active` again that became a draft after a change
+- [x] People with `canReview` can open a private dish while it waits for approval, and only then
+- [x] A change by the owner makes a public dish private, and ends the request or the review. A change by someone with `canEdit` or an administrator doesn't
+- [x] A reviewer can't approve a recipe that changed after they opened it, also not at the same moment
+- [x] Web app: the owner asks on the page of the dish and sees the answer there. `/reviews` lists the dishes that wait, for people with `canReview`. The form says what a change does to the approval
+- [x] Translate the names of the states in the error about a wrong transition
+- [ ] Check it in Chrome: both languages, phone width and only the keyboard
+- [ ] Later: a reviewer can send a public dish to the editors, for a small mistake that needs no rejection. That is a new state next to `Active`, something like `AwaitingEditorReview`. Agree first on whether the dish stays public meanwhile, and who ends it. Until then a reviewer can only reject it, which makes it private
 
 ## 5. Friends
 
@@ -148,7 +148,7 @@ Users link to one another, and the owner of a menu can then only add their frien
 
 **Decided:** this is a large feature, so it comes after the first version of the web app. Until then the owner of a menu adds people as they can now: by name, or by email address when they have an account.
 
-- [ ] Friend requests: ask someone by their exact email address (new table)
+- [ ] **This is the next step.** Friend requests: ask someone by their exact email address (new table)
 - [ ] Accept or refuse a request, and stop being friends. Agree first on which states a request can have, and whether someone can ask again after a refusal
 - [ ] A list of your friends with their user ids, which a new menu needs, and of the requests that wait for an answer
 - [ ] Only let the owner of a menu add friends to it, or people by name. Also when they create it. Everyone who is already in a menu keeps their place

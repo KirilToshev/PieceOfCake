@@ -131,5 +131,15 @@ public class UserErrors : IUserErrors
 
     public string UsersNotFound => GetString(nameof(UsersNotFound));
 
+    public string DishReviewIsOutdated => GetString(nameof(DishReviewIsOutdated));
+
+    public string DishWithoutOwner => GetString(nameof(DishWithoutOwner));
+
+    public string OnlyOwnerCanAskForReview => GetString(nameof(OnlyOwnerCanAskForReview));
+
+    public string RejectionReasonExceedsMaxLength => GetString(nameof(RejectionReasonExceedsMaxLength));
+
+    public string RejectionReasonIsMandatory => GetString(nameof(RejectionReasonIsMandatory));
+
     private string GetString (string name) => _localizer[name]!;
 }

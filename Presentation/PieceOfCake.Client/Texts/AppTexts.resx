@@ -57,6 +57,24 @@
   <data name="AlreadyInMenu" xml:space="preserve">
     <value>You are already in this menu. The invitation is for someone else.</value>
   </data>
+  <data name="Approve" xml:space="preserve">
+    <value>Approve</value>
+  </data>
+  <data name="ApprovedOn" xml:space="preserve">
+    <value>Approved on {0}.</value>
+  </data>
+  <data name="ApprovedOnBy" xml:space="preserve">
+    <value>Approved on {0} by {1}.</value>
+  </data>
+  <data name="ApproveHelp" xml:space="preserve">
+    <value>Once you approve it, everyone can see and use this dish. Products with the mark “New product” become public too.</value>
+  </data>
+  <data name="AskForApproval" xml:space="preserve">
+    <value>Ask to make it public</value>
+  </data>
+  <data name="AskForApprovalHelp" xml:space="preserve">
+    <value>This dish is private. You can ask to share it with everyone. A reviewer looks at it first, and its products become public too.</value>
+  </data>
   <data name="Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
@@ -82,13 +100,19 @@
     <value>Can review</value>
   </data>
   <data name="CanReviewHelp" xml:space="preserve">
-    <value>may see private products, and will approve and reject new dishes. The app has no page for that yet.</value>
+    <value>may see private products, and approve and reject the dishes that people want to make public.</value>
   </data>
   <data name="Change" xml:space="preserve">
     <value>Change</value>
   </data>
   <data name="ChangeDish" xml:space="preserve">
     <value>Change the dish</value>
+  </data>
+  <data name="ChangeEndsApproval" xml:space="preserve">
+    <value>This dish is public. When you save a change, it becomes private, and you have to ask for approval again.</value>
+  </data>
+  <data name="ChangeEndsRequest" xml:space="preserve">
+    <value>This dish waits for approval. When you save a change, you have to ask for it again.</value>
   </data>
   <data name="ChangeMenu" xml:space="preserve">
     <value>Change the menu</value>
@@ -318,6 +342,9 @@
   <data name="NewPassword" xml:space="preserve">
     <value>New password</value>
   </data>
+  <data name="NewProduct" xml:space="preserve">
+    <value>New product</value>
+  </data>
   <data name="NoAccess" xml:space="preserve">
     <value>You don't have access to this page</value>
   </data>
@@ -332,6 +359,9 @@
   </data>
   <data name="NoDishes" xml:space="preserve">
     <value>No dishes found.</value>
+  </data>
+  <data name="NoDishesToReview" xml:space="preserve">
+    <value>No dish waits for approval.</value>
   </data>
   <data name="NoOwner" xml:space="preserve">
     <value>Without an owner</value>
@@ -426,6 +456,27 @@
   <data name="Quantity" xml:space="preserve">
     <value>Quantity</value>
   </data>
+  <data name="Reject" xml:space="preserve">
+    <value>Reject</value>
+  </data>
+  <data name="Rejected" xml:space="preserve">
+    <value>Rejected</value>
+  </data>
+  <data name="RejectedBecause" xml:space="preserve">
+    <value>This dish was rejected: {0}</value>
+  </data>
+  <data name="RejectedHelp" xml:space="preserve">
+    <value>Change the dish first. Then you can ask for approval again.</value>
+  </data>
+  <data name="RejectedOn" xml:space="preserve">
+    <value>Rejected on {0}.</value>
+  </data>
+  <data name="RejectedOnBy" xml:space="preserve">
+    <value>Rejected on {0} by {1}.</value>
+  </data>
+  <data name="RejectionReason" xml:space="preserve">
+    <value>Why? The owner can read this.</value>
+  </data>
   <data name="Remove" xml:space="preserve">
     <value>Remove</value>
   </data>
@@ -434,6 +485,12 @@
   </data>
   <data name="RemovePersonQuestion" xml:space="preserve">
     <value>Remove “{0}” from this menu? The place stays free.</value>
+  </data>
+  <data name="Reviews" xml:space="preserve">
+    <value>Dishes to review</value>
+  </data>
+  <data name="ReviewsPage" xml:space="preserve">
+    <value>Reviews</value>
   </data>
   <data name="Save" xml:space="preserve">
     <value>Save</value>
@@ -477,6 +534,9 @@
   <data name="TakeAdminRoleQuestion" xml:space="preserve">
     <value>Take away the admin role from “{0}”?</value>
   </data>
+  <data name="TakeBackApproval" xml:space="preserve">
+    <value>Take back the approval</value>
+  </data>
   <data name="Today" xml:space="preserve">
     <value>Today, {0}</value>
   </data>
@@ -498,11 +558,20 @@
   <data name="UsersHelp" xml:space="preserve">
     <value>Choose who may do more than others. A change counts when they sign in again, or within an hour.</value>
   </data>
+  <data name="WaitsForApproval" xml:space="preserve">
+    <value>Waits for approval</value>
+  </data>
+  <data name="WaitsForApprovalSince" xml:space="preserve">
+    <value>Waits for approval since {0}.</value>
+  </data>
   <data name="WhoEats" xml:space="preserve">
     <value>Who eats</value>
   </data>
   <data name="WillEmptyCalendar" xml:space="preserve">
     <value>Saving this removes all dishes from the menu, because they no longer fit. You can fill it again afterwards.</value>
+  </data>
+  <data name="WithdrawRequest" xml:space="preserve">
+    <value>Take back the request</value>
   </data>
   <data name="You" xml:space="preserve">
     <value>You</value>

@@ -40,6 +40,12 @@ public partial class DishFormViewModel(ApiClient api, IStringLocalizer<AppTexts>
     [ObservableProperty]
     public partial string? Error { get; private set; }
 
+    /// <summary>
+    /// What saving a change does to the approval of the dish, or why it was rejected.
+    /// </summary>
+    [ObservableProperty]
+    public partial string? ReviewNotice { get; private set; }
+
     [ObservableProperty]
     public partial string? SaveError { get; private set; }
 
@@ -92,6 +98,13 @@ public partial class DishFormViewModel(ApiClient api, IStringLocalizer<AppTexts>
         })];
 
         (Name, Description, Servings) = (dish?.Name ?? "", dish?.Description ?? "", dish?.ServingSize);
+        ReviewNotice = dish?.Review switch
+        {
+            { RejectionReason: { } reason } => texts["RejectedBecause", reason],
+            { EndsWithChange: true, RequestedAt: not null } => texts["ChangeEndsRequest"],
+            { EndsWithChange: true } => texts["ChangeEndsApproval"],
+            _ => null
+        };
         Ingredients.Clear();
         foreach (var ingredient in dish?.Ingredients ?? [])
         {

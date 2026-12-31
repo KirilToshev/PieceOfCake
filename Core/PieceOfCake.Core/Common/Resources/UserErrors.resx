@@ -135,6 +135,12 @@
   <data name="DishMustHaveMenuOfTheDayType" xml:space="preserve">
     <value>Choose at least one meal, such as breakfast or lunch.</value>
   </data>
+  <data name="DishReviewIsOutdated" xml:space="preserve">
+    <value>This dish was changed or reviewed in the meantime. Open it again to see how it is now.</value>
+  </data>
+  <data name="DishWithoutOwner" xml:space="preserve">
+    <value>This dish has no owner who could improve it, so it can't be rejected. An editor can change it.</value>
+  </data>
   <data name="DisplayNameHasAtSign" xml:space="preserve">
     <value>A name can't contain @, because others could take it for an email address.</value>
   </data>
@@ -237,6 +243,9 @@
   <data name="OnlyEditorCanChange" xml:space="preserve">
     <value>A public product can only be changed or deleted by an editor, because others can use it too.</value>
   </data>
+  <data name="OnlyOwnerCanAskForReview" xml:space="preserve">
+    <value>Only the owner of a dish or an administrator can ask to make it public.</value>
+  </data>
   <data name="OnlyOwnerCanChange" xml:space="preserve">
     <value>{0} can only be changed or deleted by its owner or an administrator.</value>
   </data>
@@ -278,6 +287,12 @@
   </data>
   <data name="QuantityMustBeGraterThanZero" xml:space="preserve">
     <value>Each quantity must be greater than zero.</value>
+  </data>
+  <data name="RejectionReasonExceedsMaxLength" xml:space="preserve">
+    <value>The reason can't be longer than {0} characters.</value>
+  </data>
+  <data name="RejectionReasonIsMandatory" xml:space="preserve">
+    <value>Write why you reject this dish, so its owner can improve it.</value>
   </data>
   <data name="SequenceContainsNoElements" xml:space="preserve">
     <value>Sequence contains no elements.</value>

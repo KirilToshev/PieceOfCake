@@ -1,4 +1,5 @@
-﻿using NSubstitute;
+﻿using CSharpFunctionalExtensions;
+using NSubstitute;
 using PieceOfCake.Core.Common;
 using PieceOfCake.Core.Common.Enumerations;
 using PieceOfCake.Core.Common.Persistence;
@@ -419,41 +420,149 @@ public class DishTests : TestsBase
     }
 
 
-    [Fact]
-    public void SubmitForApproval_Should_Change_Dish_State ()
+    private static readonly DateTimeOffset _now = new(2026, 12, 31, 12, 0, 0, TimeSpan.Zero);
+    private static readonly Guid _reviewerId = Guid.NewGuid();
+
+    private Dish NewDish (Guid? ownerId)
     {
-        var dish = _dishFakes.Create();
+        var example = _dishFakes.Create();
+        return Dish.Create(
+            ownerId, "Soup", "Boil.", 2, example.MealOfTheDayTypes, example.Ingredients, Resources).Value;
+    }
 
-        var dishResult = dish.SubmitForApproval();
+    private Dish NewWaitingDish (Guid? ownerId)
+    {
+        var dish = NewDish(ownerId);
+        Assert.True(dish.SubmitForApproval(_now).IsSuccess);
+        return dish;
+    }
 
-        Assert.True(dishResult.IsSuccess);
-        Assert.Equal(DishState.AwaitingApproval, dish.DishState.State);
-        Assert.Equal(Visibility.Private, dish.Visibility);
+    private Task<Result> Approve (Dish dish) => dish.ApproveAsync(_reviewerId, _now.AddDays(1), Resources, _uowMock, CancellationToken.None);
+
+    private async Task<Dish> NewPublicDish (Guid? ownerId)
+    {
+        var dish = NewWaitingDish(ownerId);
+        Assert.True((await Approve(dish)).IsSuccess);
+        return dish;
+    }
+
+    private Result Reject (Dish dish, string? reason = " Too much salt. ") => dish.Reject(_reviewerId, reason, _now.AddDays(2), Resources);
+
+    private Result<Dish> Change (Dish dish, bool keepsReview) => dish.Update(
+        "Better soup", dish.Description, dish.ServingSize, dish.MealOfTheDayTypes, dish.Ingredients, Resources, keepsReview);
+
+    private static (DishState, Visibility, DateTimeOffset?) Progress (Dish dish) => (dish.DishState.State, dish.Visibility, dish.Review.RequestedAt);
+
+    private static (Guid?, DateTimeOffset?, string?) Review (Dish dish) => (dish.Review.ReviewerId, dish.Review.ReviewedAt, dish.Review.RejectionReason);
+
+    [Fact]
+    public void Dish_Should_Wait_For_Approval_Until_The_Request_Is_Taken_Back ()
+    {
+        var dish = NewWaitingDish(Guid.NewGuid());
+        Assert.Equal((DishState.AwaitingApproval, Visibility.Private, _now), Progress(dish));
+
+        // Asking again doesn't move it to the end of the queue.
+        Assert.True(dish.SubmitForApproval(_now.AddDays(1)).IsSuccess);
+        Assert.Equal(_now, dish.Review.RequestedAt);
+
+        Assert.True(dish.WithdrawFromApproval(Resources).IsSuccess);
+        Assert.Equal((DishState.Draft, Visibility.Private, null), Progress(dish));
+        Assert.StartsWith("This dish was changed or reviewed in the meantime.", dish.WithdrawFromApproval(Resources).Error);
     }
 
     [Fact]
-    public async Task Approve_Should_Change_Dish_State ()
+    public async Task Approved_Dish_Should_Be_Public_And_Say_Who_Approved_It ()
     {
-        var dish = _dishFakes.Create();
-        dish.SubmitForApproval();
+        var dish = await NewPublicDish(Guid.NewGuid());
 
-        var dishResult = await dish.ApproveAsync(Resources, _uowMock, CancellationToken.None);
+        Assert.Equal((DishState.Active, Visibility.Public, null), Progress(dish));
+        Assert.Equal((_reviewerId, _now.AddDays(1), null), Review(dish));
+        // The first reviewer stays, when two of them decide.
+        Assert.True((await Approve(dish)).IsFailure);
+        // An approval can't be taken back like a request.
+        Assert.True(dish.WithdrawFromApproval(Resources).IsFailure);
+        Assert.Equal((DishState.Active, Visibility.Public, null), Progress(dish));
 
-        Assert.True(dishResult.IsSuccess);
-        Assert.Equal(DishState.Active, dish.DishState.State);
-        Assert.Equal(Visibility.Public, dish.Visibility);
+        dish.Review.RemoveReviewer();
+        Assert.Equal((null, _now.AddDays(1), null), Review(dish));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Rejected_Dish_Should_Be_Private_And_Say_Why (bool wasPublic)
+    {
+        var dish = wasPublic ? await NewPublicDish(Guid.NewGuid()) : NewWaitingDish(Guid.NewGuid());
+
+        Assert.True(Reject(dish).IsSuccess);
+
+        Assert.Equal((DishState.Rejected, Visibility.Private, null), Progress(dish));
+        Assert.Equal((_reviewerId, _now.AddDays(2), "Too much salt."), Review(dish));
+        Assert.True((await Approve(dish)).IsFailure);
+        // The owner has to change something first.
+        Assert.Equal("Transition between state Rejected and state Awaiting Approval is invalid.", dish.SubmitForApproval(_now).Error);
     }
 
     [Fact]
-    public void Reject_Should_Change_Dish_State ()
+    public void Rejecting_Should_Need_A_Reason_And_A_Request ()
     {
-        var dish = _dishFakes.Create();
-        dish.SubmitForApproval();
+        var dish = NewWaitingDish(Guid.NewGuid());
 
-        var dishResult = dish.Reject();
+        foreach (var reason in new[] { null, "", " " })
+            Assert.StartsWith("Write why you reject this dish", Reject(dish, reason).Error);
+        Assert.Equal("The reason can't be longer than 1000 characters.", Reject(dish, new string('a', 1001)).Error);
+        Assert.Equal((DishState.AwaitingApproval, Visibility.Private, _now), Progress(dish));
+        Assert.True(Reject(dish, new string('a', 1000)).IsSuccess);
 
-        Assert.True(dishResult.IsSuccess);
-        Assert.Equal(DishState.Rejected, dish.DishState.State);
-        Assert.Equal(Visibility.Private, dish.Visibility);
+        var draft = NewDish(Guid.NewGuid());
+        Assert.True(Reject(draft).IsFailure);
+        Assert.Equal((DishState.Draft, Visibility.Private, null), Progress(draft));
+    }
+
+    [Fact]
+    public async Task Dish_Without_Owner_Should_Only_Be_Rejected_While_It_Waits ()
+    {
+        var dish = await NewPublicDish(null);
+
+        Assert.False(dish.CanBeRejected);
+        Assert.StartsWith("This dish has no owner who could improve it", Reject(dish).Error);
+        Assert.Equal((DishState.Active, Visibility.Public, null), Progress(dish));
+
+        // An administrator asked for this one.
+        Assert.True(Reject(NewWaitingDish(null)).IsSuccess);
+    }
+
+    [Fact]
+    public async Task Change_Should_End_The_Review_Unless_We_Trust_The_User ()
+    {
+        var rejected = NewWaitingDish(Guid.NewGuid());
+        Reject(rejected);
+        foreach (var (dish, keepsReview) in new[]
+        {
+            (NewWaitingDish(Guid.NewGuid()), false), (await NewPublicDish(Guid.NewGuid()), false), (rejected, false), (NewDish(Guid.NewGuid()), true)
+        })
+        {
+            Assert.True(Change(dish, keepsReview).IsSuccess);
+            Assert.Equal("Better soup", dish.Name.Value);
+            Assert.Equal((DishState.Draft, Visibility.Private, null), Progress(dish));
+            Assert.Equal((null, null, null), Review(dish));
+        }
+
+        var (waiting, approved) = (NewWaitingDish(Guid.NewGuid()), await NewPublicDish(Guid.NewGuid()));
+        Assert.True(Change(waiting, keepsReview: true).IsSuccess);
+        Assert.Equal((DishState.AwaitingApproval, Visibility.Private, _now), Progress(waiting));
+        Assert.True(Change(approved, keepsReview: true).IsSuccess);
+        Assert.Equal((DishState.Active, Visibility.Public, null), Progress(approved));
+        Assert.Equal((_reviewerId, _now.AddDays(1), null), Review(approved));
+    }
+
+    [Fact]
+    public async Task Refused_Change_Should_Keep_The_Approval ()
+    {
+        var dish = await NewPublicDish(Guid.NewGuid());
+
+        Assert.True(dish.Update("", "Boil.", 2, dish.MealOfTheDayTypes, dish.Ingredients, Resources).IsFailure);
+
+        Assert.Equal((DishState.Active, Visibility.Public, null), Progress(dish));
     }
 }

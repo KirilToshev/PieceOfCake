@@ -196,4 +196,27 @@ Authorization: Bearer {{login.response.body.$.accessToken}}
 GET {{host}}/api/dishes/search?text=soup&includePrivate=true
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
+### Ask to make your dish public. DELETE takes the request back
+POST {{host}}/api/dishes/00000000-0000-0000-0000-000000000000/approval-request
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### The dishes that wait for approval, for people with canReview
+# @name waiting
+GET {{host}}/api/dishes/awaiting-approval
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Approve one. The time says which version you have read, so it is refused when the owner has changed the dish since then
+POST {{host}}/api/dishes/{{waiting.response.body.$[0].id}}/approve
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "requestedAt": "{{waiting.response.body.$[0].review.requestedAt}}" }
+
+### Reject one. Without the time, this takes back the approval of a public dish
+POST {{host}}/api/dishes/{{waiting.response.body.$[0].id}}/reject
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "requestedAt": "{{waiting.response.body.$[0].review.requestedAt}}", "reason": "How much salt?" }
+
 ###

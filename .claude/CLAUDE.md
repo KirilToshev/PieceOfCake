@@ -10,7 +10,7 @@ What users and roles can do is in `docs/users.md`. Read it before working on acc
 
 - **Product**, **MeasureUnit**: together with a quantity they form an **Ingredient**. A product is private or public, like a dish, and a public dish only has public products.
 - **MealOfTheDayType**: user-defined, e.g. breakfast, lunch.
-- **Dish**: ingredients, serving size, suitable meal types. States: Draft -> AwaitingApproval -> Active or Rejected. Editing returns it to Draft.
+- **Dish**: ingredients, serving size, suitable meal types. States: Draft -> AwaitingApproval -> Active or Rejected. Editing returns it to Draft, except when someone we trust edits a public or waiting dish.
 - **Menu**: period, people, meal types and the generated calendar. The algorithm is an `IMenuCalculationStrategy`, chosen by `MenuType`.
 
 The app is a shared library with user accounts, which is why dishes need approval. Every endpoint needs a signed-in user, unless it has `[AllowAnonymous]`. The API is open to the internet, so an endpoint with `[AllowAnonymous]` also needs a rate limit, see `docs/users.md`.

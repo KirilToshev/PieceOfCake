@@ -22,8 +22,8 @@ public class ActiveState : DishState
     {
         return Result.Failure<DishState>(_resources.GenereteSentence(x =>
         x.UserErrors.InvalidStateTransition,
-        x => nameof(Enumerations.DishState.Active),
-        x => nameof(Enumerations.DishState.AwaitingApproval)));
+        x => x.CommonTerms.DishState(Enumerations.DishState.Active),
+        x => x.CommonTerms.DishState(Enumerations.DishState.AwaitingApproval)));
     }
 
     public override Result<DishState> Draft (Func<Result> callback)

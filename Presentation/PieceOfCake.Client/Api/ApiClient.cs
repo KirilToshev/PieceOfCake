@@ -49,6 +49,10 @@ public class ApiClient(HttpClient http, IStringLocalizer<AppTexts> texts)
         return await SendAsync(request, _ => Task.FromResult(true), cancellationToken);
     }
 
+    /// <returns>What is left, when the address isn't an item itself but something that belongs to one.</returns>
+    public Task<Result<T, ApiError>> DeleteAsync<T>(string url, CancellationToken cancellationToken = default) =>
+        SendAsync<T>(HttpMethod.Delete, url, body: null, cancellationToken);
+
     private async Task<Result<T, ApiError>> SendAsync<T>(HttpMethod method, string url, object? body, CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(method, url) { Content = body is null ? null : JsonContent.Create(body) };

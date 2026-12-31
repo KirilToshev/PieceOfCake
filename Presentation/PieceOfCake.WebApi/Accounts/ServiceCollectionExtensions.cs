@@ -57,6 +57,7 @@ public static class ServiceCollectionExtensions
             // except the one to take that role away from others.
             .AddPolicy(Policies.ManageMeasureUnits, policy => policy.RequireClaim(Claims.CanEdit, Claims.Yes))
             .AddPolicy(Policies.ManageMealTypes, policy => policy.RequireClaim(Claims.CanEdit, Claims.Yes))
+            .AddPolicy(Policies.ReviewDishes, policy => policy.RequireClaim(Claims.CanReview, Claims.Yes))
             .AddPolicy(Policies.ManageUsers, policy => policy.RequireRole(Roles.Admin))
             .AddPolicy(Policies.ManageAdmins, policy => policy.RequireRole(Roles.Admin).RequireClaim(Claims.CanManageAdmin, Claims.Yes));
 

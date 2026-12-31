@@ -25,6 +25,8 @@ public interface ICurrentUser
     /// </summary>
     bool CanReview { get; }
 
+    private bool IsReviewer => IsAdmin || CanReview;
+
     /// <summary>
     /// Whoever looks after the library also sees the private products of others.
     /// </summary>
@@ -42,6 +44,42 @@ public interface ICurrentUser
     /// <see cref="CanEdit"/> only counts for what everyone shares, and private dishes aren't shared.
     /// </summary>
     bool CanChange (Dish dish) => IsAdmin || IsOwner(dish) || (CanEdit && dish.Visibility == Visibility.Public);
+
+    /// <summary>
+    /// Reviewers only see a private dish while it waits for approval.
+    /// People can also see the private dishes in the menus they eat from, which isn't checked here.
+    /// </summary>
+    bool CanSee (Dish dish) => dish.Visibility == Visibility.Public || CanChange(dish) || CanReviewNow(dish);
+
+    /// <summary>
+    /// Nobody else decides that a private recipe goes to the library.
+    /// </summary>
+    bool CanAskForApproval (Dish dish) => IsAdmin || IsOwner(dish);
+
+    bool CanApprove (Dish dish) => IsReviewer && dish.Review.IsWaiting;
+
+    /// <summary>
+    /// Also a public dish, to take back a mistake.
+    /// </summary>
+    bool CanReject (Dish dish) => CanReviewNow(dish) && dish.CanBeRejected;
+
+    /// <summary>
+    /// Others who can see the dish don't learn whether and why it was rejected.
+    /// </summary>
+    bool CanSeeReview (Dish dish) => CanAskForApproval(dish) || CanReviewNow(dish);
+
+    /// <summary>
+    /// Only for reviewers, because a name can be an email address.
+    /// </summary>
+    bool CanSeeReviewer => IsReviewer;
+
+    /// <summary>
+    /// We trust editors with public dishes, also with their own, and administrators with every dish.
+    /// So their changes need no new review.
+    /// </summary>
+    bool KeepsReview (Dish dish) => IsAdmin || (CanEdit && dish.Visibility == Visibility.Public);
+
+    private bool CanReviewNow (Dish dish) => IsReviewer && (dish.Visibility == Visibility.Public || dish.Review.IsWaiting);
 
     /// <summary>
     /// Menus are private, so <see cref="CanEdit"/> doesn't count here.

@@ -185,6 +185,7 @@ public class AccountController(
             user.DisplayName?.Value,
             User.FindAll(ClaimTypes.Role).Select(x => x.Value),
             User.HasClaim(Claims.CanEdit, Claims.Yes),
+            User.HasClaim(Claims.CanReview, Claims.Yes),
             User.HasClaim(Claims.CanManageAdmin, Claims.Yes),
             new UserSettingsDto(user.Settings.Language));
     }

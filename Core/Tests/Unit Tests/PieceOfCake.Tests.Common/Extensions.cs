@@ -47,9 +47,9 @@ public static class Extensions
     /// </summary>
     public static Dish MakePublic (this Dish dish, IResources resources, IUnitOfWork uowMock)
     {
-        var result = dish.SubmitForApproval();
+        var result = dish.SubmitForApproval(DateTimeOffset.UtcNow);
         if (result.IsSuccess)
-            result = dish.ApproveAsync(resources, uowMock, CancellationToken.None).GetAwaiter().GetResult();
+            result = dish.ApproveAsync(Guid.NewGuid(), DateTimeOffset.UtcNow, resources, uowMock, CancellationToken.None).GetAwaiter().GetResult();
         return result.IsSuccess ? dish : throw new InvalidOperationException(result.Error);
     }
 

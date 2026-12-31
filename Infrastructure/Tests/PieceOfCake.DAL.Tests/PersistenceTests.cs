@@ -213,8 +213,8 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
         {
             var dish = await unitOfWork.DishRepository.GetByIdAsync(id, None);
             Assert.Equal(Visibility.Private, dish!.Visibility);
-            Assert.True(dish.SubmitForApproval().IsSuccess);
-            Assert.True((await dish.ApproveAsync(Resources, unitOfWork, None)).IsSuccess);
+            Assert.True(dish.SubmitForApproval(DateTimeOffset.UtcNow).IsSuccess);
+            Assert.True((await dish.ApproveAsync(CurrentUser.Id, DateTimeOffset.UtcNow, Resources, unitOfWork, None)).IsSuccess);
             unitOfWork.DishRepository.Update(dish);
             await unitOfWork.SaveAsync(None);
         }

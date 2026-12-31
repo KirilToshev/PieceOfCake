@@ -6,7 +6,6 @@ using Microsoft.Extensions.DependencyInjection;
 using PieceOfCake.Contracts.AccountFeature;
 using PieceOfCake.Contracts.DishFeature;
 using PieceOfCake.Contracts.MenuFeature;
-using PieceOfCake.Core.Common.Enumerations;
 using PieceOfCake.DAL;
 using PieceOfCake.DAL.Identity;
 
@@ -58,14 +57,11 @@ public class OwnersTests(ApiFixture api) : IAsyncLifetime
         return json;
     }
 
-    /// <summary>
-    /// The API can't approve a dish yet.
-    /// </summary>
     private async Task MakePublic (Guid dishId)
     {
-        await using var scope = api.Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<PocDbContext>().Dishes.Where(x => x.Id == dishId)
-            .ExecuteUpdateAsync(x => x.SetProperty(dish => dish.Visibility, Visibility.Public));
+        var asked = await Read<DishDto>(await _owner.PostAsync($"/api/dishes/{dishId}/approval-request", null), HttpStatusCode.OK);
+        var approved = await _admin.PostAsJsonAsync($"/api/dishes/{dishId}/approve", new DishApproveDto(asked.Review!.RequestedAt));
+        Assert.Equal(HttpStatusCode.NoContent, approved.StatusCode);
     }
 
     /// <summary>
@@ -162,6 +158,14 @@ public class OwnersTests(ApiFixture api) : IAsyncLifetime
         Assert.False((await Read<DishDto>(await _someoneElse.GetAsync(url), HttpStatusCode.OK)).CanChange);
         Assert.Equal((false, false), await Find(_someoneElse, dish));
         await Read<ProblemDetails>(await _editor.GetAsync(url), HttpStatusCode.NotFound);
+
+        // They aren't told that a reviewer rejected the dish.
+        var asked = await Read<DishDto>(await _owner.PostAsync($"{url}/approval-request", null), HttpStatusCode.OK);
+        var rejected = await _admin.PostAsJsonAsync($"{url}/reject", new DishRejectDto("Too salty.", asked.Review!.RequestedAt));
+        Assert.Equal(HttpStatusCode.NoContent, rejected.StatusCode);
+        Assert.Equal("Rejected", (await _owner.GetFromJsonAsync<DishDto>(url))!.DishState);
+        var seenInMenu = await Read<DishDto>(await _someoneElse.GetAsync(url), HttpStatusCode.OK);
+        Assert.Equal((null, null), (seenInMenu.DishState, seenInMenu.Review));
         foreach (var refused in new[] { await _someoneElse.PutAsJsonAsync(url, WithId(body, dish.Id)), await _someoneElse.DeleteAsync(url) })
             Assert.Contains("by its owner or an administrator", (await Read<ProblemDetails>(refused, HttpStatusCode.Forbidden)).Detail);
 

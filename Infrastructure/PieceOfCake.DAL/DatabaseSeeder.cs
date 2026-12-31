@@ -115,8 +115,8 @@ internal static class DatabaseSeeder
             var dish = Dish.Create(
                 ownerId: null, data.Name, data.Description, data.ServingSize, data.MealTypes.Select(x => mealTypes[x]).ToList(), ingredients, resources).Value;
             // Ready to be used in menus, without a review.
-            dish.SubmitForApproval();
-            await dish.ApproveAsync(resources, unitOfWork, cancellationToken);
+            dish.SubmitForApproval(DateTimeOffset.UtcNow);
+            await dish.ApproveAsync(reviewerId: null, DateTimeOffset.UtcNow, resources, unitOfWork, cancellationToken);
             unitOfWork.DishRepository.Insert(dish);
         }
 

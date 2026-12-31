@@ -5,6 +5,7 @@ using PieceOfCake.Core.Common.Enumerations;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Resources;
 using PieceOfCake.Core.Common.ValueObjects;
+using PieceOfCake.Core.DishFeature.ValueObjects;
 using PieceOfCake.Core.IngredientFeature.Entities;
 using PieceOfCake.Core.IngredientFeature.ValueObjects;
 using PieceOfCake.Core.MenuFeature.Entities;
@@ -35,6 +36,7 @@ public class Dish : GuidEntity, IOwned
         Description = description;
         DishState = new States.DraftState(resources);
         Visibility = Visibility.Private;
+        Review = new DishReview();
         _ingredients = ingredients.ToList();
         ServingSize = servingSize;
         MealOfTheDayTypes = mealOfTheDayTypes.ToList();
@@ -56,6 +58,11 @@ public class Dish : GuidEntity, IOwned
     /// Private until someone approves the dish.
     /// </summary>
     public Visibility Visibility { get; protected set; }
+
+    /// <summary>
+    /// The request to make the dish public, and what the reviewer decided.
+    /// </summary>
+    public DishReview Review { get; protected set; }
 
     public virtual IReadOnlyCollection<Ingredient> Ingredients => _ingredients.ToList().AsReadOnly();
 
@@ -101,13 +108,17 @@ public class Dish : GuidEntity, IOwned
         return Result.Success(new Dish(ownerId, nameResult.Value, description, servingSize, mealOfTheDayTypes, ingredients, resources));
     }
 
+    /// <param name="keepsReview">
+    /// We trust whoever makes this change. So a public dish stays public, and one that waits for approval keeps waiting.
+    /// </param>
     public Result<Dish> Update (
         string name,
         string description,
         byte servingSize,
         IEnumerable<MealOfTheDayType> mealOfTheDayTypes,
         IEnumerable<Ingredient> ingredients,
-        IResources resources)
+        IResources resources,
+        bool keepsReview = false)
     {
         return DishState.Draft(() =>
         {
@@ -124,33 +135,61 @@ public class Dish : GuidEntity, IOwned
             return Result.Success();
         }).Map(draftState =>
         {
-            DishState = draftState;
+            if (!keepsReview || (Visibility == Visibility.Private && !Review.IsWaiting))
+                BecomeDraft(draftState);
             return this;
         });
     }
 
-    public Result SubmitForApproval()
+    public Result SubmitForApproval (DateTimeOffset now)
     {
         return DishState
             .AwaitingApproval(() => Result.Success())
-            .Map(awaitingApprovalState =>
+            .Tap(awaitingApprovalState =>
             {
                 DishState = awaitingApprovalState;
-                return Result.Success();
+                Review.Request(now);
             });
+    }
+
+    /// <summary>
+    /// Takes back the request for approval, so the dish stays private.
+    /// </summary>
+    public Result WithdrawFromApproval (IResources resources)
+    {
+        if (!Review.IsWaiting)
+            return Result.Failure(resources.UserErrors.DishReviewIsOutdated);
+
+        return DishState.Draft(() => Result.Success()).Tap(BecomeDraft);
+    }
+
+    private void BecomeDraft (States.DishState draftState)
+    {
+        DishState = draftState;
+        Visibility = Visibility.Private;
+        Review.Clear();
     }
 
     /// <summary>
     /// Makes the dish public, together with its products.
     /// </summary>
-    public async Task<Result> ApproveAsync (IResources resources, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+    /// <param name="reviewerId">Empty when nobody has to review the dish, because it is there from the start.</param>
+    public async Task<Result> ApproveAsync (
+        Guid? reviewerId, DateTimeOffset now, IResources resources, IUnitOfWork unitOfWork, CancellationToken cancellationToken)
     {
+        if (!Review.IsWaiting)
+            return Result.Failure(resources.UserErrors.DishReviewIsOutdated);
+
         return await DishState.Active(() => Result.Success())
             .Check(_ => PublishProductsAsync(resources, unitOfWork, cancellationToken))
             .Tap(activeState =>
             {
                 DishState = activeState;
                 Visibility = Visibility.Public;
+                if (reviewerId is { } id)
+                    Review.Approve(id, now);
+                else
+                    Review.Clear();
             });
     }
 
@@ -178,15 +217,28 @@ public class Dish : GuidEntity, IOwned
             ingredient.ReplaceProduct(replacement);
     }
 
-    public Result Reject ()
+    /// <summary>
+    /// Also takes back an earlier approval. The products stay public then, because others may use them by now.
+    /// </summary>
+    public Result Reject (Guid reviewerId, string? reason, DateTimeOffset now, IResources resources)
     {
-        //TODO: Add Rejection entity with Reason inside it.
+        if (Visibility == Visibility.Private && !Review.IsWaiting)
+            return Result.Failure(resources.UserErrors.DishReviewIsOutdated);
+
+        if (!CanBeRejected)
+            return Result.Failure(resources.UserErrors.DishWithoutOwner);
+
         return DishState
-            .Rejected(() => Result.Success())
-            .Map(activeState =>
+            .Rejected(() => Review.Reject(reviewerId, reason, now, resources))
+            .Tap(rejectedState =>
             {
-                DishState = activeState;
-                return Result.Success();
+                DishState = rejectedState;
+                Visibility = Visibility.Private;
             });
     }
+
+    /// <summary>
+    /// Without an owner, nobody would improve a public dish, and only administrators would still see it.
+    /// </summary>
+    public bool CanBeRejected => OwnerId is not null || Visibility == Visibility.Private;
 }
