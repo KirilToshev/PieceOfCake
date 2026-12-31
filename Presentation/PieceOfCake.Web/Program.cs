@@ -15,6 +15,7 @@ builder.Services.AddClient();
 builder.Services.AddAuthorizationCore(options =>
 {
     options.AddPolicy(Policies.CanEdit, policy => policy.RequireClaim(Policies.CanEdit));
+    options.AddPolicy(Policies.CanReview, policy => policy.RequireClaim(Policies.CanReview));
     options.AddPolicy(Policies.ManageUsers, policy => policy.RequireRole(Session.AdminRole));
 });
 builder.Services.AddCascadingAuthenticationState();

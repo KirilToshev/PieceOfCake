@@ -6,9 +6,9 @@ namespace PieceOfCake.WebApi.Accounts;
 /// </summary>
 public static class Policies
 {
-    public const string ManageProducts = nameof(ManageProducts);
     public const string ManageMeasureUnits = nameof(ManageMeasureUnits);
     public const string ManageMealTypes = nameof(ManageMealTypes);
+    public const string ReviewDishes = nameof(ReviewDishes);
     public const string ManageUsers = nameof(ManageUsers);
     public const string ManageAdmins = nameof(ManageAdmins);
 }

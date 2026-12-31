@@ -54,14 +54,41 @@
   <data name="AdminKeepsAccount" xml:space="preserve">
     <value>Администраторите не могат да изтрият профила си. Първо някой, който може да управлява администраторите, трябва да отнеме администраторската Ви роля.</value>
   </data>
+  <data name="AlreadyInMenu" xml:space="preserve">
+    <value>Вече сте в това меню. Поканата е за друг човек.</value>
+  </data>
+  <data name="Approve" xml:space="preserve">
+    <value>Одобряване</value>
+  </data>
+  <data name="ApprovedOn" xml:space="preserve">
+    <value>Одобрено на {0}.</value>
+  </data>
+  <data name="ApprovedOnBy" xml:space="preserve">
+    <value>Одобрено на {0} от {1}.</value>
+  </data>
+  <data name="ApproveHelp" xml:space="preserve">
+    <value>След като го одобрите, всички ще могат да виждат и използват това ястие. Продуктите с надпис „Нов продукт“ също стават публични.</value>
+  </data>
+  <data name="AskForApproval" xml:space="preserve">
+    <value>Поискайте да стане публично</value>
+  </data>
+  <data name="AskForApprovalHelp" xml:space="preserve">
+    <value>Това ястие е лично. Можете да поискате да го споделите с всички. Първо го разглежда рецензент, а продуктите му също стават публични.</value>
+  </data>
   <data name="Cancel" xml:space="preserve">
     <value>Отказ</value>
+  </data>
+  <data name="CancelInvitation" xml:space="preserve">
+    <value>Отмяна на поканата</value>
+  </data>
+  <data name="CancelInvitationQuestion" xml:space="preserve">
+    <value>Да се отмени ли поканата за „{0}“? Линкът ѝ ще спре да работи.</value>
   </data>
   <data name="CanEdit" xml:space="preserve">
     <value>Може да редактира</value>
   </data>
   <data name="CanEditHelp" xml:space="preserve">
-    <value>може да променя и изтрива продукти, публични ястия, хранения и мерки.</value>
+    <value>може да променя и изтрива всички продукти, също и личните, както и публични ястия, хранения и мерки.</value>
   </data>
   <data name="CanManageAdmin" xml:space="preserve">
     <value>Може да управлява администраторите</value>
@@ -73,13 +100,19 @@
     <value>Може да одобрява</value>
   </data>
   <data name="CanReviewHelp" xml:space="preserve">
-    <value>ще одобрява и отхвърля нови ястия. В приложението още няма страница за това.</value>
+    <value>може да вижда личните продукти и да одобрява и отхвърля ястията, които хората искат да направят публични.</value>
   </data>
   <data name="Change" xml:space="preserve">
     <value>Промяна</value>
   </data>
   <data name="ChangeDish" xml:space="preserve">
     <value>Промяна на ястието</value>
+  </data>
+  <data name="ChangeEndsApproval" xml:space="preserve">
+    <value>Това ястие е публично. Когато запазите промяна, то става лично и трябва отново да поискате одобрение.</value>
+  </data>
+  <data name="ChangeEndsRequest" xml:space="preserve">
+    <value>Това ястие чака одобрение. Когато запазите промяна, трябва отново да го поискате.</value>
   </data>
   <data name="ChangeMenu" xml:space="preserve">
     <value>Промяна на менюто</value>
@@ -105,6 +138,15 @@
   <data name="ConfirmEmail" xml:space="preserve">
     <value>Потвърдете имейл адреса си</value>
   </data>
+  <data name="Copied" xml:space="preserve">
+    <value>Линкът е копиран.</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Копиране</value>
+  </data>
+  <data name="CopyFailed" xml:space="preserve">
+    <value>Копирането не успя. Маркирайте линка и го копирайте сами.</value>
+  </data>
   <data name="CreateAccount" xml:space="preserve">
     <value>Създаване на профил</value>
   </data>
@@ -121,7 +163,7 @@
     <value>Окончателно изтриване на профила</value>
   </data>
   <data name="DeleteAccountHelp" xml:space="preserve">
-    <value>Изтриват се и Вашите менюта, също и за другите хора, които се хранят от тях, както и личните Ви ястия. Публичните ястия остават, както и личните, които са в чужди менюта. Това не може да се отмени.</value>
+    <value>Изтриват се и Вашите менюта, също и за другите хора, които се хранят от тях, както и личните Ви ястия и продукти. Публичните остават, както и личните ястия, които са в чужди менюта. Това не може да се отмени.</value>
   </data>
   <data name="Deleted" xml:space="preserve">
     <value>Изтрито: „{0}“.</value>
@@ -143,6 +185,18 @@
   </data>
   <data name="Dishes" xml:space="preserve">
     <value>Ястия</value>
+  </data>
+  <data name="DisplayName" xml:space="preserve">
+    <value>Вашето име (по избор)</value>
+  </data>
+  <data name="DisplayNameHelp" xml:space="preserve">
+    <value>Другите го виждат в менютата, които споделяте. Без име виждат имейл адреса Ви.</value>
+  </data>
+  <data name="DisplayNameRemoved" xml:space="preserve">
+    <value>Името Ви е премахнато. Другите отново виждат имейл адреса Ви.</value>
+  </data>
+  <data name="DisplayNameSaved" xml:space="preserve">
+    <value>Името Ви е запазено.</value>
   </data>
   <data name="EarlierDays" xml:space="preserve">
     <value>Предишни дни</value>
@@ -183,8 +237,47 @@
   <data name="Ingredients" xml:space="preserve">
     <value>Съставки</value>
   </data>
+  <data name="InvitationCancelled" xml:space="preserve">
+    <value>Поканата за „{0}“ е отменена.</value>
+  </data>
+  <data name="InvitationLink" xml:space="preserve">
+    <value>Линк за „{0}“</value>
+  </data>
+  <data name="InvitationLinkHelp" xml:space="preserve">
+    <value>Изпратете сами този линк на човека. Той работи веднъж, в рамките на 7 дни. Копирайте го сега, защото няма да се покаже отново.</value>
+  </data>
+  <data name="InvitationPage" xml:space="preserve">
+    <value>Покана</value>
+  </data>
+  <data name="InvitationReady" xml:space="preserve">
+    <value>Линкът за „{0}“ е готов.</value>
+  </data>
+  <data name="Invite" xml:space="preserve">
+    <value>Поканване</value>
+  </data>
+  <data name="Invited" xml:space="preserve">
+    <value>Поканени сте в това меню:</value>
+  </data>
+  <data name="InvitedBy" xml:space="preserve">
+    <value>{0} Ви кани в това меню:</value>
+  </data>
+  <data name="InvitedInPlaceOf" xml:space="preserve">
+    <value>Ще заемете мястото на „{0}“ и ще получите ястията, планирани за него.</value>
+  </data>
+  <data name="InvitedSignInFirst" xml:space="preserve">
+    <value>Поканени сте в меню. Влезте, за да го видите, или създайте профил, ако още нямате.</value>
+  </data>
+  <data name="InvitedUntil" xml:space="preserve">
+    <value>Има покана. Линкът работи до {0}.</value>
+  </data>
+  <data name="InviteHelp" xml:space="preserve">
+    <value>С „Поканване“ получавате линк за едно място. Който го отвори, заема мястото, дори ако тепърва трябва да си създаде профил.</value>
+  </data>
   <data name="ItemNotFound" xml:space="preserve">
     <value>„{0}“ вече не съществува. Може би някой го е изтрил.</value>
+  </data>
+  <data name="JoinMenu" xml:space="preserve">
+    <value>Присъединяване към менюто</value>
   </data>
   <data name="Language" xml:space="preserve">
     <value>Език</value>
@@ -240,11 +333,17 @@
   <data name="NewCodeSent" xml:space="preserve">
     <value>Изпратихме нов код. Предишният вече не е валиден.</value>
   </data>
+  <data name="NewLink" xml:space="preserve">
+    <value>Нов линк</value>
+  </data>
   <data name="NewNameHelp" xml:space="preserve">
-    <value>Всички ще виждат новото име, също и в ястията.</value>
+    <value>Новото име се вижда и във всички ястия, които го съдържат.</value>
   </data>
   <data name="NewPassword" xml:space="preserve">
     <value>Нова парола</value>
+  </data>
+  <data name="NewProduct" xml:space="preserve">
+    <value>Нов продукт</value>
   </data>
   <data name="NoAccess" xml:space="preserve">
     <value>Нямате достъп до тази страница</value>
@@ -261,8 +360,14 @@
   <data name="NoDishes" xml:space="preserve">
     <value>Няма намерени ястия.</value>
   </data>
+  <data name="NoDishesToReview" xml:space="preserve">
+    <value>Няма ястия, които чакат одобрение.</value>
+  </data>
+  <data name="NoOwner" xml:space="preserve">
+    <value>Без собственик</value>
+  </data>
   <data name="NoFreePlace" xml:space="preserve">
-    <value>Всички места са заети. За да добавите някого, премахнете човек или увеличете броя на хората.</value>
+    <value>Всички места са заети или имат покана. За да добавите някого, премахнете човек, отменете покана или увеличете броя на хората.</value>
   </data>
   <data name="NoMenus" xml:space="preserve">
     <value>Все още нямате менюта. Добавете първото си.</value>
@@ -290,6 +395,9 @@
   </data>
   <data name="NumberOfServings" xml:space="preserve">
     <value>Брой порции</value>
+  </data>
+  <data name="OpenMenu" xml:space="preserve">
+    <value>Отваряне на менюто</value>
   </data>
   <data name="Owner" xml:space="preserve">
     <value>Собственик: {0}</value>
@@ -324,17 +432,50 @@
   <data name="Private" xml:space="preserve">
     <value>Лично</value>
   </data>
+  <data name="PrivateProducts" xml:space="preserve">
+    <value>Лични</value>
+  </data>
+  <data name="PrivateProductsHelp" xml:space="preserve">
+    <value>Виждат ги само собственикът, редакторите, рецензентите и администраторите. Когато ястие с тях стане публично, ги виждат всички.</value>
+  </data>
   <data name="Product" xml:space="preserve">
     <value>Продукт</value>
   </data>
   <data name="Products" xml:space="preserve">
     <value>Продукти</value>
   </data>
+  <data name="ProductIsNew" xml:space="preserve">
+    <value>„{0}“ е нов продукт. Ще бъде добавен, когато запазите ястието.</value>
+  </data>
   <data name="ProductUnknown" xml:space="preserve">
     <value>Все още няма продукт „{0}“. Изберете от списъка или го добавете.</value>
   </data>
+  <data name="PublicProducts" xml:space="preserve">
+    <value>Публични</value>
+  </data>
   <data name="Quantity" xml:space="preserve">
     <value>Количество</value>
+  </data>
+  <data name="Reject" xml:space="preserve">
+    <value>Отхвърляне</value>
+  </data>
+  <data name="Rejected" xml:space="preserve">
+    <value>Отхвърлено</value>
+  </data>
+  <data name="RejectedBecause" xml:space="preserve">
+    <value>Това ястие беше отхвърлено: {0}</value>
+  </data>
+  <data name="RejectedHelp" xml:space="preserve">
+    <value>Първо променете ястието. След това можете отново да поискате одобрение.</value>
+  </data>
+  <data name="RejectedOn" xml:space="preserve">
+    <value>Отхвърлено на {0}.</value>
+  </data>
+  <data name="RejectedOnBy" xml:space="preserve">
+    <value>Отхвърлено на {0} от {1}.</value>
+  </data>
+  <data name="RejectionReason" xml:space="preserve">
+    <value>Защо? Собственикът може да прочете това.</value>
   </data>
   <data name="Remove" xml:space="preserve">
     <value>Премахване</value>
@@ -344,6 +485,12 @@
   </data>
   <data name="RemovePersonQuestion" xml:space="preserve">
     <value>Да се премахне ли „{0}“ от това меню? Мястото ще остане свободно.</value>
+  </data>
+  <data name="Reviews" xml:space="preserve">
+    <value>Ястия за одобрение</value>
+  </data>
+  <data name="ReviewsPage" xml:space="preserve">
+    <value>Одобрения</value>
   </data>
   <data name="Save" xml:space="preserve">
     <value>Запазване</value>
@@ -387,6 +534,9 @@
   <data name="TakeAdminRoleQuestion" xml:space="preserve">
     <value>Да се отнеме ли администраторската роля на „{0}“?</value>
   </data>
+  <data name="TakeBackApproval" xml:space="preserve">
+    <value>Оттегляне на одобрението</value>
+  </data>
   <data name="Today" xml:space="preserve">
     <value>Днес, {0}</value>
   </data>
@@ -408,11 +558,20 @@
   <data name="UsersHelp" xml:space="preserve">
     <value>Изберете кой може да прави повече от останалите. Промяната важи, когато човекът влезе отново, или до един час.</value>
   </data>
+  <data name="WaitsForApproval" xml:space="preserve">
+    <value>Чака одобрение</value>
+  </data>
+  <data name="WaitsForApprovalSince" xml:space="preserve">
+    <value>Чака одобрение от {0}.</value>
+  </data>
   <data name="WhoEats" xml:space="preserve">
     <value>Кой се храни</value>
   </data>
   <data name="WillEmptyCalendar" xml:space="preserve">
     <value>При запазване всички ястия ще бъдат премахнати от менюто, защото вече не са подходящи. След това можете да го попълните отново.</value>
+  </data>
+  <data name="WithdrawRequest" xml:space="preserve">
+    <value>Оттегляне на искането</value>
   </data>
   <data name="You" xml:space="preserve">
     <value>Вие</value>

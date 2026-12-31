@@ -362,7 +362,14 @@ main > [role=status] {
     flex: none;
 }
 
+/* The button stays next to the link, also on a phone. */
+.items .link {
+    display: flex;
+    gap: 0.5rem;
+}
+
 .items form,
+.items .link,
 .items li > [role=group],
 .items li > p,
 .items small,

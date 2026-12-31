@@ -1,0 +1,56 @@
+@inject InvitationViewModel Model
+@inject NavigationManager Navigation
+
+@* The menu that someone is invited to. Joining needs a click, so nobody uses up a link by only opening it. *@
+<PageTitle>@Texts["InvitationPage"] - PieceOfCake</PageTitle>
+<h1>@Texts["InvitationPage"]</h1>
+
+<LoadStatus Command="Model.LoadCommand" Error="@Model.Error" TryAgain="LoadAsync">
+    @if (Model.Invitation is { } invitation)
+    {
+        <p>@invitation.Introduction</p>
+        <ul class="cards">
+            <li class="card">
+                <h2>@invitation.Title</h2>
+                @if (invitation.Period is not null)
+                {
+                    <p>@invitation.Period</p>
+                }
+            </li>
+        </ul>
+        @if (invitation.IsInMenu)
+        {
+            <p>@Texts["AlreadyInMenu"]</p>
+            <p><a href="menus/@invitation.MenuId" class="button">@Texts["OpenMenu"]</a></p>
+        }
+        else
+        {
+            @if (invitation.PersonName is not null)
+            {
+                <p>@Texts["InvitedInPlaceOf", invitation.PersonName]</p>
+            }
+            @if (Model.JoinError is not null)
+            {
+                <p class="error" role="alert">@Model.JoinError</p>
+            }
+            <p><button type="button" disabled="@Model.JoinCommand.IsRunning" @onclick="JoinAsync">@Texts["JoinMenu"]</button></p>
+        }
+    }
+</LoadStatus>
+
+@code {
+    [Parameter, EditorRequired]
+    public required string Code { get; set; }
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private Task LoadAsync() => Model.LoadCommand.ExecuteAsync(Code);
+
+    private async Task JoinAsync()
+    {
+        await Model.JoinCommand.ExecuteAsync(null);
+        // In place of the invitation, which doesn't work anymore.
+        if (Model is { IsJoined: true, Invitation: { } invitation })
+            Navigation.NavigateTo($"menus/{invitation.MenuId}", replace: true);
+    }
+}

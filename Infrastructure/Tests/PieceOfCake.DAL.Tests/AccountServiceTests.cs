@@ -5,6 +5,7 @@ using PieceOfCake.Application.DishFeature.Services;
 using PieceOfCake.Contracts.IngredientFeature;
 using PieceOfCake.Contracts.MenuFeature;
 using PieceOfCake.Application.MenuFeature.Services;
+using PieceOfCake.Core.Common.Enumerations;
 using PieceOfCake.Core.DishFeature.Enumerations;
 
 namespace PieceOfCake.DAL.Tests;
@@ -14,7 +15,7 @@ public class AccountServiceTests(SqlServerFixture sqlServer) : DatabaseTests(sql
     private static readonly CancellationToken None = CancellationToken.None;
 
     /// <summary>
-    /// Adds a dish with a meal type of the same name, so a menu for that meal type only gets this dish.
+    /// Adds a dish with a new product and a meal type of the same name, so a menu for that meal type only gets this dish.
     /// </summary>
     private async Task AddDish (TestUser owner, string name)
     {
@@ -30,7 +31,7 @@ public class AccountServiceTests(SqlServerFixture sqlServer) : DatabaseTests(sql
                 new IngredientCreateDto
                 {
                     Quantity = 1,
-                    ProductId = (await unitOfWork.ProductRepository.GetAsync(None)).First().Id,
+                    ProductName = name,
                     MeasureUnitId = (await unitOfWork.MeasureUnitRepository.GetAsync(None)).First().Id
                 }
             ]
@@ -61,8 +62,22 @@ public class AccountServiceTests(SqlServerFixture sqlServer) : DatabaseTests(sql
         await AddDish(CurrentUser, "Of someone else");
         // Like after a change by an editor: a draft again, but still public.
         await using (var context = NewContext())
+        {
             await context.Dishes.Where(x => x.Name == "Public")
-                .ExecuteUpdateAsync(x => x.SetProperty(dish => dish.Visibility, DishVisibility.Public));
+                .ExecuteUpdateAsync(x => x.SetProperty(dish => dish.Visibility, Visibility.Public));
+            await context.Products.Where(x => x.Name == "Public")
+                .ExecuteUpdateAsync(x => x.SetProperty(product => product.Visibility, Visibility.Public));
+        }
+
+        // Anna wants to share one that stays, and reviewed one of someone else.
+        using (var unitOfWork = NewUnitOfWork())
+        {
+            var dishesByName = (await unitOfWork.DishRepository.GetAsync(None)).ToDictionary(x => x.Name.Value);
+            foreach (var name in new[] { "Unused", "In menu of others", "Of someone else" })
+                Assert.True(dishesByName[name].SubmitForApproval(DateTimeOffset.UtcNow).IsSuccess);
+            Assert.True(dishesByName["Of someone else"].Reject(anna.Id, "Too salty.", DateTimeOffset.UtcNow, Resources).IsSuccess);
+            await unitOfWork.SaveAsync(None);
+        }
 
         await AddMenu(anna, "In own menu", anna, CurrentUser);
         await AddMenu(anna, "Public", CurrentUser);
@@ -74,18 +89,28 @@ public class AccountServiceTests(SqlServerFixture sqlServer) : DatabaseTests(sql
                 await context.Menus.Where(x => x.Id == id).ExecuteUpdateAsync(x => x.SetProperty(menu => menu.OwnerId, newOwner));
 
         using (var unitOfWork = NewUnitOfWork())
-            await new AccountService(unitOfWork, anna).DeleteMyAccountAsync(None);
+            await new AccountService(Resources, unitOfWork, anna).DeleteMyAccountAsync(None);
 
         await using var newContext = NewContext();
         Assert.Equal([CurrentUser.Id], await newContext.Users.Select(x => x.Id).ToListAsync());
 
         var dishes = await newContext.Dishes.Where(x => x.Description == "Description").ToListAsync();
-        Assert.Equal(
-            [
-                ("In menu of others", null, DishVisibility.Private), ("In menu without owner", null, DishVisibility.Private),
-                ("Of someone else", CurrentUser.Id, DishVisibility.Private), ("Public", null, DishVisibility.Public)
-            ],
-            dishes.Select(x => (x.Name.Value, x.OwnerId, x.Visibility)).OrderBy(x => x.Value));
+        (string, Guid?, Visibility)[] expected =
+        [
+            ("In menu of others", null, Visibility.Private), ("In menu without owner", null, Visibility.Private),
+            ("Of someone else", CurrentUser.Id, Visibility.Private), ("Public", null, Visibility.Public)
+        ];
+        Assert.Equal(expected, dishes.Select(x => (x.Name.Value, x.OwnerId, x.Visibility)).OrderBy(x => x.Value));
+        Assert.All(dishes, x => Assert.False(x.Review.IsWaiting));
+        Assert.Equal(DishState.Draft, dishes.Single(x => x.Name == "In menu of others").DishState.State);
+        // The rest of the review stays.
+        var reviewed = dishes.Single(x => x.Name == "Of someone else");
+        Assert.Equal((null, "Too salty."), (reviewed.Review.ReviewerId, reviewed.Review.RejectionReason));
+        Assert.NotNull(reviewed.Review.ReviewedAt);
+        // The products of the dishes that stay, with the same names.
+        var products = await newContext.Products.ToListAsync();
+        var startingProducts = products.Where(x => x.OwnerId is null && x.Visibility == Visibility.Public && x.Name != "Public");
+        Assert.Equal(expected, products.Except(startingProducts).Select(x => (x.Name.Value, x.OwnerId, x.Visibility)).OrderBy(x => x.Value));
 
         // The others keep their place, and the calendar stays.
         var menus = await newContext.Menus.ToDictionaryAsync(x => x.Id);

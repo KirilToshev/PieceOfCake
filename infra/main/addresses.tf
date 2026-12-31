@@ -1,5 +1,5 @@
 # Our own addresses. Both lead to the same container, which serves the web app and the API:
-# https://piece-of-cake.app is for people, and https://api.piece-of-cake.app for other programs, such as the Android app.
+# https://piece-of-cake.app is for people, and https://api.piece-of-cake.app for other programs, such as the mobile app.
 # The long address from Azure keeps working too.
 locals {
   web_address = data.cloudflare_zone.main.name

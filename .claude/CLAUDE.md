@@ -8,9 +8,9 @@ What users and roles can do is in `docs/users.md`. Read it before working on acc
 
 ## Domain
 
-- **Product**, **MeasureUnit**: together with a quantity they form an **Ingredient**.
+- **Product**, **MeasureUnit**: together with a quantity they form an **Ingredient**. A product is private or public, like a dish, and a public dish only has public products.
 - **MealOfTheDayType**: user-defined, e.g. breakfast, lunch.
-- **Dish**: ingredients, serving size, suitable meal types. States: Draft -> AwaitingApproval -> Active or Rejected. Editing returns it to Draft.
+- **Dish**: ingredients, serving size, suitable meal types. States: Draft -> AwaitingApproval -> Active or Rejected. Editing returns it to Draft, except when someone we trust edits a public or waiting dish.
 - **Menu**: period, people, meal types and the generated calendar. The algorithm is an `IMenuCalculationStrategy`, chosen by `MenuType`.
 
 The app is a shared library with user accounts, which is why dishes need approval. Every endpoint needs a signed-in user, unless it has `[AllowAnonymous]`. The API is open to the internet, so an endpoint with `[AllowAnonymous]` also needs a rate limit, see `docs/users.md`.
@@ -37,7 +37,7 @@ Dependencies point inwards, towards Core.
 - `Infrastructure/PieceOfCake.DAL`: data access. Read `Infrastructure/PieceOfCake.DAL/CLAUDE.md` before changing it or its tests.
 - `Infrastructure/PieceOfCake.DbMigrator`: console app that applies the migrations and starting data. Runs before the Web API.
 - `Presentation/PieceOfCake.WebApi`: thin controllers, accounts, emails and dependency injection setup. No business logic. Also serves the web app, see `WebApp/`.
-- `Presentation/PieceOfCake.Client`: what the web app and the coming Android app share: calling the API, signing in, the logic behind each page (`...ViewModel`), and the texts. No Blazor or MAUI, and it depends only on Contracts.
+- `Presentation/PieceOfCake.Client`: what the web app and the coming mobile app, for Android and iOS, share: calling the API, signing in, the logic behind each page (`...ViewModel`), and the texts. No Blazor or MAUI, and it depends only on Contracts.
 - `Presentation/PieceOfCake.Web`: the web app, in Blazor WebAssembly. It runs in the browser and only draws the pages. Read "Web app" below before changing it.
 - `Infrastructure/Tests/PieceOfCake.DAL.Tests`: integration tests for the DAL. They need Docker.
 - `Presentation/Tests/PieceOfCake.WebApi.Tests`: sends HTTP requests to the whole app. They need Docker.
@@ -79,7 +79,7 @@ The plan and what we learned are in `docs/azure.md`.
 
 ## Web app
 
-- A `.razor` file only draws and passes on clicks. What it shows and does goes in a view model in `PieceOfCake.Client`, so the Android app can use it too.
+- A `.razor` file only draws and passes on clicks. What it shows and does goes in a view model in `PieceOfCake.Client`, so the mobile app can use it too.
 - View models use `CommunityToolkit.Mvvm`: `[ObservableProperty]` for values and `[RelayCommand]` for actions. They get data through `ApiClient`, which returns a `Result` with a text for the user.
 - Every page needs a signed-in user, unless it has `[AllowAnonymous]`. That only decides what people see. The API does the real check.
 - Texts go in `AppTexts.resx` and `AppTexts.bg.resx`. The server picks the language: the one the user chose with the flags at the top, or else the one of the browser. A new choice loads the page again, because a running app can't change its language.

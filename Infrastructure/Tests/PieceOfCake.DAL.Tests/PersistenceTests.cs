@@ -5,6 +5,7 @@ using PieceOfCake.Contracts.IngredientFeature;
 using PieceOfCake.Application.IngredientFeature.Services;
 using PieceOfCake.Contracts.MenuFeature;
 using PieceOfCake.Application.MenuFeature.Services;
+using PieceOfCake.Core.Common.Enumerations;
 using PieceOfCake.Core.DishFeature.Enumerations;
 using PieceOfCake.Core.DishFeature.Specifications;
 using PieceOfCake.Core.IngredientFeature.Entities;
@@ -21,7 +22,7 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
 
     private async Task<Guid> AddProduct (string name)
     {
-        using var service = new ProductService(Resources, NewUnitOfWork());
+        using var service = new ProductService(Resources, NewUnitOfWork(), CurrentUser);
         return (await service.CreateAsync(new ProductCreateDto { Name = name }, None)).Value.Id;
     }
 
@@ -62,13 +63,15 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
         }, None)).Value.Id;
     }
 
-    [Fact]
-    public async Task Database_Should_Reject_Duplicate_Name_Saved_By_A_Concurrent_Request ()
+    [Theory]
+    [InlineData(Visibility.Private)]
+    [InlineData(Visibility.Public)]
+    public async Task Database_Should_Reject_Duplicate_Name_Saved_By_A_Concurrent_Request (Visibility visibility)
     {
         using var first = NewUnitOfWork();
         using var second = NewUnitOfWork();
-        var carrot = await Product.CreateAsync("Carrot", Resources, first, None);
-        var duplicate = await Product.CreateAsync("carrot", Resources, second, None);
+        var carrot = await Product.CreateAsync(CurrentUser.Id, "Carrot", visibility, Resources, first, None);
+        var duplicate = await Product.CreateAsync(CurrentUser.Id, "carrot", visibility, Resources, second, None);
         first.ProductRepository.Insert(carrot.Value);
         second.ProductRepository.Insert(duplicate.Value);
 
@@ -82,7 +85,7 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
     {
         await AddProduct("Carrot");
 
-        using var service = new ProductService(Resources, NewUnitOfWork());
+        using var service = new ProductService(Resources, NewUnitOfWork(), CurrentUser);
         var result = await service.CreateAsync(new ProductCreateDto { Name = "Carrot" }, None);
 
         Assert.True(result.IsFailure);
@@ -97,7 +100,7 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
         var unit = await AddMeasureUnit("Carrot");
         var mealType = await AddMealType("Carrot");
 
-        using (var products = new ProductService(Resources, NewUnitOfWork()))
+        using (var products = new ProductService(Resources, NewUnitOfWork(), CurrentUser))
             Assert.True((await products.UpdateAsync(new() { Id = product, Name = name }, None)).IsSuccess);
         using (var units = new MeasureUnitService(Resources, NewUnitOfWork()))
             Assert.True((await units.UpdateAsync(new() { Id = unit, Name = name }, None)).IsSuccess);
@@ -116,7 +119,7 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
         await AddProduct("Carrot");
         var pepper = await AddProduct("Pepper");
 
-        using var service = new ProductService(Resources, NewUnitOfWork());
+        using var service = new ProductService(Resources, NewUnitOfWork(), CurrentUser);
         var result = await service.UpdateAsync(new() { Id = pepper, Name = "carrot" }, None);
 
         Assert.True(result.IsFailure);
@@ -209,9 +212,9 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
         using (var unitOfWork = NewUnitOfWork())
         {
             var dish = await unitOfWork.DishRepository.GetByIdAsync(id, None);
-            Assert.Equal(DishVisibility.Private, dish!.Visibility);
-            Assert.True(dish.SubmitForApproval().IsSuccess);
-            Assert.True(dish.Appove().IsSuccess);
+            Assert.Equal(Visibility.Private, dish!.Visibility);
+            Assert.True(dish.SubmitForApproval(DateTimeOffset.UtcNow).IsSuccess);
+            Assert.True((await dish.ApproveAsync(CurrentUser.Id, DateTimeOffset.UtcNow, Resources, unitOfWork, None)).IsSuccess);
             unitOfWork.DishRepository.Update(dish);
             await unitOfWork.SaveAsync(None);
         }
@@ -219,7 +222,7 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
         using var readUnitOfWork = NewUnitOfWork();
         var saved = await readUnitOfWork.DishRepository.GetByIdAsync(id, None);
         Assert.Equal(DishState.Active, saved!.DishState.State);
-        Assert.Equal(DishVisibility.Public, saved.Visibility);
+        Assert.Equal(Visibility.Public, saved.Visibility);
     }
 
     [Fact]
@@ -367,7 +370,7 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
 
     private async Task<CSharpFunctionalExtensions.Result> DeleteProduct (Guid id)
     {
-        using var service = new ProductService(Resources, NewUnitOfWork());
+        using var service = new ProductService(Resources, NewUnitOfWork(), CurrentUser);
         return await service.DeleteAsync(id, None);
     }
 

@@ -18,8 +18,8 @@ public class DraftState : DishState
     {
         return Result.Failure<DishState>(_resources.GenereteSentence(x =>
         x.UserErrors.InvalidStateTransition,
-        x => nameof(Enumerations.DishState.Draft),
-        x => nameof(Enumerations.DishState.Active)));
+        x => x.CommonTerms.DishState(Enumerations.DishState.Draft),
+        x => x.CommonTerms.DishState(Enumerations.DishState.Active)));
     }
 
     public override Result<DishState> AwaitingApproval (Func<Result> callback)
@@ -37,7 +37,7 @@ public class DraftState : DishState
     {
         return Result.Failure<DishState>(_resources.GenereteSentence(x =>
         x.UserErrors.InvalidStateTransition,
-        x => nameof(Enumerations.DishState.Draft),
-        x => nameof(Enumerations.DishState.Rejected)));
+        x => x.CommonTerms.DishState(Enumerations.DishState.Draft),
+        x => x.CommonTerms.DishState(Enumerations.DishState.Rejected)));
     }
 }

@@ -8,6 +8,10 @@
 
 <LoadStatus Command="Model.LoadCommand" Error="@Model.Error" TryAgain="LoadAsync">
     <form class="card wide" @onsubmit="SaveAsync">
+        @if (Model.ReviewNotice is not null)
+        {
+            <p class="preparation">@Model.ReviewNotice</p>
+        }
         <label>
             @Texts["Name"]
             <input name="name" autocomplete="off" required @bind="Model.Name" />
@@ -28,8 +32,6 @@
             @foreach (var row in Model.Ingredients)
             {
                 <IngredientInputs @key="row" Row="row" MeasureUnits="Model.MeasureUnits" HasFocus="_isRowAdded"
-                                  IsAddingProduct="Model.AddProductCommand.IsRunning"
-                                  AddProduct="() => Model.AddProductCommand.ExecuteAsync(row)"
                                   Remove="() => Model.RemoveIngredientCommand.Execute(row)" />
             }
             <button type="button" class="quiet" @onclick="AddRow">@Texts["AddIngredient"]</button>

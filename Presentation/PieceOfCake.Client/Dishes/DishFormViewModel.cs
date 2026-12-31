@@ -40,6 +40,12 @@ public partial class DishFormViewModel(ApiClient api, IStringLocalizer<AppTexts>
     [ObservableProperty]
     public partial string? Error { get; private set; }
 
+    /// <summary>
+    /// What saving a change does to the approval of the dish, or why it was rejected.
+    /// </summary>
+    [ObservableProperty]
+    public partial string? ReviewNotice { get; private set; }
+
     [ObservableProperty]
     public partial string? SaveError { get; private set; }
 
@@ -92,10 +98,17 @@ public partial class DishFormViewModel(ApiClient api, IStringLocalizer<AppTexts>
         })];
 
         (Name, Description, Servings) = (dish?.Name ?? "", dish?.Description ?? "", dish?.ServingSize);
+        ReviewNotice = dish?.Review switch
+        {
+            { RejectionReason: { } reason } => texts["RejectedBecause", reason],
+            { EndsWithChange: true, RequestedAt: not null } => texts["ChangeEndsRequest"],
+            { EndsWithChange: true } => texts["ChangeEndsApproval"],
+            _ => null
+        };
         Ingredients.Clear();
         foreach (var ingredient in dish?.Ingredients ?? [])
         {
-            var row = new IngredientViewModel(api)
+            var row = new IngredientViewModel(api, id)
             {
                 Quantity = ingredient.Quantity,
                 MeasureUnitId = ingredient.MeasureUnit.Id
@@ -108,28 +121,10 @@ public partial class DishFormViewModel(ApiClient api, IStringLocalizer<AppTexts>
     }
 
     [RelayCommand]
-    private void AddIngredient() => Ingredients.Add(new IngredientViewModel(api));
+    private void AddIngredient() => Ingredients.Add(new IngredientViewModel(api, _id));
 
     [RelayCommand]
     private void RemoveIngredient(IngredientViewModel ingredient) => Ingredients.Remove(ingredient);
-
-    /// <summary>
-    /// Adds the unknown product of this row to the library. Only when people ask for it, so a typo doesn't become a product.
-    /// </summary>
-    [RelayCommand]
-    private async Task AddProductAsync(IngredientViewModel ingredient)
-    {
-        SaveError = null;
-        var result = await api.PostAsync<ProductGetDto>("api/products", new ProductCreateDto { Name = ingredient.ProductName.Trim() });
-        if (result.IsFailure)
-        {
-            SaveError = result.Error.Text;
-            return;
-        }
-
-        foreach (var row in Ingredients.Where(x => x.IsNamed(result.Value)))
-            row.Choose(result.Value);
-    }
 
     [RelayCommand]
     private async Task SaveAsync()
@@ -150,7 +145,8 @@ public partial class DishFormViewModel(ApiClient api, IStringLocalizer<AppTexts>
             MealOfTheDayTypeIds = [.. MealTypes.Where(x => x.IsChosen).Select(x => x.Id)],
             IngredientsDtos = [.. Ingredients.Where(x => x.IsComplete).Select(x => new IngredientCreateDto
             {
-                ProductId = x.Product!.Id,
+                ProductId = x.Product?.Id,
+                ProductName = x.Product is null ? x.ProductName.Trim() : null,
                 Quantity = x.Quantity!.Value,
                 MeasureUnitId = x.MeasureUnitId!.Value
             })]

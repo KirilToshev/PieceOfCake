@@ -1,5 +1,6 @@
 ﻿using CSharpFunctionalExtensions;
 using PieceOfCake.Application.Common.Services;
+using PieceOfCake.Contracts.AccountFeature;
 using PieceOfCake.Contracts.DishFeature;
 using PieceOfCake.Application.DishFeature.Dtos.Mapping;
 using PieceOfCake.Contracts.MenuFeature;
@@ -55,8 +56,8 @@ public class MenuService : BaseService<IMenuRepository, Menu>, IMenuService
             new MenuOwnedBySpecification(_currentUser.Id).Or(new MenuWithPersonSpecification(_currentUser.Id)),
             cancellationToken);
         var data = await GetMenuAdditionalData(cancellationToken, menus.ToArray());
-        var emails = await GetEmails(cancellationToken, menus.ToArray());
-        return menus.Select(x => MapToGetDto(x, data.mealTypes, data.dishes, emails))
+        var names = await GetNames(cancellationToken, menus.ToArray());
+        return menus.Select(x => MapToGetDto(x, data.mealTypes, data.dishes, names))
             .ToArray()
             .AsReadOnly();
     }
@@ -93,14 +94,14 @@ public class MenuService : BaseService<IMenuRepository, Menu>, IMenuService
             return menuResult.ConvertFailure<MenuGetDto>();
         var menu = menuResult.Value;
 
-        var emails = await GetEmails(cancellationToken, menu);
-        var unknownIds = menu.People.Select(x => x.UserId).OfType<Guid>().Except(emails.Keys).ToList();
+        var names = await GetNames(cancellationToken, menu);
+        var unknownIds = menu.People.Select(x => x.UserId).OfType<Guid>().Except(names.Keys).ToList();
         if (unknownIds.Count > 0)
             return Result.Failure<MenuGetDto>(I18N.GenereteSentence(x => x.UserErrors.UsersNotFound, x => string.Join(", ", unknownIds)));
 
         Repository.Insert(menu);
         await UnitOfWork.SaveAsync(cancellationToken);
-        return MapToGetDto(menu, mealTypes, Enumerable.Empty<Dish>(), emails);
+        return MapToGetDto(menu, mealTypes, Enumerable.Empty<Dish>(), names);
     }
 
     public async Task<Result<MenuGetDto>> UpdateAsync (MenuUpdateDto updateDto, CancellationToken cancellationToken)
@@ -129,7 +130,7 @@ public class MenuService : BaseService<IMenuRepository, Menu>, IMenuService
                     updatedMenu,
                     mealTypes,
                     updatedMenu.Dishes,
-                    await GetEmails(cancellationToken, updatedMenu));
+                    await GetNames(cancellationToken, updatedMenu));
             });
     }
 
@@ -158,7 +159,7 @@ public class MenuService : BaseService<IMenuRepository, Menu>, IMenuService
         Repository.Update(menu);
         await UnitOfWork.SaveAsync(cancellationToken);
 
-        return MapToGetDto(menu, menu.MealOfTheDayTypes, menu.Dishes, await GetEmails(cancellationToken, menu));
+        return MapToGetDto(menu, menu.MealOfTheDayTypes, menu.Dishes, await GetNames(cancellationToken, menu));
     }
 
     /// <summary>
@@ -200,6 +201,37 @@ public class MenuService : BaseService<IMenuRepository, Menu>, IMenuService
     }
 
     /// <summary>
+    /// Makes a link for a free place or the place of a name. The previous link for that place stops working.
+    /// </summary>
+    public async Task<Result<MenuInvitationCreatedDto>> InviteAsync (Guid id, ushort place, CancellationToken cancellationToken)
+    {
+        var menuResult = await GetEntityAsync(id, cancellationToken).Bind(CheckOwner);
+        if (menuResult.IsFailure)
+            return menuResult.ConvertFailure<MenuInvitationCreatedDto>();
+        var menu = menuResult.Value;
+
+        return await menu.Invite(place, DateTimeOffset.UtcNow, I18N)
+            .Map(async code =>
+            {
+                Repository.Update(menu);
+                await UnitOfWork.SaveAsync(cancellationToken);
+                return new MenuInvitationCreatedDto(code, menu.Invitations.Single(x => x.Place == place).ExpiresAt);
+            });
+    }
+
+    public async Task<Result> CancelInvitationAsync (Guid id, ushort place, CancellationToken cancellationToken)
+    {
+        return await GetEntityAsync(id, cancellationToken)
+            .Bind(CheckOwner)
+            .Tap(async menu =>
+            {
+                menu.CancelInvitation(place);
+                Repository.Update(menu);
+                await UnitOfWork.SaveAsync(cancellationToken);
+            });
+    }
+
+    /// <summary>
     /// What the user eats on a date, for each menu they are in. Administrators also only get their own meals.
     /// </summary>
     public async Task<IReadOnlyCollection<MenuMealsGetDto>> GetMyMealsAsync (DateOnly date, CancellationToken cancellationToken)
@@ -207,13 +239,13 @@ public class MenuService : BaseService<IMenuRepository, Menu>, IMenuService
         var menus = await Repository.GetAsync(
             new MenuWithPersonSpecification(_currentUser.Id).And(new MenuOnDateSpecification(date)),
             cancellationToken);
-        var ownerEmails = await UnitOfWork.UserRepository.GetEmailsAsync(
+        var ownerNames = await UnitOfWork.UserRepository.GetNamesAsync(
             menus.Select(menu => menu.OwnerId).OfType<Guid>().Distinct(), cancellationToken);
 
         return menus
             .Select(menu => new MenuMealsGetDto
             {
-                Menu = menu.MapToTitleDto(menu.OwnerId is { } ownerId ? ownerEmails[ownerId] : null),
+                Menu = menu.MapToTitleDto(GetOwner(menu, ownerNames)),
                 Meals = menu.GetMeals(_currentUser.Id, date).Select(meal => new MealGetDto
                 {
                     MealOfTheDayType = meal.MealOfTheDayType.MapToGetDto(),
@@ -228,29 +260,39 @@ public class MenuService : BaseService<IMenuRepository, Menu>, IMenuService
     private async Task<MenuGetDto> LoadGetDto (Menu menu, CancellationToken cancellationToken)
     {
         var data = await GetMenuAdditionalData(cancellationToken, menu);
-        return MapToGetDto(menu, data.mealTypes, data.dishes, await GetEmails(cancellationToken, menu));
+        return MapToGetDto(menu, data.mealTypes, data.dishes, await GetNames(cancellationToken, menu));
     }
 
     private MenuGetDto MapToGetDto (
         Menu menu,
         IEnumerable<MealOfTheDayType> mealTypes,
         IEnumerable<Dish> dishes,
-        IReadOnlyDictionary<Guid, string> emails)
+        IReadOnlyDictionary<Guid, string> names)
     {
         var people = menu.People
             .OrderBy(x => x.Place)
-            .Select(x => new MenuPersonGetDto(x.Place, x.UserId, x.UserId is { } userId ? emails[userId] : null, x.Name?.Value))
+            .Select(x => new MenuPersonGetDto(x.Place, x.UserId, x.UserId is { } userId ? names[userId] : x.Name!.Value))
             .ToArray();
 
-        return menu.MapToGetDto(
-            mealTypes, dishes, people, menu.OwnerId is { } ownerId ? emails[ownerId] : null, _currentUser.CanChange(menu));
+        var canChange = _currentUser.CanChange(menu);
+        var now = DateTimeOffset.UtcNow;
+        var invitations = menu.Invitations
+            .Where(x => canChange && x.IsOpen(now))
+            .OrderBy(x => x.Place)
+            .Select(x => new MenuInvitationGetDto(x.Place, x.ExpiresAt))
+            .ToArray();
+
+        return menu.MapToGetDto(mealTypes, dishes, people, invitations, GetOwner(menu, names), canChange);
     }
 
+    private static UserNameDto? GetOwner (Menu menu, IReadOnlyDictionary<Guid, string> names) =>
+        menu.OwnerId is { } ownerId ? new UserNameDto(ownerId, names[ownerId]) : null;
+
     /// <summary>
-    /// The addresses of the owners and of everyone who eats from these menus.
+    /// The names of the owners and of the users who eat from these menus.
     /// </summary>
-    private Task<IReadOnlyDictionary<Guid, string>> GetEmails (CancellationToken cancellationToken, params Menu[] menus) =>
-        UnitOfWork.UserRepository.GetEmailsAsync(
+    private Task<IReadOnlyDictionary<Guid, string>> GetNames (CancellationToken cancellationToken, params Menu[] menus) =>
+        UnitOfWork.UserRepository.GetNamesAsync(
             menus.SelectMany(menu => menu.People.Select(person => person.UserId).Append(menu.OwnerId)).OfType<Guid>().Distinct(),
             cancellationToken);
 

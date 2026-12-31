@@ -10,7 +10,7 @@ public static class IngredientMapping
         return new IngredientDto
         {
             Quantity = ingredient.Quantity,
-            Product = ingredient.Product.MapToGetDto(),
+            Product = ingredient.Product.MapToIdNameDto(),
             MeasureUnit = ingredient.MeasureUnit.MapToGetDto()
         };
     }

@@ -9,5 +9,7 @@ public interface IMenuService : ICreateAndUpdateService<MenuGetDto, MenuCreateDt
     Task<Result<MenuGetDto>> GenerateDishesListAsync (Guid id, CancellationToken cancellationToken);
     Task<Result<MenuGetDto>> AddPersonAsync (Guid id, MenuPersonAddDto dto, CancellationToken cancellationToken);
     Task<Result> RemovePersonAsync (Guid id, ushort place, CancellationToken cancellationToken);
+    Task<Result<MenuInvitationCreatedDto>> InviteAsync (Guid id, ushort place, CancellationToken cancellationToken);
+    Task<Result> CancelInvitationAsync (Guid id, ushort place, CancellationToken cancellationToken);
     Task<IReadOnlyCollection<MenuMealsGetDto>> GetMyMealsAsync (DateOnly date, CancellationToken cancellationToken);
 }

@@ -16,6 +16,11 @@ public class ApiClient(HttpClient http, IStringLocalizer<AppTexts> texts)
     /// </summary>
     public event Action? LoginRefused;
 
+    /// <summary>
+    /// The full address of a page of the web app, for sharing it. The API and the web app are at the same address.
+    /// </summary>
+    public string GetPageAddress(string page) => new Uri(http.BaseAddress!, page).ToString();
+
     public Task<Result<T, ApiError>> GetAsync<T>(string url, CancellationToken cancellationToken = default) =>
         SendAsync<T>(HttpMethod.Get, url, body: null, cancellationToken);
 
@@ -43,6 +48,10 @@ public class ApiClient(HttpClient http, IStringLocalizer<AppTexts> texts)
         using var request = new HttpRequestMessage(HttpMethod.Delete, url);
         return await SendAsync(request, _ => Task.FromResult(true), cancellationToken);
     }
+
+    /// <returns>What is left, when the address isn't an item itself but something that belongs to one.</returns>
+    public Task<Result<T, ApiError>> DeleteAsync<T>(string url, CancellationToken cancellationToken = default) =>
+        SendAsync<T>(HttpMethod.Delete, url, body: null, cancellationToken);
 
     private async Task<Result<T, ApiError>> SendAsync<T>(HttpMethod method, string url, object? body, CancellationToken cancellationToken)
     {

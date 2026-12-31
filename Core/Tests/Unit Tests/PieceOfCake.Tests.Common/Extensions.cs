@@ -1,4 +1,7 @@
 ﻿using AutoFixture;
+using PieceOfCake.Core.Common.Persistence;
+using PieceOfCake.Core.Common.Resources;
+using PieceOfCake.Core.DishFeature.Entities;
 
 namespace PieceOfCake.Tests.Common;
 
@@ -38,6 +41,17 @@ public static class Extensions
     /// </summary>
     public static byte CreateServingSize(this Fixture fixture)
         => (byte)Random.Shared.Next(1, byte.MaxValue);
+
+    /// <summary>
+    /// What a reviewer does. The fake products are public already, so nothing here waits.
+    /// </summary>
+    public static Dish MakePublic (this Dish dish, IResources resources, IUnitOfWork uowMock)
+    {
+        var result = dish.SubmitForApproval(DateTimeOffset.UtcNow);
+        if (result.IsSuccess)
+            result = dish.ApproveAsync(Guid.NewGuid(), DateTimeOffset.UtcNow, resources, uowMock, CancellationToken.None).GetAwaiter().GetResult();
+        return result.IsSuccess ? dish : throw new InvalidOperationException(result.Error);
+    }
 
     public static string CreateStringOfLength(this Fixture fixture, uint length, char value = '|')
     {

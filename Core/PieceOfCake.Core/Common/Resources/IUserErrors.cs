@@ -16,12 +16,20 @@ public interface IUserErrors
     public string ServingSizeMustBeLessThanByteLimit { get; }
     public string InvalidStateTransition { get; }
     public string IngredientAlreadyExists { get; }
+    public string IngredientNeedsProduct { get; }
     public string ItemIsInUse { get; }
     public string OnlyAdminCanSearchPrivateDishes { get; }
+    public string OnlyEditorCanChange { get; }
+    public string DishReviewIsOutdated { get; }
+    public string DishWithoutOwner { get; }
+    public string OnlyOwnerCanAskForReview { get; }
+    public string RejectionReasonExceedsMaxLength { get; }
+    public string RejectionReasonIsMandatory { get; }
     public string OnlyOwnerCanChange { get; }
     public string OnlyOwnerOrEditorCanChange { get; }
     public string PeriodStartDateLaterThanEndDate { get; }
     public string MenuMustHaveAtLeastOneServing { get; }
+    public string ProductsAreInSameDish { get; }
     public string StartDateIsMandatory { get; }
     public string EndDateIsMandatory { get; }
     public string MealsWithoutDishes { get; }
@@ -35,7 +43,12 @@ public interface IUserErrors
     public string MenuHasNoFreePlace { get; }
     public string MenuPeopleMustBeUnique { get; }
     public string MenuPersonNeedsUserOrName { get; }
+    public string MenuPlaceHasUser { get; }
+    public string MenuPlaceNotFound { get; }
+    public string AlreadyInMenu { get; }
+    public string InvitationNotFound { get; }
     public string CodeIsWrong { get; }
+    public string DisplayNameHasAtSign { get; }
     public string EmailAlreadyExists { get; }
     public string EmailIsInvalid { get; }
     public string EmailNotConfirmed { get; }

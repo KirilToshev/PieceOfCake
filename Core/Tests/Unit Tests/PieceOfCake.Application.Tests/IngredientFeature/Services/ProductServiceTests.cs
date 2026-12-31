@@ -3,6 +3,7 @@ using CSharpFunctionalExtensions;
 using NSubstitute;
 using PieceOfCake.Contracts.IngredientFeature;
 using PieceOfCake.Application.IngredientFeature.Services;
+using PieceOfCake.Core.Common.Enumerations;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Specifications;
 using PieceOfCake.Core.Common.Resources;
@@ -42,7 +43,7 @@ public class ProductServiceTests : TestsBase
         _productRepoMock.GetByIdAsync(notExistingId, CancellationToken.None)
             .Returns(Task.FromResult(null as Product));
 
-        var sut = new ProductService(Resources, _uowMock);
+        var sut = new ProductService(Resources, _uowMock, CurrentUser);
 
         var result = await sut.GetByIdAsync(notExistingId, CancellationToken.None);
 
@@ -57,7 +58,7 @@ public class ProductServiceTests : TestsBase
         _productRepoMock.GetByIdAsync(id, CancellationToken.None)
             .Returns(Task.FromResult(_productMock));
 
-        var sut = new ProductService(Resources, _uowMock);
+        var sut = new ProductService(Resources, _uowMock, CurrentUser);
 
         var result = await sut.GetByIdAsync(id, CancellationToken.None);
 
@@ -73,7 +74,7 @@ public class ProductServiceTests : TestsBase
         _productRepoMock.GetAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new Product[] { carrot, pepper } as IReadOnlyCollection<Product>));
 
-        var sut = new ProductService(Resources, _uowMock);
+        var sut = new ProductService(Resources, _uowMock, CurrentUser);
 
         var result = await sut.GetAllAsync(CancellationToken.None);
 
@@ -97,7 +98,7 @@ public class ProductServiceTests : TestsBase
         //Arrange
         var createDto = Fixture.Create<ProductCreateDto>();
 
-        var sut = new ProductService(Resources, _uowMock);
+        var sut = new ProductService(Resources, _uowMock, CurrentUser);
 
         //Act
         var result = await sut.CreateAsync(createDto, CancellationToken.None);
@@ -116,7 +117,7 @@ public class ProductServiceTests : TestsBase
         _productRepoMock.GetByIdAsync(updateDto.Id, CancellationToken.None)
             .Returns(Task.FromResult(null as Product));
 
-        var sut = new ProductService(Resources, _uowMock);
+        var sut = new ProductService(Resources, _uowMock, CurrentUser);
 
         var result = await sut.UpdateAsync(updateDto, CancellationToken.None);
 
@@ -136,7 +137,7 @@ public class ProductServiceTests : TestsBase
             .Returns(Result.Success(water));
         _productRepoMock.GetByIdAsync(Arg.Is(carrot.Id), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(carrot));
-        var sut = new ProductService(Resources, _uowMock);
+        var sut = new ProductService(Resources, _uowMock, CurrentUser);
         var updateDto = new ProductUpdateDto() { Id = carrot.Id, Name = water.Name };
 
         //Act
@@ -155,7 +156,7 @@ public class ProductServiceTests : TestsBase
         var notExistingId = Fixture.Create<Guid>();
         _productRepoMock.GetByIdAsync(Arg.Is(notExistingId), CancellationToken.None)
             .Returns(Task.FromResult(null as Product));
-        var sut = new ProductService(Resources, _uowMock);
+        var sut = new ProductService(Resources, _uowMock, CurrentUser);
 
         var result = await sut.DeleteAsync(notExistingId, CancellationToken.None);
 
@@ -174,7 +175,7 @@ public class ProductServiceTests : TestsBase
         _dishRepoMock.CountAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
             .Returns(5);
 
-        var sut = new ProductService(Resources, _uowMock);
+        var sut = new ProductService(Resources, _uowMock, CurrentUser);
 
         var result = await sut.DeleteAsync(id, CancellationToken.None);
 
@@ -190,7 +191,7 @@ public class ProductServiceTests : TestsBase
         _productRepoMock.GetByIdAsync(id, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(_productMock));
 
-        var sut = new ProductService(Resources, _uowMock);
+        var sut = new ProductService(Resources, _uowMock, CurrentUser);
 
         var result = await sut.DeleteAsync(id, CancellationToken.None);
 
@@ -205,12 +206,12 @@ public class ProductServiceTests : TestsBase
         var names = Enumerable.Range(1, 10).Select(x => $"Rice {x:00}").Concat(["Brown rice", "RICE"]);
         var products = new List<Product>();
         foreach (var name in names)
-            products.Add((await Product.CreateAsync(name, Resources, _uowMock, CancellationToken.None)).Value);
+            products.Add((await Product.CreateAsync(ownerId: null, name, Visibility.Public, Resources, _uowMock, CancellationToken.None)).Value);
         _productRepoMock.GetAsync(Arg.Any<Specification<Product>>(), Arg.Any<CancellationToken>()).Returns(products);
 
-        var result = await new ProductService(Resources, _uowMock).SearchAsync(" rice ", CancellationToken.None);
+        var result = await new ProductService(Resources, _uowMock, CurrentUser).SearchAsync(" rice ", dishId: null, CancellationToken.None);
 
-        Assert.Equal(["RICE", .. Enumerable.Range(1, 9).Select(x => $"Rice {x:00}")], result.Select(x => x.Name));
+        Assert.Equal(["RICE", .. Enumerable.Range(1, 9).Select(x => $"Rice {x:00}")], result.Value.Select(x => x.Name));
     }
 
     [Theory]
@@ -218,7 +219,7 @@ public class ProductServiceTests : TestsBase
     [InlineData(" ")]
     public async Task Search_Without_A_Text_Should_Find_Nothing (string? text)
     {
-        Assert.Empty(await new ProductService(Resources, _uowMock).SearchAsync(text, CancellationToken.None));
+        Assert.Empty((await new ProductService(Resources, _uowMock, CurrentUser).SearchAsync(text, dishId: null, CancellationToken.None)).Value);
         await _productRepoMock.DidNotReceiveWithAnyArgs().GetAsync(default!, default);
     }
 }

@@ -1,0 +1,32 @@
+@inject IJSRuntime Js
+
+@* The link that the owner of a menu sends to someone. *@
+<div class="link">
+    <input readonly value="@Link" aria-label="@Label" />
+    <button type="button" @onclick="CopyAsync">@Texts["Copy"]</button>
+</div>
+<small role="status">@(_copyStatus ?? Texts["InvitationLinkHelp"])</small>
+
+@code {
+    private string? _copyStatus;
+
+    [Parameter, EditorRequired]
+    public required string Link { get; set; }
+
+    [Parameter, EditorRequired]
+    public required string Label { get; set; }
+
+    private async Task CopyAsync()
+    {
+        try
+        {
+            await Js.InvokeVoidAsync("navigator.clipboard.writeText", Link);
+            _copyStatus = Texts["Copied"];
+        }
+        catch (JSException)
+        {
+            // The browser doesn't allow it, for example because the person said no.
+            _copyStatus = Texts["CopyFailed"];
+        }
+    }
+}

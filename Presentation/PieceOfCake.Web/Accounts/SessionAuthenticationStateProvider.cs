@@ -30,9 +30,11 @@ public class SessionAuthenticationStateProvider : AuthenticationStateProvider
         if (_session.User is not { } user)
             return new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity()));
 
-        var claims = user.Roles.Select(x => new Claim(ClaimTypes.Role, x)).Append(new Claim(ClaimTypes.Name, user.Email));
+        var claims = user.Roles.Select(x => new Claim(ClaimTypes.Role, x)).Append(new Claim(ClaimTypes.Name, user.DisplayName ?? user.Email));
         if (user.CanEdit)
             claims = claims.Append(new Claim(Policies.CanEdit, "true"));
+        if (user.CanReview)
+            claims = claims.Append(new Claim(Policies.CanReview, "true"));
         return new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity(claims, "Cookie")));
     }
 }

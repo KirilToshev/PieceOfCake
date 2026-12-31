@@ -1,12 +1,15 @@
 ﻿using CSharpFunctionalExtensions;
+using PieceOfCake.Core.Common.Enumerations;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Resources;
 using PieceOfCake.Core.Common.Specifications;
+using PieceOfCake.Contracts.AccountFeature;
 using PieceOfCake.Contracts.DishFeature;
 using PieceOfCake.Core.DishFeature.Entities;
 using PieceOfCake.Core.DishFeature.Enumerations;
 using PieceOfCake.Core.DishFeature.Specifications;
 using PieceOfCake.Core.IngredientFeature.Entities;
+using PieceOfCake.Core.IngredientFeature.Specifications;
 using PieceOfCake.Core.IngredientFeature.ValueObjects;
 using PieceOfCake.Core.MenuFeature.Specifications;
 using PieceOfCake.Application.Common;
@@ -31,7 +34,8 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
     }
 
     /// <summary>
-    /// A private dish of someone else looks like it doesn't exist, except to people who own a menu with it or eat from one.
+    /// A private dish of someone else looks like it doesn't exist, except to people who own a menu with it or eat from one,
+    /// and to reviewers while it waits for approval.
     /// </summary>
     protected override async Task<Result<Dish>> GetEntityAsync(Guid id, CancellationToken cancellationToken)
     {
@@ -40,8 +44,7 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
     }
 
     private async Task<bool> CanSee(Dish dish, CancellationToken cancellationToken) =>
-        dish.Visibility == DishVisibility.Public
-        || _currentUser.CanChange(dish)
+        _currentUser.CanSee(dish)
         || await UnitOfWork.MenuRepository.AnyAsync(
             new MenuWithDishSpecification(dish.Id).And(
                 new MenuOwnedBySpecification(_currentUser.Id).Or(new MenuWithPersonSpecification(_currentUser.Id))),
@@ -51,6 +54,8 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
     {
         return await ValidateInputs(
                 createDto,
+                _currentUser.Id,
+                new ProductForDishSpecification(_currentUser.Id),
                 (name, description, servingSize, mealTypes, ingredients, resources) =>
                     Dish.Create(_currentUser.Id, name, description, servingSize, mealTypes, ingredients, resources),
                 cancellationToken)
@@ -58,7 +63,7 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
             {
                 UnitOfWork.DishRepository.Insert(dish);
                 await UnitOfWork.SaveAsync(cancellationToken);
-                return MapToGetDto(dish);
+                return await MapToGetDtoAsync(dish, cancellationToken);
             });
     }
 
@@ -68,13 +73,23 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
             .Bind(CheckOwner)
             .Bind(async dish =>
             {
-                var result = await ValidateInputs(updateDto, dish.Update, cancellationToken)
+                // The new products get the owner of the dish, also when an administrator changes it.
+                var result = await ValidateInputs(
+                        updateDto,
+                        dish.OwnerId,
+                        new ProductForDishSpecification(dish),
+                        (name, description, servingSize, mealTypes, ingredients, resources) => dish.Update(
+                            name, description, servingSize, mealTypes, ingredients, resources, _currentUser.KeepsReview(dish)),
+                        cancellationToken)
+                    .Check(dish => dish.Visibility == Visibility.Public
+                        ? dish.PublishProductsAsync(I18N, UnitOfWork, cancellationToken)
+                        : Task.FromResult(Result.Success()))
                     .Tap(async dish =>
                     {
                         Repository.Update(dish);
                         await UnitOfWork.SaveAsync(cancellationToken);
                     })
-                    .Map(MapToGetDto);
+                    .Map(dish => MapToGetDtoAsync(dish, cancellationToken));
                 return result;
             });
     }
@@ -85,7 +100,7 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
     public async Task<IReadOnlyCollection<DishDto>> GetAllAsync(CancellationToken cancellationToken)
     {
         var dishes = await Repository.GetAsync(new DishOwnedBySpecification(_currentUser.Id), cancellationToken);
-        return dishes.Select(MapToGetDto).ToArray().AsReadOnly();
+        return await MapToGetDtosAsync(dishes, cancellationToken);
     }
 
     public async Task<Result<IReadOnlyCollection<DishDto>>> SearchAsync(string? text, bool includePrivate, CancellationToken cancellationToken)
@@ -101,12 +116,67 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
         if (includePrivate)
             visible = visible.Or(new DishIsPrivateSpecification());
         var dishes = await Repository.GetAsync(new DishWithTextInNameSpecification(text).And(visible), cancellationToken);
-        return Result.Success(dishes.Select(MapToGetDto).BestMatches(text));
+        return Result.Success((await MapToGetDtosAsync(dishes, cancellationToken)).BestMatches(text));
     }
 
     public async Task<Result<DishDto>> GetByIdAsync(Guid id, CancellationToken cancellationToken)
     {
-        return await GetEntityAsync(id, cancellationToken).Map(MapToGetDto);
+        return await GetEntityAsync(id, cancellationToken).Map(dish => MapToGetDtoAsync(dish, cancellationToken));
+    }
+
+    public async Task<IReadOnlyCollection<DishDto>> GetAwaitingApprovalAsync(CancellationToken cancellationToken)
+    {
+        var dishes = await Repository.GetAsync(new DishAwaitsApprovalSpecification(), cancellationToken);
+        return await MapToGetDtosAsync([.. dishes.OrderBy(x => x.Review.RequestedAt)], cancellationToken);
+    }
+
+    public Task<Result<DishDto>> AskForApprovalAsync(Guid id, CancellationToken cancellationToken) =>
+        ChangeRequestAsync(id, dish => dish.SubmitForApproval(DateTimeOffset.UtcNow), cancellationToken);
+
+    public Task<Result<DishDto>> WithdrawFromApprovalAsync(Guid id, CancellationToken cancellationToken) =>
+        ChangeRequestAsync(id, dish => dish.WithdrawFromApproval(I18N), cancellationToken);
+
+    private async Task<Result<DishDto>> ChangeRequestAsync(Guid id, Func<Dish, Result> change, CancellationToken cancellationToken)
+    {
+        return await GetEntityAsync(id, cancellationToken)
+            .Ensure(dish => _currentUser.CanAskForApproval(dish), I18N.UserErrors.OnlyOwnerCanAskForReview)
+            .Check(change)
+            .Map(async dish =>
+            {
+                Repository.Update(dish);
+                await UnitOfWork.SaveAsync(cancellationToken);
+                return await MapToGetDtoAsync(dish, cancellationToken);
+            });
+    }
+
+    public Task<Result> ApproveAsync(Guid id, DishApproveDto approveDto, CancellationToken cancellationToken) =>
+        ReviewAsync(
+            id,
+            approveDto.RequestedAt,
+            dish => dish.ApproveAsync(_currentUser.Id, DateTimeOffset.UtcNow, I18N, UnitOfWork, cancellationToken),
+            cancellationToken);
+
+    public Task<Result> RejectAsync(Guid id, DishRejectDto rejectDto, CancellationToken cancellationToken) =>
+        ReviewAsync(
+            id,
+            rejectDto.RequestedAt,
+            dish => Task.FromResult(dish.Reject(_currentUser.Id, rejectDto.Reason, DateTimeOffset.UtcNow, I18N)),
+            cancellationToken);
+
+    /// <summary>
+    /// The owner can change the dish and ask again while a reviewer still reads the old recipe. Then the time is different.
+    /// </summary>
+    private async Task<Result> ReviewAsync(
+        Guid id, DateTimeOffset? requestedAt, Func<Dish, Task<Result>> review, CancellationToken cancellationToken)
+    {
+        return await GetEntityAsync(id, cancellationToken)
+            .Ensure(dish => dish.Review.RequestedAt == requestedAt, I18N.UserErrors.DishReviewIsOutdated)
+            .Check(review)
+            .Tap(async dish =>
+            {
+                Repository.Update(dish);
+                await UnitOfWork.SaveAsync(cancellationToken);
+            });
     }
 
     public async Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken)
@@ -127,29 +197,76 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
             });
     }
 
-    private DishDto MapToGetDto(Dish dish) => dish.MapToGetDto(_currentUser.CanChange(dish));
+    private async Task<DishDto> MapToGetDtoAsync(Dish dish, CancellationToken cancellationToken) =>
+        (await MapToGetDtosAsync([dish], cancellationToken)).Single();
+
+    private async Task<IReadOnlyCollection<DishDto>> MapToGetDtosAsync(IReadOnlyCollection<Dish> dishes, CancellationToken cancellationToken)
+    {
+        // One question to the database for the names in all reviews.
+        var userIds = _currentUser.CanSeeReviewer
+            ? dishes.Where(_currentUser.CanSeeReview).SelectMany(x => new[] { x.Review.ReviewerId, FindPrivateOwner(x) }).OfType<Guid>().Distinct().ToList()
+            : [];
+        var names = userIds.Count > 0
+            ? await UnitOfWork.UserRepository.GetNamesAsync(userIds, cancellationToken)
+            : new Dictionary<Guid, string>();
+        UserNameDto? FindUser(Guid? id) => id is { } userId && names.TryGetValue(userId, out var name) ? new UserNameDto(userId, name) : null;
+
+        return dishes.Select(dish => dish.MapToGetDto(
+                _currentUser.CanChange(dish),
+                _currentUser.CanSeeReview(dish) ? MapToReviewDto(dish, FindUser(dish.Review.ReviewerId), FindUser(FindPrivateOwner(dish))) : null))
+            .ToArray().AsReadOnly();
+    }
+
+    private static Guid? FindPrivateOwner(Dish dish) => dish.Visibility == Visibility.Private ? dish.OwnerId : null;
+
+    private DishReviewDto MapToReviewDto(Dish dish, UserNameDto? reviewer, UserNameDto? owner)
+    {
+        var state = dish.DishState.State;
+        var canAsk = _currentUser.CanAskForApproval(dish);
+        var canApprove = _currentUser.CanApprove(dish);
+        return new DishReviewDto
+        {
+            RequestedAt = dish.Review.RequestedAt,
+            ReviewedAt = dish.Review.ReviewedAt,
+            RejectionReason = dish.Review.RejectionReason,
+            Reviewer = reviewer,
+            Owner = owner,
+            NewProductIds = canApprove
+                ? [.. dish.Ingredients.Select(x => x.Product).Where(x => x.Visibility == Visibility.Private).Select(x => x.Id)]
+                : [],
+            CanAsk = canAsk && state == DishState.Draft,
+            CanWithdraw = canAsk && state == DishState.AwaitingApproval,
+            CanApprove = canApprove,
+            CanReject = _currentUser.CanReject(dish),
+            EndsWithChange = _currentUser.CanChange(dish)
+                && !_currentUser.KeepsReview(dish)
+                && state is DishState.AwaitingApproval or DishState.Active
+        };
+    }
 
     private Result<Dish> CheckOwner(Dish dish) =>
         _currentUser.CanChange(dish)
             ? dish
             : Result.Failure<Dish>(I18N.GenereteSentence(
-                x => dish.Visibility == DishVisibility.Public ? x.UserErrors.OnlyOwnerOrEditorCanChange : x.UserErrors.OnlyOwnerCanChange,
+                x => dish.Visibility == Visibility.Public ? x.UserErrors.OnlyOwnerOrEditorCanChange : x.UserErrors.OnlyOwnerCanChange,
                 x => x.CommonTerms.Dish));
 
     private async Task<Result<Dish>> ValidateInputs(
         DishCreateDto createDto,
+        Guid? ownerId,
+        ProductForDishSpecification forDish,
         Func<string, string, byte, IEnumerable<MealOfTheDayType>, IEnumerable<Ingredient>, IResources, Result<Dish>> callbackCreateFunc,
         CancellationToken cancellationToken)
     {
         //TODO: Implement cacheing
         var measureUnitIds = createDto.IngredientsDtos.Select(x => x.MeasureUnitId).Distinct();
-        var productIds = createDto.IngredientsDtos.Select(x => x.ProductId).Distinct();
+        var productIds = createDto.IngredientsDtos.Select(x => x.ProductId).OfType<Guid>().Distinct();
         var mealTypeIds = createDto.MealOfTheDayTypeIds.Distinct();
 
         var measureUnitEntities = await UnitOfWork.MeasureUnitRepository
             .GetAsync(new ByIdsSpecification<MeasureUnit>(measureUnitIds), cancellationToken);
         var productEntities = await UnitOfWork.ProductRepository
-            .GetAsync(new ByIdsSpecification<Product>(productIds), cancellationToken);
+            .GetAsync(new ByIdsSpecification<Product>(productIds).And(forDish), cancellationToken);
         var mealTypeEntities = await UnitOfWork.MealOfTheDayTypeRepository
             .GetAsync(new ByIdsSpecification<MealOfTheDayType>(mealTypeIds), cancellationToken);
 
@@ -179,8 +296,24 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
                 x => string.Join("; ", invalidMealTypeIds)));
         }
 
+        if (createDto.IngredientsDtos.Any(x => x.ProductId is null == string.IsNullOrWhiteSpace(x.ProductName)))
+            errors.Add(I18N.UserErrors.IngredientNeedsProduct);
+
         if(errors.Any())
             return Result.Failure<Dish>(string.Join("; ", errors));
+
+        var productsByName = new Dictionary<string, Product>(StringComparer.OrdinalIgnoreCase);
+        foreach (var name in createDto.IngredientsDtos.Select(x => x.ProductName?.Trim()).Where(x => !string.IsNullOrEmpty(x)))
+        {
+            // The same new name can be there twice. Then the dish is refused, as with any other product.
+            if (productsByName.ContainsKey(name!))
+                continue;
+
+            var productResult = await Product.FindOrAddAsync(ownerId, name!, forDish, I18N, UnitOfWork, cancellationToken);
+            if (productResult.IsFailure)
+                return productResult.ConvertFailure<Dish>();
+            productsByName.Add(name!, productResult.Value);
+        }
 
         var ingredients = new List<Ingredient>(20);
 
@@ -190,7 +323,9 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
         foreach(var ingredientDto in createDto.IngredientsDtos)
         {
             var measureUnit = measureUnitEntities.First(mu => mu.Id == ingredientDto.MeasureUnitId);
-            var product = productEntities.First(product => product.Id == ingredientDto.ProductId);
+            var product = ingredientDto.ProductId is { } productId
+                ? productEntities.First(product => product.Id == productId)
+                : productsByName[ingredientDto.ProductName!.Trim()];
 
             var ingredientResult = Ingredient.Create(ingredientDto.Quantity, measureUnit, product, I18N);
             if(ingredientResult.IsFailure)

@@ -21,6 +21,7 @@ public class Menu : GuidEntity, IOwned
 
     private List<Dish> _dishes = [];
     private readonly List<MenuPerson> _people = [];
+    private readonly List<MenuInvitation> _invitations = [];
 
     protected Menu ()
     {
@@ -63,6 +64,11 @@ public class Menu : GuidEntity, IOwned
     /// Everyone who eats from this menu. Empty places are not in the list.
     /// </summary>
     public IReadOnlyCollection<MenuPerson> People => _people.AsReadOnly();
+
+    /// <summary>
+    /// At most one for each place, and never for the place of a user. Expired ones can still be in the list.
+    /// </summary>
+    public IReadOnlyCollection<MenuInvitation> Invitations => _invitations.AsReadOnly();
 
     public TimePeriod Duration { get; private set; }
     public MenuType Type { get; private set; }
@@ -185,6 +191,7 @@ public class Menu : GuidEntity, IOwned
         Duration = duration.Value;
         NumberOfPeople = numberOfPeople;
         ClearCalendar();
+        _invitations.RemoveAll(x => x.Place > numberOfPeople);
 
         // Without a calendar the places have no dishes yet, so it's safe to move people whose place is gone.
         var withoutPlace = _people.Where(x => x.Place > numberOfPeople).ToList();
@@ -212,14 +219,70 @@ public class Menu : GuidEntity, IOwned
     }
 
     /// <summary>
-    /// Empties a place. The others keep theirs, because the calendar has a dish for each place.
+    /// Empties a place, and ends its invitation. The others keep theirs, because the calendar has a dish for each place.
     /// </summary>
-    public void RemovePerson (ushort place) => _people.RemoveAll(x => x.Place == place);
+    public void RemovePerson (ushort place)
+    {
+        _people.RemoveAll(x => x.Place == place);
+        CancelInvitation(place);
+    }
 
+    /// <summary>
+    /// Invites someone to a free place, or to the place of a name. This ends the previous invitation for that place.
+    /// </summary>
+    /// <returns>The code for <see cref="AcceptInvitation"/>. The menu only keeps a hash, so it can't be read again.</returns>
+    public Result<string> Invite (ushort place, DateTimeOffset now, IResources resources)
+    {
+        if (place < 1 || place > NumberOfPeople)
+            return Result.Failure<string>(resources.GenereteSentence(x => x.UserErrors.MenuPlaceNotFound, x => place.ToString()));
+
+        if (_people.Any(x => x.Place == place && x.UserId is not null))
+            return Result.Failure<string>(resources.GenereteSentence(x => x.UserErrors.MenuPlaceHasUser));
+
+        CancelInvitation(place);
+        var (invitation, code) = MenuInvitation.Create(place, now);
+        _invitations.Add(invitation);
+        return Result.Success(code);
+    }
+
+    public void CancelInvitation (ushort place) => _invitations.RemoveAll(x => x.Place == place);
+
+    /// <summary>
+    /// Empty when the code is wrong, or when the invitation was used, cancelled or has expired.
+    /// </summary>
+    public MenuInvitation? FindInvitation (string code, DateTimeOffset now)
+    {
+        var codeHash = MenuInvitation.Hash(code);
+        return _invitations.FirstOrDefault(x => x.CodeHash == codeHash && x.IsOpen(now));
+    }
+
+    /// <summary>
+    /// Gives the place of the invitation to a user, also when a name has it. The dishes of the place stay the same.
+    /// </summary>
+    public Result<Menu> AcceptInvitation (string code, Guid userId, DateTimeOffset now, IResources resources)
+    {
+        if (FindInvitation(code, now) is not { } invitation)
+            return Result.Failure<Menu>(resources.GenereteSentence(x => x.UserErrors.InvitationNotFound));
+
+        // The invitation stays, because it is for someone else.
+        if (_people.Any(x => x.UserId == userId))
+            return Result.Failure<Menu>(resources.GenereteSentence(x => x.UserErrors.AlreadyInMenu));
+
+        RemovePerson(invitation.Place);
+        _people.Add(MenuPerson.ForUser(userId) with { Place = invitation.Place });
+        return this;
+    }
+
+    /// <summary>
+    /// Free places with an invitation come last, because someone can still accept it. Whoever gets such a place ends the invitation.
+    /// </summary>
     private void GivePlaces (IEnumerable<MenuPerson> people)
     {
-        var freePlaces = Enumerable.Range(1, NumberOfPeople).Select(x => (ushort)x).Except(_people.Select(x => x.Place));
-        _people.AddRange(freePlaces.Zip(people, (place, person) => person with { Place = place }).ToList());
+        var freePlaces = Enumerable.Range(1, NumberOfPeople).Select(x => (ushort)x).Except(_people.Select(x => x.Place))
+            .OrderBy(place => _invitations.Any(x => x.Place == place));
+        var newPeople = freePlaces.Zip(people, (place, person) => person with { Place = place }).ToList();
+        _people.AddRange(newPeople);
+        _invitations.RemoveAll(x => newPeople.Any(person => person.Place == x.Place));
     }
 
     /// <summary>

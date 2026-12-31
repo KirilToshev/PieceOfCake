@@ -36,10 +36,10 @@ public class MenuPeopleTests(SqlServerFixture sqlServer) : DatabaseTests(sqlServ
         Assert.True((await service.AddPersonAsync(menuId, person, None)).IsSuccess);
     }
 
-    private async Task<IEnumerable<(int, string?)>> GetPeople (Guid menuId)
+    private async Task<IEnumerable<(int, string)>> GetPeople (Guid menuId)
     {
         using var service = Service(CurrentUser);
-        return (await service.GetByIdAsync(menuId, None)).Value.People.Select(x => ((int)x.Place, x.Email ?? x.Name));
+        return (await service.GetByIdAsync(menuId, None)).Value.People.Select(x => ((int)x.Place, x.Name));
     }
 
     [Fact]
@@ -68,6 +68,21 @@ public class MenuPeopleTests(SqlServerFixture sqlServer) : DatabaseTests(sqlServ
         await Remove(menu.Id, 2);
         await Add(menu.Id, new(Name: "Maria"));
         Assert.Equal([(1, "anna@example.com"), (2, "Maria")], await GetPeople(menu.Id));
+    }
+
+    [Fact]
+    public async Task Display_Name_Should_Replace_The_Email_Address ()
+    {
+        var anna = await AddUser("anna@example.com");
+        var menu = (await AddMenu(new(CurrentUser.Id), new(anna.Id), new(Name: "Anna"))).Value;
+        await using (var context = NewContext())
+        {
+            var user = await context.Users.SingleAsync(x => x.Id == anna.Id);
+            Assert.True(user.SetDisplayName(" Anna ", Resources).IsSuccess);
+            await context.SaveChangesAsync();
+        }
+
+        Assert.Equal([(1, "owner@example.com"), (2, "Anna"), (3, "Anna")], await GetPeople(menu.Id));
     }
 
     [Theory]
@@ -108,7 +123,7 @@ public class MenuPeopleTests(SqlServerFixture sqlServer) : DatabaseTests(sqlServ
             var menu = Assert.Single(await service.GetAllAsync(None));
             Assert.Equal(linked.Id, menu.Id);
             Assert.Equal(
-                [new MenuPersonGetDto(1, CurrentUser.Id, "owner@example.com", null), new MenuPersonGetDto(2, anna.Id, "anna@example.com", null)],
+                [new MenuPersonGetDto(1, CurrentUser.Id, "owner@example.com"), new MenuPersonGetDto(2, anna.Id, "anna@example.com")],
                 menu.People);
         }
 
@@ -134,7 +149,7 @@ public class MenuPeopleTests(SqlServerFixture sqlServer) : DatabaseTests(sqlServ
         // The other menu has no calendar yet.
         var found = Assert.Single(await annasService.GetMyMealsAsync(date, None));
         Assert.Equal(
-            new MenuTitleDto { Id = menu.Id, OwnerEmail = "owner@example.com", StartDate = date, EndDate = date, Name = null }, found.Menu);
+            new MenuTitleDto { Id = menu.Id, Owner = new(CurrentUser.Id, "owner@example.com"), StartDate = date, EndDate = date, Name = null }, found.Menu);
         var meal = Assert.Single(found.Meals);
         Assert.Equal((planned.Name, planned.Dishes.ElementAt(1)), (meal.MealOfTheDayType.Name, meal.Dish));
         Assert.Empty(await annasService.GetMyMealsAsync(date.AddDays(-1), None));

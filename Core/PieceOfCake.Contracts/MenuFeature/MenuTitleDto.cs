@@ -1,3 +1,4 @@
+using PieceOfCake.Contracts.AccountFeature;
 using PieceOfCake.Contracts.Common;
 
 namespace PieceOfCake.Contracts.MenuFeature;
@@ -11,7 +12,7 @@ public record MenuTitleDto : IdDto<Guid>
     /// <summary>
     /// Empty for menus from before there were accounts.
     /// </summary>
-    public required string? OwnerEmail { get; init; }
+    public required UserNameDto? Owner { get; init; }
 
     public required DateOnly StartDate { get; init; }
     public required DateOnly EndDate { get; init; }

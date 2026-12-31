@@ -1,14 +1,16 @@
 using PieceOfCake.Application.Common.Services;
 using PieceOfCake.Core.Common.Persistence;
+using PieceOfCake.Core.Common.Resources;
 using PieceOfCake.Core.DishFeature.Specifications;
+using PieceOfCake.Core.IngredientFeature.Specifications;
 using PieceOfCake.Core.MenuFeature.Specifications;
 
 namespace PieceOfCake.Application.AccountFeature.Services;
 
-public class AccountService(IUnitOfWork unitOfWork, ICurrentUser currentUser) : IAccountService
+public class AccountService(IResources resources, IUnitOfWork unitOfWork, ICurrentUser currentUser) : IAccountService
 {
     /// <summary>
-    /// Deletes the account of the user, with their menus and their private dishes.
+    /// Deletes the account of the user, with their menus and their private dishes and products.
     /// Everything is saved at once, so it either all happens or nothing does.
     /// </summary>
     public async Task DeleteMyAccountAsync (CancellationToken cancellationToken)
@@ -36,6 +38,25 @@ public class AccountService(IUnitOfWork unitOfWork, ICurrentUser currentUser) : 
             privateDishes.And(new DishInMenuOfOthersSpecification(userId)), cancellationToken);
         foreach (var dish in dishes.Except(usedByOthers))
             unitOfWork.DishRepository.Delete(dish);
+
+        // Nobody is left who wants to share these. An administrator can still ask for it again.
+        foreach (var dish in usedByOthers.Where(x => x.Review.IsWaiting))
+        {
+            dish.WithdrawFromApproval(resources);
+            unitOfWork.DishRepository.Update(dish);
+        }
+
+        foreach (var dish in await unitOfWork.DishRepository.GetAsync(new DishReviewedBySpecification(userId), cancellationToken))
+        {
+            dish.Review.RemoveReviewer();
+            unitOfWork.DishRepository.Update(dish);
+        }
+
+        // Private products are only in private dishes of the same owner. The dishes that stay keep theirs.
+        var privateProducts = await unitOfWork.ProductRepository.GetAsync(
+            new ProductOwnedBySpecification(userId).And(new ProductIsPrivateSpecification()), cancellationToken);
+        foreach (var product in privateProducts.Except(usedByOthers.SelectMany(x => x.Ingredients).Select(x => x.Product)))
+            unitOfWork.ProductRepository.Delete(product);
 
         await unitOfWork.UserRepository.DeleteAsync(userId, cancellationToken);
         await unitOfWork.SaveAsync(cancellationToken);

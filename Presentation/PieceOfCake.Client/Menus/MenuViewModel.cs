@@ -15,6 +15,7 @@ namespace PieceOfCake.Client.Menus;
 /// </summary>
 public partial class MenuViewModel(ApiClient api, Session session, IStringLocalizer<AppTexts> texts) : ObservableObject
 {
+    private readonly Dictionary<ushort, string> _links = [];
     private MenuGetDto? _menu;
 
     [ObservableProperty]
@@ -36,7 +37,10 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
     [NotifyPropertyChangedFor(nameof(HasFreePlace))]
     public partial IReadOnlyList<MenuPlace> Places { get; private set; } = [];
 
-    public bool HasFreePlace => Places.Any(x => x.Removal is null);
+    /// <summary>
+    /// Places with an invitation don't count, because the invited person can still take them.
+    /// </summary>
+    public bool HasFreePlace => Places.Any(x => x is { Removal: null, Invitation: null });
 
     /// <summary>
     /// Who gets the first free place: a name, or the email address of someone with an account.
@@ -47,8 +51,11 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
     [ObservableProperty]
     public partial string? PersonError { get; private set; }
 
+    [ObservableProperty]
+    public partial string? InviteError { get; private set; }
+
     /// <summary>
-    /// Who was added or removed last.
+    /// Who was added, removed or invited last.
     /// </summary>
     [ObservableProperty]
     public partial string? PersonStatus { get; private set; }
@@ -90,7 +97,8 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
     private async Task LoadAsync(Guid id, CancellationToken cancellationToken)
     {
         (_menu, Menu, Error, FillError, Deletion, Leaving) = (null, null, null, null, null, null);
-        (NewPerson, PersonError, PersonStatus) = ("", null, null);
+        (NewPerson, PersonError, InviteError, PersonStatus) = ("", null, null, null);
+        _links.Clear();
         var result = await api.GetAsync<MenuGetDto>(Url(id), cancellationToken);
         if (result.IsSuccess)
             Show(result.Value);
@@ -126,7 +134,7 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
         if (_menu is not { } menu || person.Length == 0)
             return;
 
-        (PersonError, PersonStatus) = (null, null);
+        (PersonError, InviteError, PersonStatus) = (null, null, null);
         var result = await api.PostAsync<MenuGetDto>(
             $"{Url(menu.Id)}/people",
             person.Contains('@') ? new MenuPersonAddDto(Email: person) : new MenuPersonAddDto(Name: person));
@@ -152,9 +160,55 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
         if (_menu is null || place.Removal is not { IsDeleted: true })
             return;
 
-        Show(_menu with { People = [.. _menu.People.Where(x => x.Place != place.Number)] });
-        (PersonError, PersonStatus) = (null, texts["Removed", place.Name]);
+        // The API also ends the invitation for that place.
+        Show(_menu with
+        {
+            People = [.. _menu.People.Where(x => x.Place != place.Number)],
+            Invitations = InvitationsExcept(_menu, place)
+        });
+        (PersonError, InviteError, PersonStatus) = (null, null, texts["Removed", place.Name]);
     }
+
+    /// <summary>
+    /// Makes a link with which someone can take the place. The previous link for it stops working.
+    /// </summary>
+    [RelayCommand]
+    private async Task InviteAsync(MenuPlace place)
+    {
+        if (_menu is not { } menu || !place.CanInvite)
+            return;
+
+        (PersonError, InviteError, PersonStatus) = (null, null, null);
+        var result = await api.PostAsync<MenuInvitationCreatedDto>($"{Url(menu.Id)}/invitations/{place.Number}", new { });
+        if (_menu?.Id != menu.Id)
+            return;
+
+        if (result.IsFailure)
+        {
+            InviteError = texts.ExplainMenuError(result.Error);
+            return;
+        }
+
+        _links[place.Number] = api.GetPageAddress($"invitation/{result.Value.Code}");
+        Show(_menu with { Invitations = [.. InvitationsExcept(_menu, place), new(place.Number, result.Value.ExpiresAt)] });
+        PersonStatus = texts["InvitationReady", place.Name];
+    }
+
+    /// <summary>
+    /// Shows that nobody is invited anymore, after the <see cref="MenuPlaceInvitation.Cancellation"/>.
+    /// </summary>
+    [RelayCommand]
+    private void RemoveInvitation(MenuPlace place)
+    {
+        if (_menu is null || place.Invitation is not { Cancellation.IsDeleted: true })
+            return;
+
+        Show(_menu with { Invitations = InvitationsExcept(_menu, place) });
+        (PersonError, InviteError, PersonStatus) = (null, null, texts["InvitationCancelled", place.Name]);
+    }
+
+    private static MenuInvitationGetDto[] InvitationsExcept(MenuGetDto menu, MenuPlace place) =>
+        [.. menu.Invitations.Where(x => x.Place != place.Number)];
 
     private static string Url(Guid id) => $"api/menus/{id}";
 
@@ -163,8 +217,10 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
         _menu = menu;
         var url = Url(menu.Id);
         // In the order of the places, because each meal has its dishes in that order too.
-        var people = Enumerable.Range(1, menu.NumberOfPeople)
+        var names = Enumerable.Range(1, menu.NumberOfPeople)
             .Select(place => NameOf(place, menu.People.FirstOrDefault(x => x.Place == place))).ToList();
+        // Users can have the same name. Then their places tell them apart.
+        var people = names.Select((name, index) => names.Count(x => x == name) > 1 ? $"{name} ({index + 1})" : name).ToList();
         var today = DateOnly.FromDateTime(DateTime.Now);
         var days = menu.CalendarItems.Select(x => ToDay(x, people, today)).ToList();
         var earlier = days.Where(x => x.Date < today).ToList();
@@ -175,17 +231,25 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
         CanFill = menu.CanChange && days.Count == 0;
 
         Places = !menu.CanChange ? [] : [.. people.Select((name, index) => ToPlace((ushort)(index + 1), name))];
-        MenuPlace ToPlace(ushort number, string name) => new(
-            number,
-            name,
-            menu.People.Any(x => x.Place == number)
-                ? new DeleteViewModel(api, $"{url}/people/{number}", texts.ExplainMenuError)
-                : null);
+        MenuPlace ToPlace(ushort number, string name)
+        {
+            var person = menu.People.FirstOrDefault(x => x.Place == number);
+            var invitation = menu.Invitations.FirstOrDefault(x => x.Place == number);
+            return new(
+                number,
+                name,
+                person is null ? null : new DeleteViewModel(api, $"{url}/people/{number}", texts.ExplainMenuError),
+                CanInvite: person?.UserId is null,
+                invitation is null ? null : new(
+                    MenuDates.Day(DateOnly.FromDateTime(invitation.ExpiresAt.LocalDateTime)),
+                    _links.GetValueOrDefault(number),
+                    new DeleteViewModel(api, $"{url}/invitations/{number}", texts.ExplainMenuError)));
+        }
 
         // These can have an open question, so they stay when only the people or the dishes change.
         Deletion = menu.CanChange ? Deletion ?? new DeleteViewModel(api, url, texts.ExplainMenuError) : null;
         var ownPlace = menu.People.FirstOrDefault(IsUser)?.Place;
-        Leaving = ownPlace is not null && menu.OwnerEmail != session.User?.Email
+        Leaving = ownPlace is not null && menu.Owner?.Id != session.User?.Id
             ? Leaving ?? new DeleteViewModel(api, $"{url}/people/{ownPlace}", texts.ExplainMenuError)
             : null;
     }
@@ -215,7 +279,7 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
     private string NameOf(int place, MenuPersonGetDto? person) =>
         person is null ? texts["FreePlace", place]
         : IsUser(person) ? texts["You"]
-        : person.Name ?? person.Email!;
+        : person.Name;
 
     private bool IsUser(MenuPersonGetDto person) => person.UserId is { } id && id == session.User?.Id;
 }

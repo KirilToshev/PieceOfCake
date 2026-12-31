@@ -1,0 +1,105 @@
+@using CommunityToolkit.Mvvm.Input
+
+@* How far a dish is on its way to become public, and the buttons for the next step. *@
+<section class="card wide">
+    <p @ref="_status" role="status" tabindex="-1">@Model.Status</p>
+    @if (Model.Owner is not null)
+    {
+        <p>@Model.Owner</p>
+    }
+    @if (Model.RejectionReason is not null)
+    {
+        <p class="preparation">@Model.RejectionReason</p>
+    }
+    @if (Model.Help is not null)
+    {
+        <p>@Model.Help</p>
+    }
+    @if (Model.IsRejecting)
+    {
+        <form @onsubmit="() => FinishAsync(Model.RejectCommand)">
+            <label>
+                @Texts["RejectionReason"]
+                <textarea @ref="_reason" name="reason" rows="4" maxlength="1000" required @bind="Model.NewRejectionReason"></textarea>
+            </label>
+            <div class="actions">
+                <button type="submit" class="danger" disabled="@Model.RejectCommand.IsRunning">@Model.RejectLabel</button>
+                <button type="button" class="quiet" @onclick="() => Model.CancelRejectingCommand.Execute(null)">@Texts["Cancel"]</button>
+            </div>
+        </form>
+    }
+    else
+    {
+        <div class="actions">
+            @if (Model.CanAsk)
+            {
+                <button type="button" disabled="@Model.AskCommand.IsRunning" @onclick="() => ChangeAsync(Model.AskCommand)">@Texts["AskForApproval"]</button>
+            }
+            @if (Model.CanApprove)
+            {
+                <button type="button" disabled="@Model.ApproveCommand.IsRunning" @onclick="() => FinishAsync(Model.ApproveCommand)">@Texts["Approve"]</button>
+            }
+            @if (Model.CanReject)
+            {
+                <button type="button" class="danger" disabled="@Model.ApproveCommand.IsRunning" @onclick="StartRejecting">@Model.RejectLabel</button>
+            }
+            @if (Model.CanWithdraw)
+            {
+                <button type="button" class="quiet" disabled="@Model.WithdrawCommand.IsRunning" @onclick="() => ChangeAsync(Model.WithdrawCommand)">@Texts["WithdrawRequest"]</button>
+            }
+        </div>
+    }
+    @if (Model.Error is not null)
+    {
+        <p class="error" role="alert">@Model.Error</p>
+    }
+</section>
+
+@code {
+    private ElementReference _status;
+    private ElementReference _reason;
+    private bool _isReasonNew;
+
+    [Parameter, EditorRequired]
+    public required DishReviewViewModel Model { get; set; }
+
+    /// <summary>
+    /// The owner asked for approval or took that back, so the page has to show the dish again.
+    /// </summary>
+    [Parameter]
+    public EventCallback Changed { get; set; }
+
+    [Parameter]
+    public EventCallback Reviewed { get; set; }
+
+    private void StartRejecting()
+    {
+        Model.StartRejectingCommand.Execute(null);
+        _isReasonNew = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_isReasonNew)
+            return;
+
+        _isReasonNew = false;
+        await _reason.FocusAsync();
+    }
+
+    private async Task ChangeAsync(IAsyncRelayCommand command)
+    {
+        await command.ExecuteAsync(null);
+        await Changed.InvokeAsync();
+        // The button with the focus is gone. Without this, people who use the keyboard start at the top of the page again.
+        if (Model.Error is null)
+            await _status.FocusAsync(preventScroll: true);
+    }
+
+    private async Task FinishAsync(IAsyncRelayCommand command)
+    {
+        await command.ExecuteAsync(null);
+        if (Model.IsReviewed)
+            await Reviewed.InvokeAsync();
+    }
+}

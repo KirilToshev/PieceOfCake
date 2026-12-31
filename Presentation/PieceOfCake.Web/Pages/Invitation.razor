@@ -1,0 +1,20 @@
+@page "/invitation/{Code}"
+@attribute [AllowAnonymous]
+
+@* Open, because people without an account come here too. They only see that they are invited, and not to what. *@
+<AuthorizeView>
+    <Authorizing>
+        <p>@Texts["Loading"]</p>
+    </Authorizing>
+    <NotAuthorized>
+        <LoginForm Invitation="@Code" />
+    </NotAuthorized>
+    <Authorized>
+        <InvitationCard Code="@Code" />
+    </Authorized>
+</AuthorizeView>
+
+@code {
+    [Parameter]
+    public required string Code { get; set; }
+}

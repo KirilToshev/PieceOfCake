@@ -1,4 +1,5 @@
 ﻿using CSharpFunctionalExtensions;
+using PieceOfCake.Core.Common.Enumerations;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Resources;
 using PieceOfCake.Core.IngredientFeature.Entities;
@@ -18,7 +19,9 @@ public class ProductFakes : NameFakes<Product>, IProductFakes
     public Product Water => Create(TestsConstants.Products.WATER);
     public Product Pepper => Create(TestsConstants.Products.PEPPER);
 
-    public override Func<string, IResources, IUnitOfWork, CancellationToken, Task<Result<Product>>> CreateFunction => Product.CreateAsync;
+    public override Func<string, IResources, IUnitOfWork, CancellationToken, Task<Result<Product>>> CreateFunction =>
+        (name, resources, unitOfWork, cancellationToken) =>
+            Product.CreateAsync(ownerId: null, name, Visibility.Public, resources, unitOfWork, cancellationToken);
 
     public override Expression<Func<Product, string>> CacheKey => x => x.Name;
 }

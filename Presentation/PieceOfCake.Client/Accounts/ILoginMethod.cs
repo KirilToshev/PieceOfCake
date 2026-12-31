@@ -5,7 +5,7 @@ using PieceOfCake.Contracts.AccountFeature;
 namespace PieceOfCake.Client.Accounts;
 
 /// <summary>
-/// The part of signing in that differs per app: the web app gets a cookie, and the Android app a token.
+/// The part of signing in that differs per app: the web app gets a cookie, and the mobile app a token.
 /// </summary>
 public interface ILoginMethod
 {

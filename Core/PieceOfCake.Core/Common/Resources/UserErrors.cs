@@ -37,9 +37,13 @@ public class UserErrors : IUserErrors
 
     public string IngredientAlreadyExists => GetString(nameof(IngredientAlreadyExists));
 
+    public string IngredientNeedsProduct => GetString(nameof(IngredientNeedsProduct));
+
     public string ItemIsInUse => GetString(nameof(ItemIsInUse));
 
     public string OnlyAdminCanSearchPrivateDishes => GetString(nameof(OnlyAdminCanSearchPrivateDishes));
+
+    public string OnlyEditorCanChange => GetString(nameof(OnlyEditorCanChange));
 
     public string OnlyOwnerCanChange => GetString(nameof(OnlyOwnerCanChange));
 
@@ -48,6 +52,8 @@ public class UserErrors : IUserErrors
     public string PeriodStartDateLaterThanEndDate => GetString(nameof(PeriodStartDateLaterThanEndDate));
 
     public string MenuMustHaveAtLeastOneServing => GetString(nameof(MenuMustHaveAtLeastOneServing));
+
+    public string ProductsAreInSameDish => GetString(nameof(ProductsAreInSameDish));
 
     public string StartDateIsMandatory => GetString(nameof(StartDateIsMandatory));
 
@@ -71,6 +77,14 @@ public class UserErrors : IUserErrors
 
     public string MenuPersonNeedsUserOrName => GetString(nameof(MenuPersonNeedsUserOrName));
 
+    public string MenuPlaceHasUser => GetString(nameof(MenuPlaceHasUser));
+
+    public string MenuPlaceNotFound => GetString(nameof(MenuPlaceNotFound));
+
+    public string AlreadyInMenu => GetString(nameof(AlreadyInMenu));
+
+    public string InvitationNotFound => GetString(nameof(InvitationNotFound));
+
     public string DishMustHaveMenuOfTheDayType => GetString(nameof(DishMustHaveMenuOfTheDayType));
 
     public string MealOfTheDayTypeAlreadyExists => GetString(nameof(MealOfTheDayTypeAlreadyExists));
@@ -78,6 +92,8 @@ public class UserErrors : IUserErrors
     public string ServingSizeMustBeLessThanByteLimit => GetString(nameof(ServingSizeMustBeLessThanByteLimit));
 
     public string CodeIsWrong => GetString(nameof(CodeIsWrong));
+
+    public string DisplayNameHasAtSign => GetString(nameof(DisplayNameHasAtSign));
 
     public string EmailAlreadyExists => GetString(nameof(EmailAlreadyExists));
 
@@ -114,6 +130,16 @@ public class UserErrors : IUserErrors
     public string TooManyTries => GetString(nameof(TooManyTries));
 
     public string UsersNotFound => GetString(nameof(UsersNotFound));
+
+    public string DishReviewIsOutdated => GetString(nameof(DishReviewIsOutdated));
+
+    public string DishWithoutOwner => GetString(nameof(DishWithoutOwner));
+
+    public string OnlyOwnerCanAskForReview => GetString(nameof(OnlyOwnerCanAskForReview));
+
+    public string RejectionReasonExceedsMaxLength => GetString(nameof(RejectionReasonExceedsMaxLength));
+
+    public string RejectionReasonIsMandatory => GetString(nameof(RejectionReasonIsMandatory));
 
     private string GetString (string name) => _localizer[name]!;
 }

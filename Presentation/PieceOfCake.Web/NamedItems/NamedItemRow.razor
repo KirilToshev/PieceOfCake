@@ -24,11 +24,15 @@
                         disabled="@(!CanMoveDown)" @onclick="() => MoveAsync(MoveDown, isUp: false)">&darr;</button>
             </div>
         }
-        @if (CanEdit)
+        @if (Item.CanChange)
         {
             <button @ref="_change" type="button" class="edit" title="@Texts["Change"]" aria-label="@Texts["Change"] @Item.Name"
                     @onclick="() => Item.ChangeCommand.Execute(null)"><PencilIcon /></button>
             <DeleteButton Model="Item.Deletion" ItemName="@Item.Name" Question="@Texts["DeleteItemQuestion", Item.Name]" Deleted="Deleted" />
+        }
+        @if (Item.Note is not null)
+        {
+            <small>@Item.Note</small>
         }
     }
 </li>
@@ -43,9 +47,6 @@
 
     [Parameter, EditorRequired]
     public required NamedItemViewModel Item { get; set; }
-
-    [Parameter]
-    public bool CanEdit { get; set; }
 
     /// <summary>
     /// Shows the buttons to move it. The next two say which of them work, because the first one can't go up.

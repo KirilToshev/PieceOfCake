@@ -56,6 +56,11 @@ public class Session
     public Task<UnitResult<ApiError>> SignOutAsync() =>
         _loginMethod.SignOutAsync().Tap(() => SetUser(null));
 
+    /// <param name="displayName">Empty to remove the name. Then others see the email address again.</param>
+    public Task<UnitResult<ApiError>> ChangeDisplayNameAsync(string? displayName) =>
+        _api.PutAsync("api/account/display-name", new DisplayNameDto(displayName))
+            .Tap(() => SetUser(User is null ? null : User with { DisplayName = displayName }));
+
     /// <summary>
     /// Saves the language with the account, so the user gets it on every device.
     /// </summary>

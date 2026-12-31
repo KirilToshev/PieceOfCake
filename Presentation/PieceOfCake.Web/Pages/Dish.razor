@@ -16,12 +16,26 @@
         <ul class="card ingredients">
             @foreach (var ingredient in dish.Ingredients)
             {
-                <li><span>@ingredient.Product.Name</span> <span>@ingredient.Quantity @ingredient.MeasureUnit.Name</span></li>
+                <li>
+                    <span>
+                        @ingredient.Product.Name
+                        @if (Model.Review?.IsNewProduct(ingredient.Product.Id) == true)
+                        {
+                            <span class="mark">@Texts["NewProduct"]</span>
+                        }
+                    </span>
+                    <span>@ingredient.Quantity @ingredient.MeasureUnit.Name</span>
+                </li>
             }
         </ul>
 
         <h2>@Texts["Preparation"]</h2>
         <p class="preparation">@dish.Description</p>
+
+        @if (Model.Review is not null)
+        {
+            <DishReview Model="Model.Review" Changed="StateHasChanged" Reviewed="OpenReviews" />
+        }
 
         @if (Model.Deletion is not null)
         {
@@ -40,6 +54,9 @@
     protected override Task OnParametersSetAsync() => LoadAsync();
 
     private Task LoadAsync() => Model.LoadCommand.ExecuteAsync(Id);
+
+    // In place of the dish, which most reviewers can't open anymore after rejecting it.
+    private void OpenReviews() => Navigation.NavigateTo("reviews", replace: true);
 
     // In place of the deleted dish, so the back button doesn't open it again.
     private void OpenList() => Navigation.NavigateTo("dishes", replace: true);

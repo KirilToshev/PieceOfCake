@@ -2,7 +2,7 @@
 @attribute [AllowAnonymous]
 @inject RegisterViewModel Model
 
-<SignedOutOnly>
+<SignedOutOnly Invitation="@Invitation">
     @if (Model.Confirmation is not null)
     {
         <ConfirmEmailForm Model="Model.Confirmation" />
@@ -18,13 +18,22 @@
                 <input type="email" name="email" autocomplete="username" required @bind="Model.Email" />
             </label>
             <NewPasswordInput Label="@Texts["Password"]" @bind-Value="Model.Password" />
+            <DisplayNameInput @bind-Value="Model.DisplayName" />
             <FormStatus Error="@Model.Error" />
             <button type="submit" disabled="@Model.RegisterCommand.IsRunning">@Texts["CreateAccount"]</button>
         </form>
 
         <p class="links">
-            <a href="">@Texts["SignIn"]</a>
-            <a href="forgot-password">@Texts["ForgotPassword"]</a>
+            <a href="@SignInPages.SignIn(Invitation)">@Texts["SignIn"]</a>
+            <a href="@SignInPages.ForgotPassword(Invitation)">@Texts["ForgotPassword"]</a>
         </p>
     }
 </SignedOutOnly>
+
+@code {
+    /// <summary>
+    /// The code of the invitation that brought someone here.
+    /// </summary>
+    [SupplyParameterFromQuery]
+    private string? Invitation { get; set; }
+}

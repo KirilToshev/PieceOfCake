@@ -17,7 +17,7 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230204457_AddUserSettings";
+    public override string LastMigrationId => "20261231112403_AddDishReviews";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -388,10 +388,24 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)");
 
+                b.Property<Guid?>("OwnerId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Visibility")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(20)");
+
                 b.HasKey("Id");
 
                 b.HasIndex("Name")
-                    .IsUnique();
+                    .IsUnique()
+                    .HasFilter("[Visibility] = 'Public'");
+
+                b.HasIndex("OwnerId", "Name")
+                    .IsUnique()
+                    .HasFilter("[Visibility] = 'Private' AND [OwnerId] IS NOT NULL");
 
                 b.ToTable("Products");
             });
@@ -450,6 +464,10 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("ConcurrencyStamp")
                     .IsConcurrencyToken()
                     .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("DisplayName")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
 
                 b.Property<string>("Email")
                     .HasMaxLength(256)
@@ -627,6 +645,44 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("OwnerId")
                     .OnDelete(DeleteBehavior.SetNull);
 
+                b.OwnsOne("PieceOfCake.Core.DishFeature.ValueObjects.DishReview", "Review", b1 =>
+                    {
+                        b1.Property<Guid>("DishId")
+                            .HasColumnType("uniqueidentifier");
+
+                        b1.Property<string>("RejectionReason")
+                            .HasMaxLength(1000)
+                            .HasColumnType("nvarchar(1000)")
+                            .HasColumnName("RejectionReason");
+
+                        b1.Property<DateTimeOffset?>("RequestedAt")
+                            .IsConcurrencyToken()
+                            .HasColumnType("datetimeoffset")
+                            .HasColumnName("ApprovalRequestedAt");
+
+                        b1.Property<DateTimeOffset?>("ReviewedAt")
+                            .HasColumnType("datetimeoffset")
+                            .HasColumnName("ReviewedAt");
+
+                        b1.Property<Guid?>("ReviewerId")
+                            .HasColumnType("uniqueidentifier")
+                            .HasColumnName("ReviewerId");
+
+                        b1.HasKey("DishId");
+
+                        b1.HasIndex("ReviewerId");
+
+                        b1.ToTable("Dishes");
+
+                        b1.WithOwner()
+                            .HasForeignKey("DishId");
+
+                        b1.HasOne("PieceOfCake.DAL.Identity.User", null)
+                            .WithMany()
+                            .HasForeignKey("ReviewerId")
+                            .OnDelete(DeleteBehavior.Restrict);
+                    });
+
                 b.OwnsMany("PieceOfCake.Core.IngredientFeature.ValueObjects.Ingredient", "Ingredients", b1 =>
                     {
                         var id = b1.Property<int>("Id")
@@ -680,6 +736,17 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
                     });
 
                 b.Navigation("Ingredients");
+
+                b.Navigation("Review")
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("PieceOfCake.Core.IngredientFeature.Entities.Product", b =>
+            {
+                b.HasOne("PieceOfCake.DAL.Identity.User", null)
+                    .WithMany()
+                    .HasForeignKey("OwnerId")
+                    .OnDelete(DeleteBehavior.SetNull);
             });
 
         modelBuilder.Entity("PieceOfCake.Core.MenuFeature.Entities.Menu", b =>
@@ -688,6 +755,35 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("OwnerId")
                     .OnDelete(DeleteBehavior.Cascade);
+
+                b.OwnsMany("PieceOfCake.Core.MenuFeature.ValueObjects.MenuInvitation", "Invitations", b1 =>
+                    {
+                        b1.Property<Guid>("MenuId")
+                            .HasColumnType("uniqueidentifier");
+
+                        b1.Property<int>("Place")
+                            .HasColumnType("int");
+
+                        b1.Property<string>("CodeHash")
+                            .IsRequired()
+                            .HasMaxLength(64)
+                            .IsUnicode(false)
+                            .HasColumnType("char(64)")
+                            .IsFixedLength();
+
+                        b1.Property<DateTimeOffset>("ExpiresAt")
+                            .HasColumnType("datetimeoffset");
+
+                        b1.HasKey("MenuId", "Place");
+
+                        b1.HasIndex("CodeHash")
+                            .IsUnique();
+
+                        b1.ToTable("MenuInvitation");
+
+                        b1.WithOwner()
+                            .HasForeignKey("MenuId");
+                    });
 
                 b.OwnsMany("PieceOfCake.Core.MenuFeature.ValueObjects.MenuPerson", "People", b1 =>
                     {
@@ -723,6 +819,8 @@ partial class PocDbContextModelSnapshot : ModelSnapshot
                             .HasForeignKey("UserId")
                             .OnDelete(DeleteBehavior.Restrict);
                     });
+
+                b.Navigation("Invitations");
 
                 b.Navigation("People");
             });

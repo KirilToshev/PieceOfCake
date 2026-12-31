@@ -117,6 +117,9 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="AlreadyInMenu" xml:space="preserve">
+    <value>Вече имате място в това меню. Поканата е за друг човек.</value>
+  </data>
   <data name="CodeIsWrong" xml:space="preserve">
     <value>Кодът е грешен или вече не е валиден. Поискайте нов.</value>
   </data>
@@ -131,6 +134,15 @@
   </data>
   <data name="DishMustHaveMenuOfTheDayType" xml:space="preserve">
     <value>Изберете поне едно хранене, например закуска или обяд.</value>
+  </data>
+  <data name="DishReviewIsOutdated" xml:space="preserve">
+    <value>Междувременно ястието беше променено или разгледано. Отворете го отново, за да видите как е сега.</value>
+  </data>
+  <data name="DishWithoutOwner" xml:space="preserve">
+    <value>Ястието няма собственик, който да го подобри, затова не може да бъде отхвърлено. Редактор може да го промени.</value>
+  </data>
+  <data name="DisplayNameHasAtSign" xml:space="preserve">
+    <value>Името не може да съдържа @, защото другите могат да го помислят за имейл адрес.</value>
   </data>
   <data name="EmailAlreadyExists" xml:space="preserve">
     <value>Вече има профил с имейл адрес {0}.</value>
@@ -156,8 +168,14 @@
   <data name="IngredientAlreadyExists" xml:space="preserve">
     <value>Всеки продукт може да бъде в съставките само веднъж.</value>
   </data>
+  <data name="IngredientNeedsProduct" xml:space="preserve">
+    <value>За всяка съставка е нужен или продукт, или име на нов продукт.</value>
+  </data>
   <data name="InvalidStateTransition" xml:space="preserve">
     <value>Преминаване от състояние {0} към състояние {1} е невалидно.</value>
+  </data>
+  <data name="InvitationNotFound" xml:space="preserve">
+    <value>Тази покана вече не важи. Използвана е, отменена е или е по-стара от 7 дни. Поискайте нова.</value>
   </data>
   <data name="ItemIsInUse" xml:space="preserve">
     <value>{0} не може да се изтрие, защото се използва в {1}.</value>
@@ -198,6 +216,12 @@
   <data name="MenuPersonNeedsUserOrName" xml:space="preserve">
     <value>За всеки човек е нужен или потребител, или име.</value>
   </data>
+  <data name="MenuPlaceHasUser" xml:space="preserve">
+    <value>На това място вече има човек с профил.</value>
+  </data>
+  <data name="MenuPlaceNotFound" xml:space="preserve">
+    <value>В това меню няма място {0}.</value>
+  </data>
   <data name="NameAlreadyExists" xml:space="preserve">
     <value>Името {0} вече се използва.</value>
   </data>
@@ -215,6 +239,12 @@
   </data>
   <data name="OnlyAdminCanSearchPrivateDishes" xml:space="preserve">
     <value>Само администратор може да търси в личните ястия на другите.</value>
+  </data>
+  <data name="OnlyEditorCanChange" xml:space="preserve">
+    <value>Публичен продукт може да се променя или изтрива само от редактор, защото и други могат да го използват.</value>
+  </data>
+  <data name="OnlyOwnerCanAskForReview" xml:space="preserve">
+    <value>Само собственикът на ястието или администратор може да поиска то да стане публично.</value>
   </data>
   <data name="OnlyOwnerCanChange" xml:space="preserve">
     <value>{0}: само собственикът или администратор може да го променя или изтрива.</value>
@@ -252,8 +282,17 @@
   <data name="PeriodStartDateLaterThanEndDate" xml:space="preserve">
     <value>Стартовата дата {0} на времевия период трябва да е по-малка от крайната {1}</value>
   </data>
+  <data name="ProductsAreInSameDish" xml:space="preserve">
+    <value>Името {0} не може да се използва. То би заменило личните продукти с това име, но тогава един и същ продукт би бил два пъти в {1}.</value>
+  </data>
   <data name="QuantityMustBeGraterThanZero" xml:space="preserve">
     <value>Всяко количество трябва да е по-голямо от нула.</value>
+  </data>
+  <data name="RejectionReasonExceedsMaxLength" xml:space="preserve">
+    <value>Причината не може да бъде по-дълга от {0} символа.</value>
+  </data>
+  <data name="RejectionReasonIsMandatory" xml:space="preserve">
+    <value>Напишете защо отхвърляте ястието, за да може собственикът да го подобри.</value>
   </data>
   <data name="SequenceContainsNoElements" xml:space="preserve">
     <value>Съдържанието на колекцията е празно.</value>

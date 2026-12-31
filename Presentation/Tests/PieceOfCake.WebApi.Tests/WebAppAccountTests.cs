@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using PieceOfCake.Client.Accounts;
 using PieceOfCake.DAL.Identity;
+using PieceOfCake.Web.Accounts;
 
 namespace PieceOfCake.WebApi.Tests;
 
@@ -56,6 +57,38 @@ public class WebAppAccountTests(ApiFixture api)
         Assert.True((await otherDevice.GetRequiredService<Session>().LoadAsync()).IsFailure);
         Assert.Contains("is wrong", await WebAppTests.SignIn(otherDevice, _email, Password));
         Assert.Null(await WebAppTests.SignIn(otherDevice, _email, OtherPassword));
+    }
+
+    [Fact]
+    public async Task User_Should_Change_And_Remove_The_Display_Name()
+    {
+        await api.RegisterAndLogin(_email);
+        await using var app = await NewSignedInApp(api.CreateClient());
+        var session = app.GetRequiredService<Session>();
+        // What the page header shows.
+        var header = new SessionAuthenticationStateProvider(session);
+        async Task<string?> ReadHeader() => (await header.GetAuthenticationStateAsync()).User.Identity!.Name;
+        var form = app.GetRequiredService<DisplayNameViewModel>();
+        Assert.Equal(("", _email), (form.DisplayName, await ReadHeader()));
+
+        form.DisplayName = "boss@example.com";
+        await form.SaveCommand.ExecuteAsync(null);
+        Assert.StartsWith("A name can't contain @", form.Error);
+        Assert.Equal((null, _email), (form.Status, await ReadHeader()));
+
+        form.DisplayName = " Anna ";
+        await form.SaveCommand.ExecuteAsync(null);
+        Assert.Equal((null, "Your name is saved.", "Anna"), (form.Error, form.Status, form.DisplayName));
+        Assert.Equal("Anna", await ReadHeader());
+        await session.LoadAsync();
+        Assert.Equal("Anna", await ReadHeader());
+        Assert.Equal("Anna", app.GetRequiredService<DisplayNameViewModel>().DisplayName);
+
+        form.DisplayName = " ";
+        await form.SaveCommand.ExecuteAsync(null);
+        Assert.Equal((null, "Your name is removed. Others see your email address again."), (form.Error, form.Status));
+        await session.LoadAsync();
+        Assert.Equal((null, _email), (session.User!.DisplayName, await ReadHeader()));
     }
 
     [Fact]
