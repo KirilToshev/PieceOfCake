@@ -132,6 +132,21 @@
   <data name="DishMustHaveIngredients" xml:space="preserve">
     <value>Добавете поне една съставка.</value>
   </data>
+  <data name="DishHasTooManyPictures" xml:space="preserve">
+    <value>Едно ястие може да има до {0} снимки.</value>
+  </data>
+  <data name="PictureIsInvalid" xml:space="preserve">
+    <value>Тази снимка не може да се използва. Изберете друга.</value>
+  </data>
+  <data name="PictureIsTooLarge" xml:space="preserve">
+    <value>Снимката не може да е по-голяма от {0} MB.</value>
+  </data>
+  <data name="PictureNotFound" xml:space="preserve">
+    <value>Една от снимките вече я няма. Премахнете я и я изберете отново.</value>
+  </data>
+  <data name="PictureSpaceIsFull" xml:space="preserve">
+    <value>Използвахте всичките {0} MB за снимки. Първо изтрийте някои от снимките си.</value>
+  </data>
   <data name="DishMustHaveMenuOfTheDayType" xml:space="preserve">
     <value>Изберете поне едно хранене, например закуска или обяд.</value>
   </data>

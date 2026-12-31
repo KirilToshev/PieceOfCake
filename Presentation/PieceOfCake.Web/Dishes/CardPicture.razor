@@ -1,0 +1,10 @@
+@* The first picture of a dish, for its card in a list. The name is next to it, so the picture needs no text. *@
+@if (Ids.Count > 0)
+{
+    <img class="card-picture" src="@PictureListViewModel.GetAddress(Ids[0], isSmall: true)" alt="" loading="lazy" />
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<Guid> Ids { get; set; }
+}

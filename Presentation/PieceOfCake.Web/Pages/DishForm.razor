@@ -40,8 +40,9 @@
             @Texts["Preparation"]
             <textarea name="description" rows="8" required @bind="Model.Description"></textarea>
         </label>
+        <PictureInputs Model="Model.Pictures" Changed="StateHasChanged" />
         <FormStatus Error="@Model.SaveError" />
-        <button type="submit" disabled="@Model.SaveCommand.IsRunning">@Texts["Save"]</button>
+        <button type="submit" disabled="@(Model.SaveCommand.IsRunning || Model.Pictures.IsUploading)">@Texts["Save"]</button>
         <a href="@(Id is null ? "dishes" : $"dishes/{Id}")">@Texts["Cancel"]</a>
     </form>
 </LoadStatus>

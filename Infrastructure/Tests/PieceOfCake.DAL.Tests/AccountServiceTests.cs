@@ -6,6 +6,7 @@ using PieceOfCake.Contracts.IngredientFeature;
 using PieceOfCake.Contracts.MenuFeature;
 using PieceOfCake.Application.MenuFeature.Services;
 using PieceOfCake.Core.Common.Enumerations;
+using PieceOfCake.Core.DishFeature.Entities;
 using PieceOfCake.Core.DishFeature.Enumerations;
 
 namespace PieceOfCake.DAL.Tests;
@@ -69,6 +70,19 @@ public class AccountServiceTests(SqlServerFixture sqlServer) : DatabaseTests(sql
                 .ExecuteUpdateAsync(x => x.SetProperty(product => product.Visibility, Visibility.Public));
         }
 
+        // One picture for each dish, and one that Anna never saved with a dish..
+        using (var unitOfWork = NewUnitOfWork())
+        {
+            foreach (var dish in (await unitOfWork.DishRepository.GetAsync(None)).Where(x => x.Description == "Description"))
+            {
+                var picture = new DishPicture(anna.Id, [1], [2], DateTimeOffset.UtcNow);
+                Assert.True(dish.Update(dish.Name, dish.Description, dish.ServingSize, dish.MealOfTheDayTypes, dish.Ingredients,
+                    Resources, keepsReview: true, pictures: [picture]).IsSuccess);
+            }
+            unitOfWork.DishPictureRepository.Insert(new DishPicture(anna.Id, [1], [2], DateTimeOffset.UtcNow));
+            await unitOfWork.SaveAsync(None);
+        }
+
         // Anna wants to share one that stays, and reviewed one of someone else.
         using (var unitOfWork = NewUnitOfWork())
         {
@@ -107,6 +121,9 @@ public class AccountServiceTests(SqlServerFixture sqlServer) : DatabaseTests(sql
         var reviewed = dishes.Single(x => x.Name == "Of someone else");
         Assert.Equal((null, "Too salty."), (reviewed.Review.ReviewerId, reviewed.Review.RejectionReason));
         Assert.NotNull(reviewed.Review.ReviewedAt);
+        Assert.All(dishes, x => Assert.Null(Assert.Single(x.Pictures).UploaderId));
+        Assert.Equal(dishes.Count, await newContext.DishPictures.CountAsync());
+        Assert.Equal(dishes.Count, await newContext.Set<DishPictureContent>().CountAsync());
         // The products of the dishes that stay, with the same names.
         var products = await newContext.Products.ToListAsync();
         var startingProducts = products.Where(x => x.OwnerId is null && x.Visibility == Visibility.Public && x.Name != "Public");

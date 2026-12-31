@@ -14,7 +14,10 @@ namespace PieceOfCake.Core.DishFeature.Entities;
 
 public class Dish : GuidEntity, IOwned
 {
+    public const int MaxPictures = 5;
+
     private List<Ingredient> _ingredients = [];
+    private readonly List<DishPicture> _pictures = [];
     private List<Menu> _menus = [];
 
     protected Dish ()
@@ -29,6 +32,7 @@ public class Dish : GuidEntity, IOwned
         byte servingSize,
         IEnumerable<MealOfTheDayType> mealOfTheDayTypes,
         IEnumerable<Ingredient> ingredients,
+        IReadOnlyCollection<DishPicture> pictures,
         IResources resources)
     {
         OwnerId = ownerId;
@@ -40,6 +44,7 @@ public class Dish : GuidEntity, IOwned
         _ingredients = ingredients.ToList();
         ServingSize = servingSize;
         MealOfTheDayTypes = mealOfTheDayTypes.ToList();
+        SetPictures(pictures);
     }
 
     /// <summary>
@@ -66,6 +71,11 @@ public class Dish : GuidEntity, IOwned
 
     public virtual IReadOnlyCollection<Ingredient> Ingredients => _ingredients.ToList().AsReadOnly();
 
+    /// <summary>
+    /// In the order that the owner chose. The first one is for lists.
+    /// </summary>
+    public virtual IReadOnlyCollection<DishPicture> Pictures => _pictures.OrderBy(x => x.Position).ToList().AsReadOnly();
+
     public virtual IReadOnlyCollection<Menu> Menus => _menus.ToList().AsReadOnly();
 
     public static Result<Dish> Create (
@@ -75,7 +85,8 @@ public class Dish : GuidEntity, IOwned
         byte servingSize,
         IEnumerable<MealOfTheDayType> mealOfTheDayTypes,
         IEnumerable<Ingredient> ingredients,
-        IResources resources)
+        IResources resources,
+        IReadOnlyCollection<DishPicture>? pictures = null)
     {
         var nameResult = Name.Create(name, resources, x => x.CommonTerms.Dish, Constants.FIFTY, Constants.TWO);
         if (nameResult.IsFailure)
@@ -105,12 +116,20 @@ public class Dish : GuidEntity, IOwned
         if (ingredients.DistinctBy(x => x.Product).Count() != ingredients.Count())
             return Result.Failure<Dish>(resources.GenereteSentence(x => x.UserErrors.IngredientAlreadyExists));
 
-        return Result.Success(new Dish(ownerId, nameResult.Value, description, servingSize, mealOfTheDayTypes, ingredients, resources));
+        if (pictures?.Count > MaxPictures)
+            return Result.Failure<Dish>(resources.GenereteSentence(x => x.UserErrors.DishHasTooManyPictures, x => $"{MaxPictures}"));
+
+        return Result.Success(new Dish(
+            ownerId, nameResult.Value, description, servingSize, mealOfTheDayTypes, ingredients, pictures ?? [], resources));
     }
 
+    /// <summary>
+    /// Another recipe or a new picture needs a new review. Taking away pictures, or another order, doesn't.
+    /// </summary>
     /// <param name="keepsReview">
     /// We trust whoever makes this change. So a public dish stays public, and one that waits for approval keeps waiting.
     /// </param>
+    /// <param name="pictures">All pictures that the dish should have, in their order. Without them, it keeps the ones it has.</param>
     public Result<Dish> Update (
         string name,
         string description,
@@ -118,19 +137,25 @@ public class Dish : GuidEntity, IOwned
         IEnumerable<MealOfTheDayType> mealOfTheDayTypes,
         IEnumerable<Ingredient> ingredients,
         IResources resources,
-        bool keepsReview = false)
+        bool keepsReview = false,
+        IReadOnlyCollection<DishPicture>? pictures = null)
     {
         return DishState.Draft(() =>
         {
-            var dishResult = Create(OwnerId, name, description, servingSize, mealOfTheDayTypes, ingredients, resources);
+            pictures ??= Pictures;
+            var dishResult = Create(OwnerId, name, description, servingSize, mealOfTheDayTypes, ingredients, resources, pictures);
             if (dishResult.IsFailure)
                 return dishResult;
 
-            Name = dishResult.Value.Name;
-            Description = dishResult.Value.Description;
-            ServingSize = dishResult.Value.ServingSize;
-            MealOfTheDayTypes = dishResult.Value.MealOfTheDayTypes;
-            _ingredients = dishResult.Value._ingredients;
+            var changed = dishResult.Value;
+            keepsReview |= HasSameRecipe(changed) && pictures.All(_pictures.Contains);
+
+            Name = changed.Name;
+            Description = changed.Description;
+            ServingSize = changed.ServingSize;
+            MealOfTheDayTypes = changed.MealOfTheDayTypes;
+            _ingredients = changed._ingredients;
+            SetPictures(pictures);
 
             return Result.Success();
         }).Map(draftState =>
@@ -139,6 +164,24 @@ public class Dish : GuidEntity, IOwned
                 BecomeDraft(draftState);
             return this;
         });
+    }
+
+    /// <summary>
+    /// Another order of the ingredients is still the same recipe.
+    /// </summary>
+    private bool HasSameRecipe (Dish other) =>
+        Name.Value == other.Name.Value
+        && Description == other.Description
+        && ServingSize == other.ServingSize
+        && MealOfTheDayTypes.ToHashSet().SetEquals(other.MealOfTheDayTypes)
+        && _ingredients.ToHashSet().SetEquals(other._ingredients);
+
+    private void SetPictures (IReadOnlyCollection<DishPicture> pictures)
+    {
+        _pictures.RemoveAll(x => !pictures.Contains(x));
+        _pictures.AddRange(pictures.Except(_pictures).ToList());
+        foreach (var (position, picture) in pictures.Index())
+            picture.Position = position;
     }
 
     public Result SubmitForApproval (DateTimeOffset now)

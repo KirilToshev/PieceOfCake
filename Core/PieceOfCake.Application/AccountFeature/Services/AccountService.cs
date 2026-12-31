@@ -52,6 +52,10 @@ public class AccountService(IResources resources, IUnitOfWork unitOfWork, ICurre
             unitOfWork.DishRepository.Update(dish);
         }
 
+        // The pictures in the dishes that stay do too.
+        foreach (var picture in await unitOfWork.DishPictureRepository.GetAsync(new UnusedPictureSpecification(userId), cancellationToken))
+            unitOfWork.DishPictureRepository.Delete(picture);
+
         // Private products are only in private dishes of the same owner. The dishes that stay keep theirs.
         var privateProducts = await unitOfWork.ProductRepository.GetAsync(
             new ProductOwnedBySpecification(userId).And(new ProductIsPrivateSpecification()), cancellationToken);

@@ -34,6 +34,8 @@ public partial class DishFormViewModel(ApiClient api, IStringLocalizer<AppTexts>
 
     public ObservableCollection<IngredientViewModel> Ingredients { get; } = [];
 
+    public PictureListViewModel Pictures { get; } = new(api, texts);
+
     /// <summary>
     /// Why there is no form to fill in.
     /// </summary>
@@ -105,6 +107,7 @@ public partial class DishFormViewModel(ApiClient api, IStringLocalizer<AppTexts>
             { EndsWithChange: true } => texts["ChangeEndsApproval"],
             _ => null
         };
+        Pictures.Show(dish?.PictureIds ?? []);
         Ingredients.Clear();
         foreach (var ingredient in dish?.Ingredients ?? [])
         {
@@ -149,7 +152,8 @@ public partial class DishFormViewModel(ApiClient api, IStringLocalizer<AppTexts>
                 ProductName = x.Product is null ? x.ProductName.Trim() : null,
                 Quantity = x.Quantity!.Value,
                 MeasureUnitId = x.MeasureUnitId!.Value
-            })]
+            })],
+            PictureIds = [.. Pictures.Ids]
         };
         var result = _id is null
             ? await api.PostAsync<DishDto>("api/dishes", dish)
@@ -162,6 +166,9 @@ public partial class DishFormViewModel(ApiClient api, IStringLocalizer<AppTexts>
 
     private string? FindMistake()
     {
+        if (Pictures.IsUploading)
+            return texts["UploadingPictures"];
+
         if (Ingredients.FirstOrDefault(x => x.SearchError is not null) is { } failed)
             return failed.SearchError;
 

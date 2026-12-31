@@ -1,0 +1,23 @@
+@* All pictures of a dish: the first one large, and the others small below it. Each opens in full size. *@
+@if (Ids.Count > 0)
+{
+    <ul class="pictures">
+        @foreach (var (index, id) in Ids.Index())
+        {
+            @* In a new tab, because the app would look for a page with this address. *@
+            <li @key="id">
+                <a href="@PictureListViewModel.GetAddress(id, isSmall: false)" target="_blank">
+                    <img src="@PictureListViewModel.GetAddress(id, isSmall: index > 0)" alt="@Name, @Texts["PictureNumber", index + 1, Ids.Count]" />
+                </a>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public required string Name { get; set; }
+
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<Guid> Ids { get; set; }
+}
