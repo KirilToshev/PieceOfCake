@@ -131,22 +131,6 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
             .Map(async page => page.ToPageDto(await MapToGetDtosAsync(page.Items, cancellationToken)));
     }
 
-    public async Task<Result<IReadOnlyCollection<DishDto>>> SearchAsync(string? text, bool includePrivate, CancellationToken cancellationToken)
-    {
-        if (includePrivate && !_currentUser.IsAdmin)
-            return Result.Failure<IReadOnlyCollection<DishDto>>(I18N.GenereteSentence(x => x.UserErrors.OnlyAdminCanSearchPrivateDishes));
-
-        text = text?.Trim();
-        if (string.IsNullOrEmpty(text))
-            return Result.Success<IReadOnlyCollection<DishDto>>([]);
-
-        var visible = new DishOwnedBySpecification(_currentUser.Id).Or(new DishIsPublicSpecification());
-        if (includePrivate)
-            visible = visible.Or(new DishIsPrivateSpecification());
-        var dishes = await Repository.GetAsync(new WithTextInNameSpecification<Dish>(text).And(visible), cancellationToken);
-        return Result.Success((await MapToGetDtosAsync(dishes, cancellationToken)).BestMatches(text));
-    }
-
     public async Task<Result<DishDto>> GetByIdAsync(Guid id, CancellationToken cancellationToken)
     {
         return await GetEntityAsync(id, cancellationToken).Map(dish => MapToGetDtoAsync(dish, cancellationToken));

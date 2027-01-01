@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 using PieceOfCake.Client.Accounts;
 using PieceOfCake.Client.Api;
+using PieceOfCake.Client.Common;
 using PieceOfCake.Client.Dishes;
 using PieceOfCake.Contracts.DishFeature;
 using PieceOfCake.Contracts.MenuFeature;
@@ -66,39 +67,57 @@ public class WebAppDishTests(ApiFixture api) : IAsyncLifetime
         return list;
     }
 
-    private static async Task<IEnumerable<string>> Search(DishListViewModel list, string text)
+    private static async Task Search(DishListViewModel list, string text)
     {
         list.Search = text;
         await list.Searching;
-        Assert.False(list.IsSearching);
-        return list.Dishes.Select(x => x.Name);
+        Assert.False(list.PrivateDishes.IsLoading || list.PublicDishes.IsLoading);
     }
 
+    private static IEnumerable<string> Names(PagedList<DishDto> list) => list.Items.Select(x => x.Name);
+
     [Fact]
-    public async Task New_User_Should_Find_Public_Dishes_And_See_Which_Are_Private()
+    public async Task New_User_Should_See_Public_Dishes_And_Their_Own_Private_Ones()
     {
         var list = await OpenList(_app);
-        Assert.Empty(list.Dishes);
-        Assert.StartsWith("You don't have any dishes of your own yet.", list.Hint);
+        Assert.Empty(list.PrivateDishes.Items);
+        Assert.Equal(("You have no private dishes. Add one, or look at the public ones.", null), (list.PrivateHint, list.Hint));
+        Assert.NotEmpty(list.PublicDishes.Items);
 
         // One letter is enough, and nothing says that there are no dishes while the app is still looking.
         list.Search = "l";
-        Assert.Equal((true, null), (list.IsSearching, list.Hint));
+        Assert.Equal((true, null, null), (list.PublicDishes.IsLoading, list.Hint, list.PrivateHint));
         await list.Searching;
-        Assert.Contains("Lentil soup", list.Dishes.Select(x => x.Name));
-        Assert.Equal(["Lentil soup"], await Search(list, "LENTIL s"));
-        Assert.False(list.Dishes[0].IsPrivate);
-        Assert.Empty(await Search(list, "no such dish"));
-        Assert.Equal("No dishes found.", list.Hint);
+        await Search(list, "LENTIL s");
+        Assert.Equal((null, null), (list.Hint, list.PrivateHint));
+        var found = Assert.Single(list.PublicDishes.Items);
+        Assert.Equal(("Lentil soup", false, false), (found.Name, found.IsPrivate, found.IsOwn));
+        await Search(list, "no such dish");
+        Assert.Equal(("No dishes found.", null), (list.Hint, list.PrivateHint));
 
         var id = (await SaveNewDish(_app)).SavedId!.Value;
         list = await OpenList(_app);
-        Assert.Equal((id, true, null), (list.Dishes.Single().Id, list.Dishes.Single().IsPrivate, list.Hint));
-        // Other tests can add public dishes with this text too.
-        var found = (await Search(list, "soup")).ToList();
-        Assert.Equal("Test soup", found[0]);
-        Assert.Contains("Lentil soup", found);
-        Assert.Equal(["Test soup"], await Search(list, " "));
+        var own = Assert.Single(list.PrivateDishes.Items);
+        Assert.Equal((id, true, true, null), (own.Id, own.IsPrivate, own.IsOwn, list.PrivateHint));
+        await Search(list, "soup");
+        Assert.Equal(["Test soup"], Names(list.PrivateDishes));
+        Assert.Contains("Lentil soup", Names(list.PublicDishes));
+        await Search(list, " ");
+        Assert.Equal(["Test soup"], Names(list.PrivateDishes));
+    }
+
+    [Fact]
+    public async Task Private_Dishes_Should_Start_With_Five_And_Show_More()
+    {
+        for (var i = 0; i < 7; i++)
+            await SaveNewDish(_app);
+        var list = await OpenList(_app);
+        Assert.Equal((5, true), (list.PrivateDishes.Items.Count, list.PrivateDishes.HasMore));
+
+        await list.PrivateDishes.LoadMoreCommand.ExecuteAsync(null);
+
+        Assert.Equal(7, list.PrivateDishes.Items.DistinctBy(x => x.Id).Count());
+        Assert.Equal((7, false, null), (list.PrivateDishes.Items.Count, list.PrivateDishes.HasMore, list.PrivateDishes.Error));
     }
 
     [Fact]
@@ -108,15 +127,20 @@ public class WebAppDishTests(ApiFixture api) : IAsyncLifetime
         await using var app = WebAppTests.NewWebApp(api.CreateDefaultClient(new CookieContainerHandler(), requests));
         await SignInNewUser(app);
         var list = await OpenList(app);
+        // Only administrators see it, and without a search it has no effect.
+        list.IncludePrivate = true;
+        list.IncludePrivate = false;
 
         foreach (var text in new[] { "s", "so", "sou" })
             list.Search = text;
         await Search(list, " soup & more ");
-        // Emptying the box also stops the search that was waiting.
-        list.Search = "salad";
-        Assert.Empty(await Search(list, ""));
 
-        Assert.Equal(["/api/dishes", "/api/dishes/search?text=soup%20%26%20more"], requests.Urls.Where(x => x.StartsWith("/api/dishes")));
+        Assert.Equal(
+            [
+                "/api/dishes/page?isPrivate=false&size=20", "/api/dishes/page?isPrivate=false&text=soup%20%26%20more&size=20",
+                "/api/dishes/page?isPrivate=true&size=5", "/api/dishes/page?isPrivate=true&text=soup%20%26%20more&size=5"
+            ],
+            requests.Urls.Where(x => x.StartsWith("/api/dishes")).Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -131,27 +155,28 @@ public class WebAppDishTests(ApiFixture api) : IAsyncLifetime
         Assert.Null(await WebAppTests.SignIn(admin, $"test-{Roles.Admin}@example.com", "Correct-horse-1"));
         var list = await OpenList(admin);
 
-        Assert.Empty(await Search(list, name));
+        await Search(list, name);
+        Assert.Empty(list.PrivateDishes.Items);
         list.IncludePrivate = true;
         await list.Searching;
-        Assert.Equal((id, true), (Assert.Single(list.Dishes).Id, list.Dishes[0].IsPrivate));
+        var found = Assert.Single(list.PrivateDishes.Items);
+        Assert.Equal((id, true, false), (found.Id, found.IsPrivate, found.IsOwn));
+        Assert.Empty(list.PublicDishes.Items);
         list.IncludePrivate = false;
         await list.Searching;
-        Assert.Empty(list.Dishes);
+        Assert.Empty(list.PrivateDishes.Items);
     }
 
     [Fact]
-    public async Task Failed_Search_Should_Be_Explained_And_Keep_Own_Dishes()
+    public async Task Failed_Search_Should_Be_Explained()
     {
-        await SaveNewDish(_app);
         var list = await OpenList(_app);
 
         Assert.True((await _app.GetRequiredService<Session>().SignOutAsync()).IsSuccess);
-        Assert.Equal(["Test soup"], await Search(list, "soup"));
-        Assert.Equal(("Sign in first.", null), (list.SearchError, list.Hint));
+        await Search(list, "soup");
 
-        await Search(list, "");
-        Assert.Null(list.SearchError);
+        Assert.Equal(("Sign in first.", "Sign in first."), (list.PrivateDishes.Error, list.PublicDishes.Error));
+        Assert.Equal((null, null, null), (list.Error, list.Hint, list.PrivateHint));
     }
 
     [Fact]

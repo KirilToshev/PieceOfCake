@@ -5,110 +5,116 @@ using PieceOfCake.Client.Accounts;
 using PieceOfCake.Client.Api;
 using PieceOfCake.Client.Common;
 using PieceOfCake.Client.Texts;
+using PieceOfCake.Contracts.Common;
 using PieceOfCake.Contracts.DishFeature;
 
 namespace PieceOfCake.Client.Dishes;
 
 /// <summary>
-/// The user's own dishes. A search also finds the public ones.
+/// The user's own private dishes, and below them the public ones of everyone.
 /// </summary>
-public partial class DishListViewModel(ApiClient api, Session session, IStringLocalizer<AppTexts> texts) : ObservableObject
+public partial class DishListViewModel : ObservableObject
 {
-    private readonly TypingSearch _search = new();
+    /// <summary>
+    /// Few, so the public dishes are in sight too.
+    /// </summary>
+    private const int FirstPrivateDishes = 5;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Dishes), nameof(Hint))]
-    private partial IReadOnlyList<DishDto> OwnDishes { get; set; } = [];
+    private readonly Session _session;
+    private readonly IStringLocalizer<AppTexts> _texts;
+
+    public DishListViewModel(ApiClient api, Session session, IStringLocalizer<AppTexts> texts)
+    {
+        _session = session;
+        _texts = texts;
+        PrivateDishes = new(api.GetAsync<PageDto<DishDto>>, x => x.Id, FirstPrivateDishes);
+        PublicDishes = new(api.GetAsync<PageDto<DishDto>>, x => x.Id);
+        foreach (var list in new[] { PrivateDishes, PublicDishes })
+            list.PropertyChanged += (_, _) =>
+            {
+                OnPropertyChanged(nameof(Hint));
+                OnPropertyChanged(nameof(PrivateHint));
+            };
+    }
+
+    public PagedList<DishDto> PrivateDishes { get; }
 
     /// <summary>
-    /// What the API found, the best matches first. It returns a limited number, so some of the user's own dishes can be missing.
+    /// Also the user's own ones, once they are approved.
     /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Dishes), nameof(Hint))]
-    private partial IReadOnlyList<DishDto> FoundDishes { get; set; } = [];
+    public PagedList<DishDto> PublicDishes { get; }
 
     /// <summary>
-    /// Only shows the dishes with this text in their name.
+    /// Only shows the dishes with this text in their name, in both lists.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Dishes), nameof(Hint))]
+    [NotifyPropertyChangedFor(nameof(Hint), nameof(PrivateHint))]
     public partial string Search { get; set; } = "";
 
     /// <summary>
-    /// Also searches the private dishes of others.
+    /// Also searches the private dishes of others. Without a search it changes nothing.
     /// </summary>
     [ObservableProperty]
     public partial bool IncludePrivate { get; set; }
 
     /// <summary>
-    /// Why there is no list.
+    /// Why there are no lists. After a search, each list has its own error.
     /// </summary>
     [ObservableProperty]
     public partial string? Error { get; private set; }
 
     /// <summary>
-    /// Why the list only has the user's own dishes.
+    /// The latest search. Ends when both lists are there, or when people type on.
     /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Hint))]
-    public partial string? SearchError { get; private set; }
+    public Task Searching => Task.WhenAll(PrivateDishes.Loading, PublicDishes.Loading);
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Hint))]
-    public partial bool IsSearching { get; private set; }
+    public bool CanIncludePrivate => _session.IsAdmin;
+
+    private bool IsSearch => !string.IsNullOrWhiteSpace(Search);
 
     /// <summary>
-    /// The latest search. Ends when it is finished, or when people type on.
+    /// That the search found nothing at all.
     /// </summary>
-    public Task Searching => _search.Latest;
-
-    public bool CanIncludePrivate => session.IsAdmin;
+    public string? Hint => IsSearch && IsEmpty(PrivateDishes) && IsEmpty(PublicDishes) ? _texts["NoDishes"] : null;
 
     /// <summary>
-    /// The user's own dishes come first, and are there without waiting for the search.
+    /// What to do without private dishes. Not during a search, because then there can be others.
     /// </summary>
-    public IReadOnlyList<DishDto> Dishes =>
-        [.. OwnDishes.Concat(FoundDishes).DistinctBy(x => x.Id).Where(x => x.Name.Contains(Search.Trim(), StringComparison.CurrentCultureIgnoreCase))];
+    public string? PrivateHint => !IsSearch && IsEmpty(PrivateDishes) ? _texts["NoPrivateDishes"] : null;
 
     /// <summary>
-    /// What to do when there are no dishes.
+    /// Nobody should read that there are no dishes while the app is still looking.
     /// </summary>
-    public string? Hint =>
-        Dishes.Count > 0 || IsSearching || SearchError is not null ? null
-        : string.IsNullOrWhiteSpace(Search) ? texts["NoOwnDishes"]
-        : texts["NoDishes"];
+    private static bool IsEmpty(PagedList<DishDto> list) => list.Items.Count == 0 && !list.HasMore && !list.IsLoading;
 
     [RelayCommand]
-    private async Task LoadAsync(CancellationToken cancellationToken)
+    private async Task LoadAsync()
     {
-        var result = await api.GetAsync<DishDto[]>("api/dishes", cancellationToken);
-        Error = result.IsFailure ? result.Error.Text : null;
-        if (result.IsSuccess)
-            OwnDishes = [.. result.Value.OrderBy(x => x.Name, StringComparer.CurrentCulture)];
+        Error = null;
+        StartPrivate(pause: default);
+        StartPublic(pause: default);
+        await Searching;
+        Error = PrivateDishes.Error ?? PublicDishes.Error;
     }
 
-    partial void OnSearchChanged(string value) => StartSearch(TypingSearch.TypingPause);
-
-    partial void OnIncludePrivateChanged(bool value) => StartSearch(TimeSpan.Zero);
-
-    private void StartSearch(TimeSpan pause)
+    partial void OnSearchChanged(string value)
     {
-        SearchError = null;
-        var text = Search.Trim();
-        IsSearching = text.Length > 0;
-        if (!IsSearching)
-        {
-            _search.Cancel();
-            FoundDishes = [];
-            return;
-        }
-
-        var url = $"api/dishes/search?text={Uri.EscapeDataString(text)}{(IncludePrivate ? "&includePrivate=true" : "")}";
-        _search.Start(pause, cancellationToken => api.GetAsync<DishDto[]>(url, cancellationToken), result =>
-        {
-            FoundDishes = result.IsSuccess ? result.Value : [];
-            SearchError = result.IsFailure ? result.Error.Text : null;
-            IsSearching = false;
-        });
+        StartPrivate(TypingSearch.TypingPause);
+        StartPublic(TypingSearch.TypingPause);
     }
+
+    partial void OnIncludePrivateChanged(bool value)
+    {
+        if (IsSearch)
+            StartPrivate(pause: default);
+    }
+
+    // Nobody waits for these here, but for Searching.
+    private void StartPrivate(TimeSpan pause) =>
+        _ = PrivateDishes.StartAsync(GetUrl($"isPrivate=true{(IsSearch && IncludePrivate ? "&includePrivate=true" : "")}"), pause);
+
+    private void StartPublic(TimeSpan pause) => _ = PublicDishes.StartAsync(GetUrl("isPrivate=false"), pause);
+
+    private string GetUrl(string query) =>
+        $"api/dishes/page?{query}{(IsSearch ? $"&text={Uri.EscapeDataString(Search.Trim())}" : "")}";
 }

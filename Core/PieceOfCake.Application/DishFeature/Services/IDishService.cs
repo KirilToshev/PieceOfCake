@@ -17,13 +17,6 @@ public interface IDishService : ICreateAndUpdateService<DishDto, DishCreateDto, 
     Task<Result<PageDto<DishDto>>> GetPageAsync(PageQueryDto query, bool isPrivate, bool includePrivate, CancellationToken cancellationToken);
 
     /// <summary>
-    /// For a search box: the user's own dishes and all public ones with this text in their name, the best matches first.
-    /// Not more than ten.
-    /// </summary>
-    /// <param name="includePrivate">Also finds the private dishes of others. Only for administrators, who have to ask for it.</param>
-    Task<Result<IReadOnlyCollection<DishDto>>> SearchAsync(string? text, bool includePrivate, CancellationToken cancellationToken);
-
-    /// <summary>
     /// All dishes that wait for approval, the one that waits longest first. Only for reviewers, which the Web API checks.
     /// </summary>
     Task<IReadOnlyCollection<DishDto>> GetAwaitingApprovalAsync(CancellationToken cancellationToken);

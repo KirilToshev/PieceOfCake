@@ -31,21 +31,6 @@ public class DishesController(IDishService service, IResources resources)
     }
 
     /// <summary>
-    /// Finds your own and all public dishes. Administrators can also ask for the private dishes of others.
-    /// </summary>
-    [HttpGet("search")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<IReadOnlyCollection<DishDto>>> Search (
-        string? text, CancellationToken cancellationToken, bool includePrivate = false)
-    {
-        var result = await service.SearchAsync(text, includePrivate, cancellationToken);
-        return result.IsSuccess
-            ? Ok(result.Value)
-            : Problem(result.Error, statusCode: StatusCodes.Status403Forbidden);
-    }
-
-    /// <summary>
     /// The dishes that wait for approval, the one that waits longest first.
     /// </summary>
     [HttpGet("awaiting-approval")]
