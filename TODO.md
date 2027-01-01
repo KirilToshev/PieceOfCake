@@ -102,7 +102,7 @@ The first of two apps in .NET that use the Web API. The mobile app comes later, 
   - [x] The API returns a page and a token for the next one, and searches in the database. The token says after which item to continue, so new items don't shift the pages, and the mobile app can use it too
   - [x] `PagedList` in `PieceOfCake.Client` loads page by page, for both apps. Meal types still load at once, because people choose their order
   - [x] The last list on a page loads more when people scroll near its end. The button stays for the keyboard, and for trying again after an error
-  - [ ] Show the dishes in rows, so more of them fit on the screen
+  - [x] Show the dishes in rows, so more of them fit on the screen. `/reviews` keeps its cards
 - [x] Show Bulgarian when the browser asks for `bg`, and not only for `bg-BG`. Which of the two a browser sends depends on its settings
 - [x] Web app: choose English or Bulgarian with the flags next to your name. The choice is saved in the settings of the account (new migration)
 - [x] Web app: the list of menus, and a page for each menu
