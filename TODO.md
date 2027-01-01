@@ -158,14 +158,21 @@ The rules are in [docs/users.md](docs/users.md#dishes), the last ones agreed on 
 
 ## 5. Menus people can follow
 
-The point of the app is that nobody has to decide every day what to eat. The calendar is filled now, but people still have to correct the plan in their head. Found on 2027-01-01, by reading the code and replaying the algorithm with the starting dishes.
+The point of the app is that nobody has to decide every day what to eat. The calendar is filled now, but people still have to correct the plan in their head. What is missing, the rules and the open questions are in [docs/menus.md](docs/menus.md), agreed on 2027-01-01.
 
-**Decided:** this comes before friends, because it is the main idea of the app. The algorithm is in `DefaultMenuCalculationStrategy`, and `Menu.GenerateCalendar` gives it the dishes.
+**Decided:** this comes before friends, because it is the main idea of the app.
 
-- [ ] **This is the next step.** Shuffle the dishes before the calendar is filled. Nothing sets their order now, so in practice every menu starts with the same ones, and a large library would hardly be used. Do it in `Menu.GenerateCalendar`, so the algorithm stays predictable in tests
-- [ ] Keep a meal together: everyone eats the same dish when possible. With 3 or 4 people, about 70% of the meals had two dishes, so someone has to cook twice. Agree first on what happens when a dish has fewer servings than there are people, for example cooking it twice, and with leftovers that are not enough for everyone. Then change the rule about places in [docs/users.md](docs/users.md#menus)
-- [ ] Swap a dish in the calendar for another one. Now the button to fill the calendar is gone once it is full, and nothing changes a single meal. Agree first on whether a swap is for one person or the whole meal, and what happens to the leftovers of the old dish
-- [ ] A shopping list for a menu: the products of all its dishes, added up. Agree first on how to add up different measure units, such as g and kg. `MenuSummary` in Core is an empty start for this
+- [ ] **This is the next step.** Shuffle and choose: the app proposes random dishes, people select the ones they like, and shuffle the others again until the menu is right. The rules are in [docs/menus.md](docs/menus.md#first-improvement-shuffle-and-choose)
+- [ ] Keep a meal together: everyone eats the same dish when possible. Then also change the rule about places in [docs/users.md](docs/users.md#menus)
+- [ ] One algorithm with rules that can be switched on together, instead of a strategy for each `MenuType`. The first rule is variety: avoid what people ate in the last weeks
+- [ ] Rules for favourites, and for using up ingredients
+- [ ] Cooking time: on a dish, and how much of it a menu may take
+- [ ] Measure units that the app can convert to grams, also for "1 pcs" of a product
+- [ ] A shopping list for a menu: the products of all its dishes, added up. `MenuSummary` in Core is an empty start for this
+- [ ] Calories, protein, carbohydrates and fat of products, and menus that fit the calories of each user. People get different portions of the same dish
+- [ ] Budget: prices of products, and how much a menu may cost
+- To decide: whether friends, section 6, wait for all of these steps or only for the first ones
+- Only an idea, not to be built: allergies, diets and disliked food for each person
 
 ## 6. Friends
 
@@ -209,7 +216,6 @@ Android can be built and tried on our own computer. iOS needs a Mac to build it,
   - Private products without an owner are left over in the same way. Editors can already see and delete those on `/products`
   - `canEdit` doesn't count for private dishes now, so this page needs an exception. Add it to [docs/users.md](docs/users.md#dishes) first
 - [ ] When there are about a thousand dishes: measure how long the list of public dishes takes. If it is slow, add an index on `(Visibility, Name)` to the dishes, and a simple condition on the name to `NamedRepository`, so the database can start at the right place
-- [ ] Diet-based menus: high-protein, vegetarian, low-carb
 - [ ] Cache the lookups in `DishService`
 - [ ] Encrypt the keys that protect the logins, for example with Azure Key Vault. Now anyone who can read our database could use them to sign in as someone else
 
