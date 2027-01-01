@@ -7,25 +7,27 @@
         {
             <p>@Hint</p>
         }
-        <ul class="cards">
+        <ul class="dishes">
             @foreach (var dish in List.Items)
             {
-                <li class="card" @key="dish.Id">
-                    <CardPicture Ids="dish.PictureIds" />
-                    <h3><a href="dishes/@dish.Id">@dish.Name</a></h3>
-                    <p>@string.Join(", ", dish.MealOfTheDayTypes.Select(x => x.Name))</p>
-                    <p>@Texts["Servings", dish.ServingSize]</p>
-                    @if (dish.IsOwn && !dish.IsPrivate)
-                    {
-                        <p><span class="mark">@Texts["Yours"]</span></p>
-                    }
+                <li @key="dish.Id">
+                    <div class="row-picture"><CardPicture Ids="dish.PictureIds" /></div>
+                    <div class="name">
+                        <h3><a href="dishes/@dish.Id">@dish.Name</a></h3>
+                        @if (dish.IsOwn && !dish.IsPrivate)
+                        {
+                            <span class="mark">@Texts["Yours"]</span>
+                        }
+                    </div>
+                    <p class="meal-types">@string.Join(", ", dish.MealOfTheDayTypes.Select(x => x.Name))</p>
+                    <p class="servings">@Texts["Servings", dish.ServingSize]</p>
                     @if (dish.Review is { RequestedAt: not null })
                     {
-                        <p><span class="mark">@Texts["WaitsForApproval"]</span></p>
+                        <p class="status"><span class="mark">@Texts["WaitsForApproval"]</span></p>
                     }
                     else if (dish.Review is { RejectionReason: not null })
                     {
-                        <p><span class="mark">@Texts["Rejected"]</span></p>
+                        <p class="status"><span class="mark">@Texts["Rejected"]</span></p>
                     }
                 </li>
             }

@@ -91,6 +91,7 @@ main {
 h1,
 main > p,
 .cards,
+.dishes,
 .items,
 .ingredients,
 .preparation {
@@ -246,12 +247,14 @@ form p {
     margin: 0.25rem 0 0;
 }
 
-/* The whole card opens the dish or menu, not only its name. */
-.cards li {
+/* The whole card or row opens the dish or menu, not only its name. */
+.cards li,
+.dishes li {
     position: relative;
 }
 
-.cards :is(h2, h3) a::after {
+.cards :is(h2, h3) a::after,
+.dishes h3 a::after {
     position: absolute;
     inset: 0;
     content: "";
@@ -277,6 +280,76 @@ form p {
 
 .cards small {
     display: block;
+}
+
+/* One dish per row. The widths are fixed, so the columns of the private and the public dishes are in line. */
+.dishes {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.dishes li {
+    display: grid;
+    grid-template: "picture name meal-types servings status" / 4rem minmax(0, 3fr) minmax(0, 2fr) 6.5rem 10rem;
+    align-items: center;
+    gap: 0 0.75rem;
+    padding: 0.5rem 0;
+}
+
+.dishes li + li {
+    border-top: 1px solid var(--border);
+}
+
+.dishes :is(h3, p) {
+    margin: 0;
+    font-size: 1rem;
+}
+
+/* Without a picture, the empty box keeps the names in line. */
+.row-picture {
+    grid-area: picture;
+    aspect-ratio: 4 / 3;
+    border-radius: 0.5rem;
+    background: var(--border);
+}
+
+.row-picture .card-picture {
+    margin: 0;
+}
+
+.dishes .name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.5rem;
+    grid-area: name;
+}
+
+.dishes .meal-types {
+    grid-area: meal-types;
+}
+
+.dishes .servings {
+    grid-area: servings;
+}
+
+.dishes .status {
+    grid-area: status;
+}
+
+/* On a phone the name gets the space, and the rest goes below it in small text. */
+@media (max-width: 48rem) {
+    .dishes li {
+        grid-template:
+            "picture name name"
+            "picture meal-types servings"
+            "picture status status" / 4rem minmax(0, 1fr) auto;
+    }
+
+    .dishes p {
+        font-size: 0.85rem;
+    }
 }
 
 .today {
