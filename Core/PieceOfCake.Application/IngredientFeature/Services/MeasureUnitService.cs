@@ -1,5 +1,7 @@
 ﻿using CSharpFunctionalExtensions;
+using PieceOfCake.Application.Common;
 using PieceOfCake.Application.Common.Services;
+using PieceOfCake.Contracts.Common;
 using PieceOfCake.Contracts.IngredientFeature;
 using PieceOfCake.Application.IngredientFeature.Dtos.Mapping;
 using PieceOfCake.Core.Common.Persistence;
@@ -25,7 +27,13 @@ public class MeasureUnitService : BaseService<IMeasureUnitRepository, MeasureUni
         var mesureUnits = await Repository.GetAsync(cancellationToken);
         return mesureUnits.Select(x => x.MapToGetDto()).ToArray().AsReadOnly();
     }
-        
+
+    public Task<Result<PageDto<MeasureUnitGetDto>>> GetPageAsync (PageQueryDto query, CancellationToken cancellationToken)
+    {
+        return query.ToPageRequest<MeasureUnit>(I18N)
+            .Map(request => Repository.GetPageAsync(request, cancellationToken))
+            .Map(page => page.ToPageDto(page.Items.Select(x => x.MapToGetDto()).ToArray().AsReadOnly()));
+    }
 
     public Task<Result<MeasureUnitGetDto>> GetByIdAsync (Guid id, CancellationToken cancellationToken)
     {

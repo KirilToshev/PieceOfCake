@@ -65,6 +65,7 @@ public interface IUserErrors
     public string OwnAdminRole { get; }
     public string OwnManageAdmin { get; }
     public string PageNotFound { get; }
+    public string PageSizeIsInvalid { get; }
     public string PasswordIsWrong { get; }
     public string PasswordRequiresDigit { get; }
     public string PasswordRequiresLower { get; }

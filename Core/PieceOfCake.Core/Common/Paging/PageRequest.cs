@@ -9,6 +9,11 @@ namespace PieceOfCake.Core.Common.Paging;
 public sealed record PageRequest<TEntity> (int Size) where TEntity : class
 {
     /// <summary>
+    /// The API is open to the internet, so nobody can ask for a whole table at once.
+    /// </summary>
+    public const int MaxSize = 50;
+
+    /// <summary>
     /// What the list contains. Everything when it is null.
     /// </summary>
     public Specification<TEntity>? Filter { get; init; }

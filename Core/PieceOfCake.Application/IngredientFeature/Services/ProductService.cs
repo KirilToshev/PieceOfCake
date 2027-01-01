@@ -49,6 +49,23 @@ public class ProductService : BaseService<IProductRepository, Product>, IProduct
         return await MapToGetDtosAsync(products, cancellationToken);
     }
 
+    public Task<Result<PageDto<ProductGetDto>>> GetPageAsync (PageQueryDto query, bool isPrivate, CancellationToken cancellationToken)
+    {
+        var own = new ProductOwnedBySpecification(_currentUser.Id);
+        Specification<Product> filter = new ProductIsPublicSpecification();
+        if (isPrivate)
+        {
+            filter = new ProductIsPrivateSpecification();
+            if (!_currentUser.CanSeePrivateProducts)
+                filter = filter.And(own);
+        }
+
+        return query.ToPageRequest<Product>(I18N)
+            .Map(request => Repository.GetPageAsync(
+                request with { Filter = filter, First = isPrivate ? own : null }, cancellationToken))
+            .Map(async page => page.ToPageDto(await MapToGetDtosAsync(page.Items, cancellationToken)));
+    }
+
     public async Task<Result<IReadOnlyCollection<IdNameDto<Guid>>>> SearchAsync (string? text, Guid? dishId, CancellationToken cancellationToken)
     {
         var forDish = new ProductForDishSpecification(_currentUser.Id);

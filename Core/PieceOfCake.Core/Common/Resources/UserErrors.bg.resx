@@ -279,6 +279,9 @@
   <data name="PageNotFound" xml:space="preserve">
     <value>Списъкът не може да продължи оттук. Заредете го отново от началото.</value>
   </data>
+  <data name="PageSizeIsInvalid" xml:space="preserve">
+    <value>Една страница може да има от 1 до {0} елемента.</value>
+  </data>
   <data name="PasswordIsWrong" xml:space="preserve">
     <value>Текущата парола е грешна.</value>
   </data>

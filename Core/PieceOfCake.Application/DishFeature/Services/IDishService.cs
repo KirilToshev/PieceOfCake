@@ -1,11 +1,21 @@
 ﻿using CSharpFunctionalExtensions;
 using PieceOfCake.Application.Common.Services;
+using PieceOfCake.Contracts.Common;
 using PieceOfCake.Contracts.DishFeature;
 
 namespace PieceOfCake.Application.DishFeature.Services;
 
 public interface IDishService : ICreateAndUpdateService<DishDto, DishCreateDto, DishUpdateDto>
 {
+    /// <summary>
+    /// All public dishes, or the user's own private ones.
+    /// </summary>
+    /// <param name="includePrivate">
+    /// A search in the private dishes also finds those of others, after the user's own. Only for administrators, who have to ask for it.
+    /// Without a text it changes nothing, so their own dishes don't get lost.
+    /// </param>
+    Task<Result<PageDto<DishDto>>> GetPageAsync(PageQueryDto query, bool isPrivate, bool includePrivate, CancellationToken cancellationToken);
+
     /// <summary>
     /// For a search box: the user's own dishes and all public ones with this text in their name, the best matches first.
     /// Not more than ten.

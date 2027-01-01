@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PieceOfCake.Contracts.Common;
 using PieceOfCake.Contracts.DishFeature;
 using PieceOfCake.Application.DishFeature.Services;
 using PieceOfCake.Core.Common.Resources;
@@ -11,6 +12,24 @@ namespace PieceOfCake.WebApi.Controllers;
 public class DishesController(IDishService service, IResources resources)
     : CrudController<DishDto, DishCreateDto, DishUpdateDto>(service, resources)
 {
+    /// <summary>
+    /// The public dishes page by page, or your own private ones. Administrators can also search the private dishes of others.
+    /// </summary>
+    [HttpGet("page")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<PageDto<DishDto>>> GetPage (
+        [FromQuery] PageQueryDto query, CancellationToken cancellationToken, bool isPrivate = false, bool includePrivate = false)
+    {
+        var result = await service.GetPageAsync(query, isPrivate, includePrivate, cancellationToken);
+        return result.IsSuccess
+            ? result.Value
+            : Problem(result.Error, statusCode: result.Error == resources.UserErrors.OnlyAdminCanSearchPrivateDishes
+                ? StatusCodes.Status403Forbidden
+                : StatusCodes.Status400BadRequest);
+    }
+
     /// <summary>
     /// Finds your own and all public dishes. Administrators can also ask for the private dishes of others.
     /// </summary>
