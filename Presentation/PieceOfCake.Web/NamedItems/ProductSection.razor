@@ -16,7 +16,7 @@
                 }
             </ul>
         }
-        <LoadMore List="List" Loaded="Changed" />
+        <LoadMore List="List" WhileScrolling="WhileScrolling" Loaded="Changed" />
     </section>
 }
 
@@ -32,6 +32,12 @@
     /// </summary>
     [Parameter]
     public string? Help { get; set; }
+
+    /// <summary>
+    /// For the last list on the page, see <see cref="LoadMore{TItem}"/>.
+    /// </summary>
+    [Parameter]
+    public bool WhileScrolling { get; set; }
 
     /// <summary>
     /// After loading more, and after a new name. A public product with that name can replace private ones, which are in the other list.

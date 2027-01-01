@@ -545,7 +545,8 @@ button:has(> .icon),
     padding: 0.6rem;
 }
 
-button:disabled {
+button:disabled,
+button[aria-disabled=true] {
     opacity: 0.6;
     cursor: wait;
 }

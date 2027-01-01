@@ -19,7 +19,8 @@
 
     <ProductSection List="Model.PrivateProducts" Title="@Texts["PrivateProducts"]" Help="@Texts["PrivateProductsHelp"]"
                     Changed="StateHasChanged" Deleted="RemoveAsync" />
-    <ProductSection List="Model.PublicProducts" Title="@Texts["PublicProducts"]" Changed="StateHasChanged" Deleted="RemoveAsync" />
+    <ProductSection List="Model.PublicProducts" Title="@Texts["PublicProducts"]" WhileScrolling="true"
+                    Changed="StateHasChanged" Deleted="RemoveAsync" />
 </LoadStatus>
 
 @code {

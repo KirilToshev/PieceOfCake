@@ -18,7 +18,7 @@
     <p role="status">@Model.Hint</p>
 
     <DishSection List="Model.PrivateDishes" Title="@Texts["PrivateDishes"]" Hint="@Model.PrivateHint" Loaded="StateHasChanged" />
-    <DishSection List="Model.PublicDishes" Title="@Texts["PublicDishes"]" Loaded="StateHasChanged" />
+    <DishSection List="Model.PublicDishes" Title="@Texts["PublicDishes"]" WhileScrolling="true" Loaded="StateHasChanged" />
 </LoadStatus>
 
 @code {

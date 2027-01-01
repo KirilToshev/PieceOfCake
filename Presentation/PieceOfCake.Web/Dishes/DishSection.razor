@@ -30,7 +30,7 @@
                 </li>
             }
         </ul>
-        <LoadMore List="List" Loaded="Loaded" />
+        <LoadMore List="List" WhileScrolling="WhileScrolling" Loaded="Loaded" />
     </section>
 }
 
@@ -43,6 +43,12 @@
 
     [Parameter]
     public string? Hint { get; set; }
+
+    /// <summary>
+    /// For the last list on the page, see <see cref="LoadMore{TItem}"/>.
+    /// </summary>
+    [Parameter]
+    public bool WhileScrolling { get; set; }
 
     [Parameter, EditorRequired]
     public EventCallback Loaded { get; set; }
