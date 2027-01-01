@@ -192,6 +192,7 @@ Android can be built and tried on our own computer. iOS needs a Mac to build it,
   - To decide: how the worker runs. The Web API sleeps when nobody uses it, so a worker inside it would not run on time. A Container Apps job with a schedule can, but each run keeps the free database awake for at least 15 minutes, of about 55 hours a month. So run it rarely, for example once a week
   - Private products without an owner are left over in the same way. Editors can already see and delete those on `/products`
   - `canEdit` doesn't count for private dishes now, so this page needs an exception. Add it to [docs/users.md](docs/users.md#dishes) first
+- [ ] When there are about a thousand dishes: measure how long the list of public dishes takes. If it is slow, add an index on `(Visibility, Name)` to the dishes, and a simple condition on the name to `NamedRepository`, so the database can start at the right place
 - [ ] Menu summary and shopping list
 - [ ] Diet-based menus: high-protein, vegetarian, low-carb
 - [ ] Cache the lookups in `DishService`
