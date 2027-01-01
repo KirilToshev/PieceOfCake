@@ -306,12 +306,10 @@ form p {
     font-size: 1rem;
 }
 
-/* Without a picture, the empty box keeps the names in line. */
+/* Without a picture, its place stays empty, so the names are in line. */
 .row-picture {
     grid-area: picture;
     aspect-ratio: 4 / 3;
-    border-radius: 0.5rem;
-    background: var(--border);
 }
 
 .row-picture .card-picture {
