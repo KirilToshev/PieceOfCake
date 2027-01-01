@@ -121,7 +121,7 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
         var visible = new DishOwnedBySpecification(_currentUser.Id).Or(new DishIsPublicSpecification());
         if (includePrivate)
             visible = visible.Or(new DishIsPrivateSpecification());
-        var dishes = await Repository.GetAsync(new DishWithTextInNameSpecification(text).And(visible), cancellationToken);
+        var dishes = await Repository.GetAsync(new WithTextInNameSpecification<Dish>(text).And(visible), cancellationToken);
         return Result.Success((await MapToGetDtosAsync(dishes, cancellationToken)).BestMatches(text));
     }
 

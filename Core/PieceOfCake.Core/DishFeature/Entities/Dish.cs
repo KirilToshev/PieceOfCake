@@ -12,7 +12,7 @@ using PieceOfCake.Core.MenuFeature.Entities;
 
 namespace PieceOfCake.Core.DishFeature.Entities;
 
-public class Dish : GuidEntity, IOwned
+public class Dish : GuidEntity, IOwned, INamed
 {
     public const int MaxPictures = 5;
 

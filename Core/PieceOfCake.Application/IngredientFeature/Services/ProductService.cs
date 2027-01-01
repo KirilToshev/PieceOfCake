@@ -8,6 +8,7 @@ using PieceOfCake.Application.IngredientFeature.Dtos.Mapping;
 using PieceOfCake.Core.Common.Enumerations;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Resources;
+using PieceOfCake.Core.Common.Specifications;
 using PieceOfCake.Core.DishFeature.Specifications;
 using PieceOfCake.Core.IngredientFeature.Entities;
 using PieceOfCake.Core.IngredientFeature.Specifications;
@@ -63,7 +64,7 @@ public class ProductService : BaseService<IProductRepository, Product>, IProduct
         if (string.IsNullOrEmpty(text))
             return Result.Success<IReadOnlyCollection<IdNameDto<Guid>>>([]);
 
-        var products = await Repository.GetAsync(new ProductWithTextInNameSpecification(text).And(forDish), cancellationToken);
+        var products = await Repository.GetAsync(new WithTextInNameSpecification<Product>(text).And(forDish), cancellationToken);
         return Result.Success(products.Select(x => x.MapToIdNameDto()).BestMatches(text));
     }
 

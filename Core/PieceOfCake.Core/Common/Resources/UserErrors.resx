@@ -276,6 +276,9 @@
   <data name="OwnManageAdmin" xml:space="preserve">
     <value>You can't take away your own right to manage administrators.</value>
   </data>
+  <data name="PageNotFound" xml:space="preserve">
+    <value>The list can't continue from here. Load it again from the start.</value>
+  </data>
   <data name="PasswordIsWrong" xml:space="preserve">
     <value>The current password is wrong.</value>
   </data>

@@ -3,4 +3,4 @@ using PieceOfCake.Core.IngredientFeature.Entities;
 
 namespace PieceOfCake.DAL.Repositories;
 
-internal class ProductRepository(PocDbContext context) : GenericRepository<Product>(context), IProductRepository;
+internal class ProductRepository(PocDbContext context) : NamedRepository<Product>(context), IProductRepository;
