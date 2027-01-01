@@ -11,7 +11,7 @@
             @foreach (var dish in List.Items)
             {
                 <li @key="dish.Id">
-                    <div class="row-picture"><CardPicture Ids="dish.PictureIds" /></div>
+                    <CardPicture Ids="dish.PictureIds" />
                     <div class="name">
                         <h3><a href="dishes/@dish.Id">@dish.Name</a></h3>
                         @if (dish.IsOwn && !dish.IsPrivate)

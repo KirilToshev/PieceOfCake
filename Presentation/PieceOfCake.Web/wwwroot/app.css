@@ -306,13 +306,8 @@ form p {
     font-size: 1rem;
 }
 
-/* Without a picture, its place stays empty, so the names are in line. */
-.row-picture {
+.dishes .card-picture {
     grid-area: picture;
-    aspect-ratio: 4 / 3;
-}
-
-.row-picture .card-picture {
     margin: 0;
 }
 
@@ -336,6 +331,11 @@ form p {
     grid-area: status;
 }
 
+/* Without a picture, the name takes its place. The other columns stay in line. */
+.dishes li:not(:has(.card-picture)) .name {
+    grid-column-start: picture;
+}
+
 /* On a phone the name gets the space, and the rest goes below it in small text. */
 @media (max-width: 48rem) {
     .dishes li {
@@ -343,6 +343,10 @@ form p {
             "picture name name"
             "picture meal-types servings"
             "picture status status" / 4rem minmax(0, 1fr) auto;
+    }
+
+    .dishes li:not(:has(.card-picture)) :is(.meal-types, .status) {
+        grid-column-start: picture;
     }
 
     .dishes p {
