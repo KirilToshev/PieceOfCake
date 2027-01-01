@@ -115,6 +115,10 @@ public class UserErrors : IUserErrors
 
     public string OwnManageAdmin => GetString(nameof(OwnManageAdmin));
 
+    public string PageNotFound => GetString(nameof(PageNotFound));
+
+    public string PageSizeIsInvalid => GetString(nameof(PageSizeIsInvalid));
+
     public string PasswordIsWrong => GetString(nameof(PasswordIsWrong));
 
     public string PasswordRequiresDigit => GetString(nameof(PasswordRequiresDigit));

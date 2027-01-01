@@ -2,6 +2,6 @@
 
 namespace PieceOfCake.Core.Common.Persistence;
 
-public interface IMeasureUnitRepository : IGenericRepository<MeasureUnit>
+public interface IMeasureUnitRepository : INamedRepository<MeasureUnit>
 {
 }

@@ -15,7 +15,7 @@ namespace PieceOfCake.Core.IngredientFeature.Entities;
 /// Two people can have private products with the same name, because they don't see each other's. A public product replaces
 /// all private ones with its name, so nobody ever sees the same name twice in their own list.
 /// </remarks>
-public class Product : GuidEntity, IOwned
+public class Product : GuidEntity, IOwned, INamed
 {
     protected Product ()
     {

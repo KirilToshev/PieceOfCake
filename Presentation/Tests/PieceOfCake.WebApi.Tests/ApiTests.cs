@@ -176,11 +176,10 @@ public class ApiTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task Starting_Dishes_Should_Only_Be_Found_By_Searching ()
+    public async Task Starting_Dishes_Should_Be_Public ()
     {
-        Assert.Contains("Lentil soup", (await _client.GetFromJsonAsync<DishDto[]>("/api/dishes/search?text=TIL S"))!.Select(x => x.Name));
+        Assert.Contains("Lentil soup", (await _client.GetFromJsonAsync<PageDto<DishDto>>("/api/dishes/page?text=TIL S"))!.Items.Select(x => x.Name));
         Assert.DoesNotContain("Lentil soup", (await _client.GetFromJsonAsync<DishDto[]>("/api/dishes"))!.Select(x => x.Name));
-        Assert.Empty((await _client.GetFromJsonAsync<DishDto[]>("/api/dishes/search"))!);
     }
 
     [Fact]

@@ -84,7 +84,7 @@ The first of two apps in .NET that use the Web API. The mobile app comes later, 
   - [x] `GET /api/account` also returns `canEdit`, so the app knows which buttons to show
   - [x] Someone signed in who may not open a page sees "You don't have access to this page" instead of the login form. A page needs `[Authorize(Policy = Policies.CanEdit)]` for that
   - [x] One delete question for all pages: `DeleteViewModel` and `DeleteButton.razor`
-  - [x] `/products`, for everyone signed in: the whole list, and one box to search and to add a product, so people see what is already there first. "Change" and "Delete" need `canEdit`. "Change" turns the row into a text field and says that the new name shows up in all dishes. A name that is taken shows the error next to the field. One view model and one list component for everything that only has a name
+  - [x] `/products`, for everyone signed in: one box to search and to add a product, so people see what is already there first. "Change" and "Delete" need `canEdit`. "Change" turns the row into a text field and says that the new name shows up in all dishes. A name that is taken shows the error next to the field. Products, measure units and meal types each have their own page and view model, because they will get different data. They only share the row
   - [x] `/meal-types` and `/measure-units`, with the same two parts, only with `canEdit`. Links in the header, also on a phone
   - [x] Check it in Chrome: both languages, phone width, only the keyboard, and the production Docker image
   - [x] When it is released: administrators have to sign in again, or wait up to an hour, before they can edit
@@ -93,11 +93,16 @@ The first of two apps in .NET that use the Web API. The mobile app comes later, 
   - The rules are in [docs/users.md](docs/users.md#dishes), agreed on 2026-12-29. In short: a new dish is private, everyone sees the public ones, and until there is a review (section 4) only the starting dishes are public
   - [x] Write the rules in [docs/users.md](docs/users.md)
   - [x] The enumeration `DishVisibility`, with `Private` and `Public`, stored with each dish as text (new migration). It says who can see a dish, and `DishState` still says where it is in the review. Existing dishes without an owner become public, or only administrators would see them. The others become private, because nobody has reviewed them. Menus that already contain them keep them
-  - [x] The API follows these rules: `GET /api/dishes` returns your own dishes, and a new `GET /api/dishes/search?text=` finds public ones too, with a maximum like the one for products. Changing or deleting a private dish of someone else gives a 404, and so does opening it. People who own a menu with that dish or eat from it can open it, and get a 403 when they try to change it. `canEdit` only counts for public dishes
+  - [x] The API follows these rules: `GET /api/dishes` returns your own dishes, and `GET /api/dishes/page` also finds public ones, page by page. Changing or deleting a private dish of someone else gives a 404, and so does opening it. People who own a menu with that dish or eat from it can open it, and get a 403 when they try to change it. `canEdit` only counts for public dishes
   - [x] Let administrators include private dishes of others in a search, but only when they ask for it, with `includePrivate=true`. Without that, they get the same results as everyone else. The rule for it is its own `Specification`, and only administrators may use it. Others get a 403
   - [x] Plan menus from the right dishes: `Menu.GenerateCalendar` takes the public ones and the private ones of the menu's owner. Calendars that are already there don't change
   - [x] Deleting an account removes the private dishes and keeps the public ones, except that dishes in menus of others always stay
-  - [x] Web app: the list with your own dishes, a search that also shows public ones, and a mark that says which dishes are private. Someone new has no dishes yet and starts on this page, so it then suggests to search or to add the first one. Administrators get a checkbox that also searches the private dishes of others
+  - [x] Web app: one list with your private dishes and one with the public ones, and a search in both. Someone new has no private dishes yet and starts on this page, so it then suggests to add the first one. Administrators get a checkbox that also searches the private dishes of others
+- [x] Endless lists for dishes, products and measure units, because a shared library gets long
+  - [x] The API returns a page and a token for the next one, and searches in the database. The token says after which item to continue, so new items don't shift the pages, and the mobile app can use it too
+  - [x] `PagedList` in `PieceOfCake.Client` loads page by page, for both apps. Meal types still load at once, because people choose their order
+  - [x] The last list on a page loads more when people scroll near its end. The button stays for the keyboard, and for trying again after an error
+  - [x] Show the dishes in rows, so more of them fit on the screen. `/reviews` keeps its cards
 - [x] Show Bulgarian when the browser asks for `bg`, and not only for `bg-BG`. Which of the two a browser sends depends on its settings
 - [x] Web app: choose English or Bulgarian with the flags next to your name. The choice is saved in the settings of the account (new migration)
 - [x] Web app: the list of menus, and a page for each menu
@@ -192,6 +197,7 @@ Android can be built and tried on our own computer. iOS needs a Mac to build it,
   - To decide: how the worker runs. The Web API sleeps when nobody uses it, so a worker inside it would not run on time. A Container Apps job with a schedule can, but each run keeps the free database awake for at least 15 minutes, of about 55 hours a month. So run it rarely, for example once a week
   - Private products without an owner are left over in the same way. Editors can already see and delete those on `/products`
   - `canEdit` doesn't count for private dishes now, so this page needs an exception. Add it to [docs/users.md](docs/users.md#dishes) first
+- [ ] When there are about a thousand dishes: measure how long the list of public dishes takes. If it is slow, add an index on `(Visibility, Name)` to the dishes, and a simple condition on the name to `NamedRepository`, so the database can start at the right place
 - [ ] Menu summary and shopping list
 - [ ] Diet-based menus: high-protein, vegetarian, low-carb
 - [ ] Cache the lookups in `DishService`

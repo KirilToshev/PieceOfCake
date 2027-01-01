@@ -3,4 +3,4 @@ using PieceOfCake.Core.DishFeature.Entities;
 
 namespace PieceOfCake.DAL.Repositories;
 
-internal class DishRepository(PocDbContext context) : GenericRepository<Dish>(context), IDishRepository;
+internal class DishRepository(PocDbContext context) : NamedRepository<Dish>(context), IDishRepository;

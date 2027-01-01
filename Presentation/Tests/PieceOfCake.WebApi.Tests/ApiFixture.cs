@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PieceOfCake.Contracts.AccountFeature;
+using PieceOfCake.Contracts.Common;
 using PieceOfCake.Contracts.DishFeature;
 using PieceOfCake.Contracts.IngredientFeature;
 using PieceOfCake.DAL;
@@ -81,7 +82,7 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     /// The lentil soup of the starting data, which is public and has no owner.
     /// </summary>
     public async Task<Guid> FindStartingDish () =>
-        (await CreateSignedInClient(NoClaims).GetFromJsonAsync<DishDto[]>("/api/dishes/search?text=lentil soup"))!.Single(x => x.Name == "Lentil soup").Id;
+        (await CreateSignedInClient(NoClaims).GetFromJsonAsync<PageDto<DishDto>>("/api/dishes/page?text=lentil soup"))!.Items.Single(x => x.Name == "Lentil soup").Id;
 
     public async Task<AccessTokenResponse> RegisterAndLogin (string email, string access = NoClaims)
     {

@@ -6,10 +6,10 @@ using PieceOfCake.Application.IngredientFeature.Services;
 using PieceOfCake.Contracts.MenuFeature;
 using PieceOfCake.Application.MenuFeature.Services;
 using PieceOfCake.Core.Common.Enumerations;
+using PieceOfCake.Core.Common.Specifications;
 using PieceOfCake.Core.DishFeature.Enumerations;
 using PieceOfCake.Core.DishFeature.Specifications;
 using PieceOfCake.Core.IngredientFeature.Entities;
-using PieceOfCake.Core.IngredientFeature.Specifications;
 
 namespace PieceOfCake.DAL.Tests;
 
@@ -390,7 +390,7 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
         foreach (var name in new[] { "Black pepper test", "Pepper test", "Milk 2% test" })
             await AddProduct(name);
 
-        var products = await NewUnitOfWork().ProductRepository.GetAsync(new ProductWithTextInNameSpecification(text), None);
+        var products = await NewUnitOfWork().ProductRepository.GetAsync(new WithTextInNameSpecification<Product>(text), None);
 
         Assert.Equal(expected, products.Select(x => x.Name.Value).Where(x => x.EndsWith(" test")).Order());
     }
