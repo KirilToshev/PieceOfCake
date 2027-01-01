@@ -375,8 +375,8 @@
   <data name="NoMenus" xml:space="preserve">
     <value>Все още нямате менюта. Добавете първото си.</value>
   </data>
-  <data name="NoOwnDishes" xml:space="preserve">
-    <value>Все още нямате свои ястия. Потърсете публично ястие или добавете първото си.</value>
+  <data name="NoPrivateDishes" xml:space="preserve">
+    <value>Нямате лични ястия. Добавете ястие или разгледайте публичните.</value>
   </data>
   <data name="NotFound" xml:space="preserve">
     <value>Тази страница не съществува.</value>
@@ -456,6 +456,9 @@
   <data name="Private" xml:space="preserve">
     <value>Лично</value>
   </data>
+  <data name="PrivateDishes" xml:space="preserve">
+    <value>Лични</value>
+  </data>
   <data name="PrivateProducts" xml:space="preserve">
     <value>Лични</value>
   </data>
@@ -473,6 +476,9 @@
   </data>
   <data name="ProductUnknown" xml:space="preserve">
     <value>Все още няма продукт „{0}“. Изберете от списъка или го добавете.</value>
+  </data>
+  <data name="PublicDishes" xml:space="preserve">
+    <value>Публични</value>
   </data>
   <data name="PublicProducts" xml:space="preserve">
     <value>Публични</value>
@@ -539,6 +545,9 @@
   </data>
   <data name="Servings" xml:space="preserve">
     <value>Порции: {0}</value>
+  </data>
+  <data name="ShowMore" xml:space="preserve">
+    <value>Показване на още</value>
   </data>
   <data name="ShownInLists" xml:space="preserve">
     <value>Показва се в списъците</value>
@@ -608,5 +617,8 @@
   </data>
   <data name="You" xml:space="preserve">
     <value>Вие</value>
+  </data>
+  <data name="Yours" xml:space="preserve">
+    <value>Ваше</value>
   </data>
 </root>

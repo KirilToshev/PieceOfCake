@@ -8,7 +8,7 @@ using PieceOfCake.Core.IngredientFeature.Specifications;
 
 namespace PieceOfCake.Core.IngredientFeature.Entities;
 
-public class MeasureUnit : GuidEntity
+public class MeasureUnit : GuidEntity, INamed
 {
     protected MeasureUnit ()
     {

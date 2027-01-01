@@ -1,0 +1,55 @@
+@* The private or the public dishes. Without any, only the hint is there, if it has one. *@
+@if (List.Items.Count > 0 || List.Error is not null || Hint is not null)
+{
+    <section>
+        <h2>@Title</h2>
+        @if (Hint is not null)
+        {
+            <p>@Hint</p>
+        }
+        <ul class="cards">
+            @foreach (var dish in List.Items)
+            {
+                <li class="card" @key="dish.Id">
+                    <CardPicture Ids="dish.PictureIds" />
+                    <h3><a href="dishes/@dish.Id">@dish.Name</a></h3>
+                    <p>@string.Join(", ", dish.MealOfTheDayTypes.Select(x => x.Name))</p>
+                    <p>@Texts["Servings", dish.ServingSize]</p>
+                    @if (dish.IsOwn && !dish.IsPrivate)
+                    {
+                        <p><span class="mark">@Texts["Yours"]</span></p>
+                    }
+                    @if (dish.Review is { RequestedAt: not null })
+                    {
+                        <p><span class="mark">@Texts["WaitsForApproval"]</span></p>
+                    }
+                    else if (dish.Review is { RejectionReason: not null })
+                    {
+                        <p><span class="mark">@Texts["Rejected"]</span></p>
+                    }
+                </li>
+            }
+        </ul>
+        <LoadMore List="List" WhileScrolling="WhileScrolling" Loaded="Loaded" />
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public required PagedList<DishDto> List { get; set; }
+
+    [Parameter, EditorRequired]
+    public required string Title { get; set; }
+
+    [Parameter]
+    public string? Hint { get; set; }
+
+    /// <summary>
+    /// For the last list on the page, see <see cref="LoadMore{TItem}"/>.
+    /// </summary>
+    [Parameter]
+    public bool WhileScrolling { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback Loaded { get; set; }
+}

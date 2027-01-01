@@ -1,0 +1,48 @@
+@typeparam TItem
+
+@* The end of a list that loads page by page. *@
+@if (List.Error is not null)
+{
+    <p class="error" role="alert">@List.Error</p>
+}
+@if (List.HasMore)
+{
+    @* Not really disabled while it loads, because then it would lose the focus. Another click does nothing. *@
+    <p>
+        <button type="button" aria-disabled="@(List.IsLoading ? "true" : null)" @onclick="LoadMoreAsync">
+            @Texts[List.Error is null ? "ShowMore" : "TryAgain"]
+        </button>
+    </p>
+}
+@if (WhileScrolling)
+{
+    <EndOfList Items="List.Items" Reached="LoadNextAsync" />
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public required PagedList<TItem> List { get; set; }
+
+    /// <summary>
+    /// Also loads the next page by itself, when people scroll near the end. Only for the last list on a page,
+    /// because nobody would get to what is below it. The button is for people who don't scroll, and after an error.
+    /// </summary>
+    [Parameter]
+    public bool WhileScrolling { get; set; }
+
+    /// <summary>
+    /// So whoever shows the items draws them again. Blazor only does that for the component with the button.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public EventCallback Loaded { get; set; }
+
+    private async Task LoadMoreAsync()
+    {
+        await List.LoadMoreCommand.ExecuteAsync(null);
+        await Loaded.InvokeAsync();
+    }
+
+    // After an error the end stays near, so this would try it over and over.
+    private Task LoadNextAsync() =>
+        List.HasMore && !List.IsLoading && List.Error is null ? LoadMoreAsync() : Task.CompletedTask;
+}

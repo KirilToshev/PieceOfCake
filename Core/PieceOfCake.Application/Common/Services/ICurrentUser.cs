@@ -86,5 +86,8 @@ public interface ICurrentUser
     /// </summary>
     bool CanChange (Menu menu) => IsAdmin || IsOwner(menu);
 
-    private bool IsOwner (IOwned item) => item.OwnerId == Id;
+    /// <summary>
+    /// Something without an owner belongs to nobody, also not to an administrator.
+    /// </summary>
+    bool IsOwner (IOwned item) => item.OwnerId == Id;
 }

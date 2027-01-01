@@ -2,6 +2,6 @@
 
 namespace PieceOfCake.Core.Common.Persistence;
 
-public interface IProductRepository : IGenericRepository<Product>
+public interface IProductRepository : INamedRepository<Product>
 {
 }

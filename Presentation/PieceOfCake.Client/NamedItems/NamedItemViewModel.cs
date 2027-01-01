@@ -10,7 +10,7 @@ using PieceOfCake.Contracts.Common;
 namespace PieceOfCake.Client.NamedItems;
 
 /// <summary>
-/// One row of a <see cref="NamedItemListViewModel"/>: gives the item another name, or deletes it.
+/// One row in a list of things with a name, such as the products: gives the item another name, or deletes it.
 /// </summary>
 public partial class NamedItemViewModel : ObservableObject
 {

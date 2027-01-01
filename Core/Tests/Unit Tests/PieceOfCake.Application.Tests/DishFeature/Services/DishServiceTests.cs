@@ -1,6 +1,7 @@
 using AutoFixture;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
+using PieceOfCake.Contracts.Common;
 using PieceOfCake.Contracts.DishFeature;
 using PieceOfCake.Application.DishFeature.Services;
 using PieceOfCake.Contracts.IngredientFeature;
@@ -143,41 +144,16 @@ public class DishServiceTests : TestsBase
         _dishRepoMock.GetAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
             .Returns(call => dishes.Where(call.Arg<Specification<Dish>>().IsSatisfiedBy).ToArray());
 
-    [Fact]
-    public async Task Search_Should_Return_The_Ten_Best_Matches_Of_Own_And_Public_Dishes()
-    {
-        StoreDishes([
-            .. Enumerable.Range(1, 10).Select(x => NewDish($"soup {x:00}", isPublic: true)),
-            NewDish("Lentil soup", isPublic: true), NewDish("soup", CurrentUser.Id), NewDish("soup 00"), NewDish("Salad", CurrentUser.Id)]);
-        var sut = new DishService(Resources, _uowMock, CurrentUser);
-
-        // Also for an administrator, who has to ask for the private dishes of others.
-        var result = await sut.SearchAsync(" soup ", includePrivate: false, CancellationToken.None);
-        var withPrivate = await sut.SearchAsync(" soup ", includePrivate: true, CancellationToken.None);
-
-        Assert.Equal(["soup", .. Enumerable.Range(1, 9).Select(x => $"soup {x:00}")], result.Value.Select(x => x.Name));
-        Assert.Equal(["soup", .. Enumerable.Range(0, 9).Select(x => $"soup {x:00}")], withPrivate.Value.Select(x => x.Name));
-    }
-
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Search_Of_Private_Dishes_Should_Be_Refused_Without_The_Role(bool canEdit)
     {
         var sut = new DishService(Resources, _uowMock, new TestUser(Guid.NewGuid(), CanEdit: canEdit));
-        var result = await sut.SearchAsync("soup", includePrivate: true, CancellationToken.None);
+        var result = await sut.GetPageAsync(new PageQueryDto { Text = "soup" }, isPrivate: true, includePrivate: true, CancellationToken.None);
 
         Assert.Equal("Only an administrator can search the private dishes of others.", result.Error);
-        await _dishRepoMock.DidNotReceiveWithAnyArgs().GetAsync(default!, default);
-    }
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData(" ")]
-    public async Task Search_Without_A_Text_Should_Find_Nothing(string? text)
-    {
-        Assert.Empty((await new DishService(Resources, _uowMock, CurrentUser).SearchAsync(text, includePrivate: false, CancellationToken.None)).Value);
-        await _dishRepoMock.DidNotReceiveWithAnyArgs().GetAsync(default!, default);
+        await _dishRepoMock.DidNotReceiveWithAnyArgs().GetPageAsync(default!, default);
     }
 
     [Fact]

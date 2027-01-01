@@ -18,6 +18,8 @@ public class Session
     private readonly ILoginMethod _loginMethod;
     private readonly ILanguageSwitcher _languageSwitcher;
 
+    private AccountGetDto? _user;
+
     public Session(ApiClient api, ILoginMethod loginMethod, ILanguageSwitcher languageSwitcher)
     {
         _api = api;
@@ -29,7 +31,7 @@ public class Session
     /// <summary>
     /// Empty when nobody is signed in.
     /// </summary>
-    public AccountGetDto? User { get; private set; }
+    public AccountGetDto? User => _user;
 
     public bool IsAdmin => User is not null && User.Roles.Contains(AdminRole);
 
@@ -75,10 +77,9 @@ public class Session
 
     private void SetUser(AccountGetDto? user)
     {
-        if (user is null && User is null)
-            return;
-
-        User = user;
-        Changed?.Invoke();
+        // In one step, because a page can send several requests at once, and an expired login refuses them all.
+        var before = Interlocked.Exchange(ref _user, user);
+        if (user is not null || before is not null)
+            Changed?.Invoke();
     }
 }

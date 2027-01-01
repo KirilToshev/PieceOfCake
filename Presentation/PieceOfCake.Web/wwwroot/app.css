@@ -237,7 +237,7 @@ form p {
     list-style: none;
 }
 
-.cards h2 {
+.cards :is(h2, h3) {
     margin: 0;
     font-size: 1.1rem;
 }
@@ -251,7 +251,7 @@ form p {
     position: relative;
 }
 
-.cards h2 a::after {
+.cards :is(h2, h3) a::after {
     position: absolute;
     inset: 0;
     content: "";
@@ -545,7 +545,8 @@ button:has(> .icon),
     padding: 0.6rem;
 }
 
-button:disabled {
+button:disabled,
+button[aria-disabled=true] {
     opacity: 0.6;
     cursor: wait;
 }

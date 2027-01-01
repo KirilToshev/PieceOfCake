@@ -143,13 +143,12 @@ public class WebAppTests(ApiFixture api)
         Assert.Equal(email, session.User?.Email);
         await dishes.LoadCommand.ExecuteAsync(null);
         Assert.Null(dishes.Error);
-        Assert.Equal(["Apple pie", "Tomato soup"], dishes.Dishes.Select(x => x.Name));
+        Assert.Equal(["Apple pie", "Tomato soup"], dishes.PrivateDishes.Items.Select(x => x.Name));
 
-        // The user's own dish is there at once, and the public one after the search.
         dishes.Search = " TOMATO ";
-        Assert.Equal("Tomato soup", Assert.Single(dishes.Dishes).Name);
         await dishes.Searching;
-        Assert.Equal(["Tomato soup", "Spaghetti with tomato sauce"], dishes.Dishes.Select(x => x.Name));
+        Assert.Equal("Tomato soup", Assert.Single(dishes.PrivateDishes.Items).Name);
+        Assert.Contains("Spaghetti with tomato sauce", dishes.PublicDishes.Items.Select(x => x.Name));
 
         Assert.True((await session.SignOutAsync()).IsSuccess);
         Assert.Null(session.User);

@@ -8,6 +8,7 @@ using PieceOfCake.Application.IngredientFeature.Dtos.Mapping;
 using PieceOfCake.Core.Common.Enumerations;
 using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Resources;
+using PieceOfCake.Core.Common.Specifications;
 using PieceOfCake.Core.DishFeature.Specifications;
 using PieceOfCake.Core.IngredientFeature.Entities;
 using PieceOfCake.Core.IngredientFeature.Specifications;
@@ -48,6 +49,23 @@ public class ProductService : BaseService<IProductRepository, Product>, IProduct
         return await MapToGetDtosAsync(products, cancellationToken);
     }
 
+    public Task<Result<PageDto<ProductGetDto>>> GetPageAsync (PageQueryDto query, bool isPrivate, CancellationToken cancellationToken)
+    {
+        var own = new ProductOwnedBySpecification(_currentUser.Id);
+        Specification<Product> filter = new ProductIsPublicSpecification();
+        if (isPrivate)
+        {
+            filter = new ProductIsPrivateSpecification();
+            if (!_currentUser.CanSeePrivateProducts)
+                filter = filter.And(own);
+        }
+
+        return query.ToPageRequest<Product>(I18N)
+            .Map(request => Repository.GetPageAsync(
+                request with { Filter = filter, First = isPrivate ? own : null }, cancellationToken))
+            .Map(async page => page.ToPageDto(await MapToGetDtosAsync(page.Items, cancellationToken)));
+    }
+
     public async Task<Result<IReadOnlyCollection<IdNameDto<Guid>>>> SearchAsync (string? text, Guid? dishId, CancellationToken cancellationToken)
     {
         var forDish = new ProductForDishSpecification(_currentUser.Id);
@@ -63,7 +81,7 @@ public class ProductService : BaseService<IProductRepository, Product>, IProduct
         if (string.IsNullOrEmpty(text))
             return Result.Success<IReadOnlyCollection<IdNameDto<Guid>>>([]);
 
-        var products = await Repository.GetAsync(new ProductWithTextInNameSpecification(text).And(forDish), cancellationToken);
+        var products = await Repository.GetAsync(new WithTextInNameSpecification<Product>(text).And(forDish), cancellationToken);
         return Result.Success(products.Select(x => x.MapToIdNameDto()).BestMatches(text));
     }
 

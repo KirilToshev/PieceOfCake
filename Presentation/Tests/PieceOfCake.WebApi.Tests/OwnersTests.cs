@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PieceOfCake.Contracts.AccountFeature;
+using PieceOfCake.Contracts.Common;
 using PieceOfCake.Contracts.DishFeature;
 using PieceOfCake.Contracts.MenuFeature;
 using PieceOfCake.DAL;
@@ -65,13 +66,15 @@ public class OwnersTests(ApiFixture api) : IAsyncLifetime
     }
 
     /// <summary>
-    /// Whether the dish is in the list and in a search of this user.
+    /// Whether the dish is in the list of this user, and in a search of the public dishes or their private ones.
     /// </summary>
     private static async Task<(bool IsListed, bool IsFound)> Find (HttpClient client, DishDto dish)
     {
         var listed = await client.GetFromJsonAsync<DishDto[]>("/api/dishes");
-        var found = await client.GetFromJsonAsync<DishDto[]>($"/api/dishes/search?text={dish.Name[1..].ToUpperInvariant()}");
-        return (listed!.Any(x => x.Id == dish.Id), found!.Any(x => x.Id == dish.Id));
+        var url = $"/api/dishes/page?text={dish.Name[1..].ToUpperInvariant()}&isPrivate=";
+        var found = (await client.GetFromJsonAsync<PageDto<DishDto>>(url + "false"))!.Items
+            .Concat((await client.GetFromJsonAsync<PageDto<DishDto>>(url + "true"))!.Items);
+        return (listed!.Any(x => x.Id == dish.Id), found.Any(x => x.Id == dish.Id));
     }
 
     [Theory]
@@ -92,7 +95,7 @@ public class OwnersTests(ApiFixture api) : IAsyncLifetime
         })
             Assert.Contains("does not exist", (await Read<ProblemDetails>(refused, HttpStatusCode.NotFound)).Detail);
         Assert.Equal((false, false), await Find(someoneElse, dish));
-        var search = $"/api/dishes/search?text={dish.Name}&includePrivate=true";
+        var search = $"/api/dishes/page?text={dish.Name}&isPrivate=true&includePrivate=true";
         foreach (var client in new[] { someoneElse, _owner })
             Assert.Contains("Only an administrator", (await Read<ProblemDetails>(await client.GetAsync(search), HttpStatusCode.Forbidden)).Detail);
 
@@ -102,7 +105,7 @@ public class OwnersTests(ApiFixture api) : IAsyncLifetime
 
         // Administrators can open it by its address, but only find it when they ask for private dishes.
         Assert.Equal((false, false), await Find(_admin, dish));
-        Assert.Equal([dish.Id], (await _admin.GetFromJsonAsync<DishDto[]>(search))!.Select(x => x.Id));
+        Assert.Equal([dish.Id], (await _admin.GetFromJsonAsync<PageDto<DishDto>>(search))!.Items.Select(x => x.Id));
         Assert.True((await _admin.GetFromJsonAsync<DishDto>(url))!.CanChange);
         await Read<DishDto>(await _admin.PutAsJsonAsync(url, update), HttpStatusCode.OK);
         // The owner stays the same when someone else changes the dish.

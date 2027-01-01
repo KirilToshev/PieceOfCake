@@ -375,8 +375,8 @@
   <data name="NoMenus" xml:space="preserve">
     <value>You don't have any menus yet. Add your first.</value>
   </data>
-  <data name="NoOwnDishes" xml:space="preserve">
-    <value>You don't have any dishes of your own yet. Search for a public one, or add your first.</value>
+  <data name="NoPrivateDishes" xml:space="preserve">
+    <value>You have no private dishes. Add one, or look at the public ones.</value>
   </data>
   <data name="NotFound" xml:space="preserve">
     <value>This page doesn't exist.</value>
@@ -456,6 +456,9 @@
   <data name="Private" xml:space="preserve">
     <value>Private</value>
   </data>
+  <data name="PrivateDishes" xml:space="preserve">
+    <value>Private</value>
+  </data>
   <data name="PrivateProducts" xml:space="preserve">
     <value>Private</value>
   </data>
@@ -473,6 +476,9 @@
   </data>
   <data name="ProductUnknown" xml:space="preserve">
     <value>There is no product “{0}” yet. Choose one from the list, or add it.</value>
+  </data>
+  <data name="PublicDishes" xml:space="preserve">
+    <value>Public</value>
   </data>
   <data name="PublicProducts" xml:space="preserve">
     <value>Public</value>
@@ -539,6 +545,9 @@
   </data>
   <data name="Servings" xml:space="preserve">
     <value>Servings: {0}</value>
+  </data>
+  <data name="ShowMore" xml:space="preserve">
+    <value>Show more</value>
   </data>
   <data name="ShownInLists" xml:space="preserve">
     <value>Shown in lists</value>
@@ -608,5 +617,8 @@
   </data>
   <data name="You" xml:space="preserve">
     <value>You</value>
+  </data>
+  <data name="Yours" xml:space="preserve">
+    <value>Yours</value>
   </data>
 </root>

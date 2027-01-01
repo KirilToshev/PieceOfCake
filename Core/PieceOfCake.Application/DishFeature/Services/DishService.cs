@@ -4,6 +4,7 @@ using PieceOfCake.Core.Common.Persistence;
 using PieceOfCake.Core.Common.Resources;
 using PieceOfCake.Core.Common.Specifications;
 using PieceOfCake.Contracts.AccountFeature;
+using PieceOfCake.Contracts.Common;
 using PieceOfCake.Contracts.DishFeature;
 using PieceOfCake.Core.DishFeature.Entities;
 using PieceOfCake.Core.DishFeature.Enumerations;
@@ -109,20 +110,25 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
         return await MapToGetDtosAsync(dishes, cancellationToken);
     }
 
-    public async Task<Result<IReadOnlyCollection<DishDto>>> SearchAsync(string? text, bool includePrivate, CancellationToken cancellationToken)
+    public async Task<Result<PageDto<DishDto>>> GetPageAsync(
+        PageQueryDto query, bool isPrivate, bool includePrivate, CancellationToken cancellationToken)
     {
         if (includePrivate && !_currentUser.IsAdmin)
-            return Result.Failure<IReadOnlyCollection<DishDto>>(I18N.GenereteSentence(x => x.UserErrors.OnlyAdminCanSearchPrivateDishes));
+            return Result.Failure<PageDto<DishDto>>(I18N.UserErrors.OnlyAdminCanSearchPrivateDishes);
 
-        text = text?.Trim();
-        if (string.IsNullOrEmpty(text))
-            return Result.Success<IReadOnlyCollection<DishDto>>([]);
+        var own = new DishOwnedBySpecification(_currentUser.Id);
+        Specification<Dish> filter = new DishIsPublicSpecification();
+        if (isPrivate)
+        {
+            filter = new DishIsPrivateSpecification();
+            if (!includePrivate || string.IsNullOrWhiteSpace(query.Text))
+                filter = filter.And(own);
+        }
 
-        var visible = new DishOwnedBySpecification(_currentUser.Id).Or(new DishIsPublicSpecification());
-        if (includePrivate)
-            visible = visible.Or(new DishIsPrivateSpecification());
-        var dishes = await Repository.GetAsync(new DishWithTextInNameSpecification(text).And(visible), cancellationToken);
-        return Result.Success((await MapToGetDtosAsync(dishes, cancellationToken)).BestMatches(text));
+        return await query.ToPageRequest<Dish>(I18N)
+            .Map(request => Repository.GetPageAsync(
+                request with { Filter = filter, First = isPrivate ? own : null }, cancellationToken))
+            .Map(async page => page.ToPageDto(await MapToGetDtosAsync(page.Items, cancellationToken)));
     }
 
     public async Task<Result<DishDto>> GetByIdAsync(Guid id, CancellationToken cancellationToken)
@@ -218,6 +224,7 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
         UserNameDto? FindUser(Guid? id) => id is { } userId && names.TryGetValue(userId, out var name) ? new UserNameDto(userId, name) : null;
 
         return dishes.Select(dish => dish.MapToGetDto(
+                _currentUser.IsOwner(dish),
                 _currentUser.CanChange(dish),
                 _currentUser.CanSeeReview(dish) ? MapToReviewDto(dish, FindUser(dish.Review.ReviewerId), FindUser(FindPrivateOwner(dish))) : null))
             .ToArray().AsReadOnly();

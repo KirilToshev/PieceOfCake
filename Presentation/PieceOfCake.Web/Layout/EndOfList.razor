@@ -1,0 +1,81 @@
+@* Says when people scroll near the end of a list. It shows nothing itself. *@
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+
+<div @ref="_end"></div>
+
+@code {
+    private ElementReference _end;
+    private DotNetObjectReference<EndOfList>? _self;
+    private IJSObjectReference? _script;
+    private IJSObjectReference? _watcher;
+    private object? _watchedItems;
+    private bool _isDisposed;
+
+    /// <summary>
+    /// What the list shows. With other items, the end can be near again.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public required object Items { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback Reached { get; set; }
+
+    [JSInvokable]
+    public Task ReachAsync() => _isDisposed ? Task.CompletedTask : Reached.InvokeAsync();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (firstRender)
+                await WatchAsync();
+            else if (_watcher is not null && !ReferenceEquals(_watchedItems, Items))
+            {
+                _watchedItems = Items;
+                await _watcher.InvokeVoidAsync("lookAgain");
+            }
+        }
+        catch (JSException)
+        {
+            // Without the script, for example when the connection was lost, people still have the button.
+        }
+    }
+
+    private async Task WatchAsync()
+    {
+        _watchedItems = Items;
+        _script = await Js.InvokeAsync<IJSObjectReference>("import", "./scrolling.js");
+        if (!_isDisposed)
+        {
+            _self = DotNetObjectReference.Create(this);
+            _watcher = await _script.InvokeAsync<IJSObjectReference>("watch", _end, _self);
+        }
+
+        // People left the page while the script was loading.
+        if (_isDisposed)
+            await StopAsync();
+        else if (!ReferenceEquals(_watchedItems, Items))
+            StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _isDisposed = true;
+        await StopAsync();
+    }
+
+    private async Task StopAsync()
+    {
+        var (watcher, script) = (_watcher, _script);
+        (_watcher, _script) = (null, null);
+        if (watcher is not null)
+        {
+            await watcher.InvokeVoidAsync("stop");
+            await watcher.DisposeAsync();
+        }
+        if (script is not null)
+            await script.DisposeAsync();
+        _self?.Dispose();
+    }
+}
