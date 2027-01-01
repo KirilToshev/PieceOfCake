@@ -2,4 +2,56 @@
 @attribute [Authorize(Policy = Policies.CanEdit)]
 @inject MeasureUnitListViewModel Model
 
-<NamedItemList Model="Model" Title="@Texts["MeasureUnits"]" />
+<PageTitle>@Texts["MeasureUnits"] - PieceOfCake</PageTitle>
+<h1>@Texts["MeasureUnits"]</h1>
+
+<LoadStatus Command="Model.LoadCommand" Error="@Model.Error" TryAgain="LoadAsync">
+    <input @ref="_search" type="search" placeholder="@Texts["SearchOrAdd"]" aria-label="@Texts["SearchOrAdd"]"
+           @bind="Model.Search" @bind:event="oninput" @bind:after="WaitForSearch" />
+    @if (Model.NewName is not null)
+    {
+        <p><button type="button" disabled="@Model.AddCommand.IsRunning" @onclick="AddAsync">@Texts["AddNew", Model.NewName]</button></p>
+    }
+    @if (Model.ActionError is not null)
+    {
+        <p class="error" role="alert">@Model.ActionError</p>
+    }
+    <p @ref="_status" role="status" tabindex="-1">@Model.Status</p>
+
+    @if (Model.MeasureUnits.Items.Count > 0)
+    {
+        <ul class="card items">
+            @foreach (var measureUnit in Model.MeasureUnits.Items)
+            {
+                <NamedItemRow @key="measureUnit" Item="measureUnit" Deleted="() => RemoveAsync(measureUnit)" />
+            }
+        </ul>
+    }
+    <LoadMore List="Model.MeasureUnits" Loaded="StateHasChanged" />
+</LoadStatus>
+
+@code {
+    private ElementReference _search;
+    private ElementReference _status;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private Task LoadAsync() => Model.LoadCommand.ExecuteAsync(null);
+
+    // Blazor draws the page again after this.
+    private Task WaitForSearch() => Model.Searching;
+
+    private async Task AddAsync()
+    {
+        await Model.AddCommand.ExecuteAsync(null);
+        // The button with the focus is gone, and people may want to add another one.
+        await _search.FocusAsync();
+    }
+
+    private async Task RemoveAsync(NamedItemViewModel item)
+    {
+        Model.RemoveCommand.Execute(item);
+        // The row with the focus is gone. Not the search box, because that opens the keyboard on a phone.
+        await _status.FocusAsync(preventScroll: true);
+    }
+}

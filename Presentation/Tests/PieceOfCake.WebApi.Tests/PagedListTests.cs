@@ -78,6 +78,39 @@ public class PagedListTests
     }
 
     [Fact]
+    public async Task Items_Should_Be_Added_And_Removed_Without_Losing_The_Place()
+    {
+        var start = _list.StartAsync("list");
+        Assert.False(_list.IsCurrent);
+        Answer("1", Item("A"), Item("B"));
+        await start;
+        Assert.True(_list.IsCurrent);
+
+        var added = Item("Z");
+        _list.AddFirst(added);
+        _list.Remove(x => x.Name == "A");
+        AssertShows("Z B", hasMore: true);
+        _list.AddFirst(added with { Name = "Y" });
+        AssertShows("Y B", hasMore: true);
+
+        // The added one is also in its own place on a later page.
+        var more = _list.LoadMoreCommand.ExecuteAsync(null);
+        Assert.True(_list.IsCurrent);
+        Answer("2", Item("C"), added);
+        await more;
+        AssertShows("Y B C", hasMore: true);
+
+        var failing = _list.LoadMoreCommand.ExecuteAsync(null);
+        Refuse("Failed.");
+        await failing;
+        Assert.True(_list.IsCurrent);
+        var other = _list.StartAsync("other");
+        Refuse("Failed.");
+        await other;
+        Assert.False(_list.IsCurrent);
+    }
+
+    [Fact]
     public async Task Failed_Page_Should_Be_Tried_Again_From_The_Same_Place()
     {
         var start = _list.StartAsync("list");

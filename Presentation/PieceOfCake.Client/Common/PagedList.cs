@@ -44,6 +44,12 @@ public partial class PagedList<TItem>(
     public partial bool IsLoading { get; private set; }
 
     /// <summary>
+    /// Whether the items belong to the latest list. Not while its first page still loads, or when that failed.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsCurrent { get; private set; }
+
+    /// <summary>
     /// Why the last page didn't load. Then only people themselves should ask for it again,
     /// because the end of the list stays in sight, and scrolling would try it over and over.
     /// </summary>
@@ -62,7 +68,7 @@ public partial class PagedList<TItem>(
     /// <param name="pause">How long to wait first, for people who are still typing.</param>
     public Task StartAsync(string url, TimeSpan pause = default)
     {
-        (_url, _next) = (url, null);
+        (_url, _next, IsCurrent) = (url, null, false);
         return LoadPageAsync(pause);
     }
 
@@ -71,6 +77,16 @@ public partial class PagedList<TItem>(
     /// </summary>
     [RelayCommand]
     private Task LoadMoreAsync() => HasMore && !IsLoading ? LoadPageAsync(pause: default) : Loading;
+
+    /// <summary>
+    /// For an item that was just added. It comes first, so people see it, and goes to its own place in the next list.
+    /// </summary>
+    public void AddFirst(TItem item) => Items = [item, .. Items.Where(x => getId(x) != getId(item))];
+
+    /// <summary>
+    /// For items that are gone. The next page still starts at the right place.
+    /// </summary>
+    public void Remove(Func<TItem, bool> isGone) => Items = [.. Items.Where(x => !isGone(x))];
 
     private Task LoadPageAsync(TimeSpan pause)
     {
@@ -99,7 +115,7 @@ public partial class PagedList<TItem>(
     {
         var (page, isFirst) = answer;
         if (isFirst)
-            (Items, _next) = ([], null);
+            (Items, _next, IsCurrent) = ([], null, page.IsSuccess);
 
         if (page.IsSuccess)
         {

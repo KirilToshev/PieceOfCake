@@ -1,0 +1,44 @@
+@* The private or the public products. Nothing at all when there are none. *@
+@if (List.Items.Count > 0 || List.HasMore)
+{
+    <section>
+        <h2>@Title</h2>
+        @if (Help is not null)
+        {
+            <p><small>@Help</small></p>
+        }
+        @if (List.Items.Count > 0)
+        {
+            <ul class="card items">
+                @foreach (var product in List.Items)
+                {
+                    <NamedItemRow @key="product" Item="product" Saved="Changed" Deleted="() => Deleted.InvokeAsync(product)" />
+                }
+            </ul>
+        }
+        <LoadMore List="List" Loaded="Changed" />
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public required PagedList<ProductViewModel> List { get; set; }
+
+    [Parameter, EditorRequired]
+    public required string Title { get; set; }
+
+    /// <summary>
+    /// What the title means.
+    /// </summary>
+    [Parameter]
+    public string? Help { get; set; }
+
+    /// <summary>
+    /// After loading more, and after a new name. A public product with that name can replace private ones, which are in the other list.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public EventCallback Changed { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback<ProductViewModel> Deleted { get; set; }
+}

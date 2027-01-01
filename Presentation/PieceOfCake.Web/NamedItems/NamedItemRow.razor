@@ -1,8 +1,8 @@
-@* One row of a NamedItemList. *@
+@* One row in a list of things with a name: changes the name, or deletes it. *@
 <li>
     @if (Item.IsChanging)
     {
-        <form @onsubmit="() => Item.SaveCommand.ExecuteAsync(null)">
+        <form @onsubmit="SaveAsync">
             <input @ref="_name" name="name" autocomplete="off" required aria-label="@Texts["Name"]" aria-describedby="@_helpId"
                    @bind="Item.NewName" />
             <button type="submit" disabled="@Item.SaveCommand.IsRunning">@Texts["Save"]</button>
@@ -69,6 +69,12 @@
     [Parameter]
     public EventCallback Deleted { get; set; }
 
+    /// <summary>
+    /// For a list where a new name also changes other rows.
+    /// </summary>
+    [Parameter]
+    public EventCallback Saved { get; set; }
+
     // A search can bring back a row with an open form. That one may not take the focus from the search box.
     protected override void OnInitialized() => _isFormShown = Item.IsChanging;
 
@@ -80,6 +86,12 @@
         // The button with the focus is gone.
         _isFormShown = Item.IsChanging;
         await (_isFormShown ? _name : _change).FocusAsync();
+    }
+
+    private async Task SaveAsync()
+    {
+        await Item.SaveCommand.ExecuteAsync(null);
+        await Saved.InvokeAsync();
     }
 
     private async Task MoveAsync(EventCallback move, bool isUp)
