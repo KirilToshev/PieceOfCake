@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 using PieceOfCake.Client.Accounts;
@@ -439,11 +440,11 @@ public class WebAppDishTests(ApiFixture api) : IAsyncLifetime
 
     private class RequestLog : DelegatingHandler
     {
-        public List<string> Urls { get; } = [];
+        public ConcurrentQueue<string> Urls { get; } = [];
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            Urls.Add(request.RequestUri!.PathAndQuery);
+            Urls.Enqueue(request.RequestUri!.PathAndQuery);
             return base.SendAsync(request, cancellationToken);
         }
     }
