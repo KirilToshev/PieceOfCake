@@ -6,7 +6,7 @@ using PieceOfCake.Core.DishFeature.Entities;
 namespace PieceOfCake.Application.DishFeature.Dtos.Mapping;
 public static class DishMapping
 {
-    public static DishDto MapToGetDto(this Dish entity, bool canChange, DishReviewDto? review)
+    public static DishDto MapToGetDto(this Dish entity, bool isOwn, bool canChange, DishReviewDto? review)
     {
         return new DishDto
         {
@@ -16,6 +16,7 @@ public static class DishMapping
             ServingSize = entity.ServingSize,
             DishState = review is null ? null : entity.DishState.State.ToString(),
             IsPrivate = entity.Visibility == Visibility.Private,
+            IsOwn = isOwn,
             CanChange = canChange,
             Review = review,
             MealOfTheDayTypes = entity.MealOfTheDayTypes.InOrder().Select(mt => mt.MapToGetDto()),

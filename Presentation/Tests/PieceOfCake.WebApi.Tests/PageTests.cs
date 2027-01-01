@@ -101,7 +101,11 @@ public class PageTests(ApiFixture api) : IAsyncLifetime
 
         // An approved dish is public, also for its owner.
         foreach (var client in new[] { _owner, _someoneElse, _reviewer, _editor, _admin })
+        {
             Assert.Equal([["A"]], await GetPages<DishDto>(client, url));
+            // Administrators and editors can change it, but it isn't theirs.
+            Assert.Equal(client == _owner, (await client.GetFromJsonAsync<PageDto<DishDto>>(url))!.Items.Single().IsOwn);
+        }
 
         url += "&isPrivate=true";
         Assert.Equal([["B"]], await GetPages<DishDto>(_owner, url));
@@ -113,6 +117,9 @@ public class PageTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal([["C"], ["B"]], await GetPages<DishDto>(_admin, url));
         foreach (var client in new[] { _owner, _someoneElse, _reviewer, _editor })
             Assert.Contains("Only an administrator", (await Read<ProblemDetails>(await client.GetAsync(url), HttpStatusCode.Forbidden)).Detail);
+
+        var found = (await _admin.GetFromJsonAsync<PageDto<DishDto>>(url.Replace("size=1", "size=2")))!.Items;
+        Assert.Equal([true, false], found.Select(x => x.IsOwn));
 
         // Without a search, administrators only get their own.
         var all = await GetPages<DishDto>(_admin, "/api/dishes/page?size=50&isPrivate=true&includePrivate=true");
@@ -130,6 +137,8 @@ public class PageTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(all.Order(), pages.SelectMany(x => x).Order());
         Assert.Equal((all.Count + 2) / 3, pages.Count);
         Assert.Contains("Lentil soup", (await GetPages<DishDto>(_owner, "/api/dishes/page?")).SelectMany(x => x));
+        // The starting dishes have no owner.
+        Assert.False((await _admin.GetFromJsonAsync<DishDto>($"/api/dishes/{await api.FindStartingDish()}"))!.IsOwn);
     }
 
     [Theory]

@@ -240,6 +240,7 @@ public class DishService : BaseService<IDishRepository, Dish>, IDishService
         UserNameDto? FindUser(Guid? id) => id is { } userId && names.TryGetValue(userId, out var name) ? new UserNameDto(userId, name) : null;
 
         return dishes.Select(dish => dish.MapToGetDto(
+                _currentUser.IsOwner(dish),
                 _currentUser.CanChange(dish),
                 _currentUser.CanSeeReview(dish) ? MapToReviewDto(dish, FindUser(dish.Review.ReviewerId), FindUser(FindPrivateOwner(dish))) : null))
             .ToArray().AsReadOnly();

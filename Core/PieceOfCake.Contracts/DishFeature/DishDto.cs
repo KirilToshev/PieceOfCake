@@ -19,6 +19,11 @@ public record DishDto : IdNameDto<Guid>, IOwnedDto
     /// </summary>
     public required bool IsPrivate { get; init; }
 
+    /// <summary>
+    /// Whether the user who asked added this dish. Administrators and editors can also change dishes of others.
+    /// </summary>
+    public required bool IsOwn { get; init; }
+
     public required bool CanChange { get; init; }
 
     /// <summary>
