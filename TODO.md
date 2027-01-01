@@ -63,7 +63,7 @@ What users and roles can do is in [docs/users.md](docs/users.md).
 
 ## 3. Web app
 
-The first of two apps in .NET that use the Web API. The mobile app comes later, see section 6.
+The first of two apps in .NET that use the Web API. The mobile app comes later, see section 7.
 
 **Decided:** a [Blazor Web App](https://learn.microsoft.com/en-us/aspnet/core/blazor/) for the browser, and a native mobile app for Android and iOS with [.NET MAUI](https://learn.microsoft.com/en-us/dotnet/maui/what-is-maui). Each has its own pages, because MAUI can't make a web app. They share everything that doesn't draw a page: the DTOs, the code that calls the API, and the logic behind the pages. So when building the web app, keep that logic out of the `.razor` files, in a library that knows nothing about Blazor.
 
@@ -156,20 +156,31 @@ The rules are in [docs/users.md](docs/users.md#dishes), the last ones agreed on 
 - [x] Check it in Chrome: both languages, phone width and only the keyboard
 - [ ] Later: a reviewer can send a public dish to the editors, for a small mistake that needs no rejection. That is a new state next to `Active`, something like `AwaitingEditorReview`. Agree first on whether the dish stays public meanwhile, and who ends it. Until then a reviewer can only reject it, which makes it private
 
-## 5. Friends
+## 5. Menus people can follow
+
+The point of the app is that nobody has to decide every day what to eat. The calendar is filled now, but people still have to correct the plan in their head. Found on 2027-01-01, by reading the code and replaying the algorithm with the starting dishes.
+
+**Decided:** this comes before friends, because it is the main idea of the app. The algorithm is in `DefaultMenuCalculationStrategy`, and `Menu.GenerateCalendar` gives it the dishes.
+
+- [ ] **This is the next step.** Shuffle the dishes before the calendar is filled. Nothing sets their order now, so in practice every menu starts with the same ones, and a large library would hardly be used. Do it in `Menu.GenerateCalendar`, so the algorithm stays predictable in tests
+- [ ] Keep a meal together: everyone eats the same dish when possible. With 3 or 4 people, about 70% of the meals had two dishes, so someone has to cook twice. Agree first on what happens when a dish has fewer servings than there are people, for example cooking it twice, and with leftovers that are not enough for everyone. Then change the rule about places in [docs/users.md](docs/users.md#menus)
+- [ ] Swap a dish in the calendar for another one. Now the button to fill the calendar is gone once it is full, and nothing changes a single meal. Agree first on whether a swap is for one person or the whole meal, and what happens to the leftovers of the old dish
+- [ ] A shopping list for a menu: the products of all its dishes, added up. Agree first on how to add up different measure units, such as g and kg. `MenuSummary` in Core is an empty start for this
+
+## 6. Friends
 
 Users link to one another, and the owner of a menu can then only add their friends to it. The rules are in [docs/users.md](docs/users.md#friends).
 
-**Decided:** this is a large feature, so it comes after the first version of the web app. Until then the owner of a menu adds people as they can now: by name, or by email address when they have an account.
+**Decided:** this is a large feature, so it comes after the first version of the web app, and after section 5. Until then the owner of a menu adds people as they can now: by name, or by email address when they have an account.
 
-- [ ] **This is the next step.** Friend requests: ask someone by their exact email address (new table)
+- [ ] Friend requests: ask someone by their exact email address (new table)
 - [ ] Accept or refuse a request, and stop being friends. Agree first on which states a request can have, and whether someone can ask again after a refusal
 - [ ] A list of your friends with their user ids, which a new menu needs, and of the requests that wait for an answer
 - [ ] Only let the owner of a menu add friends to it, or people by name. Also when they create it. Everyone who is already in a menu keeps their place
 - [ ] Save family members without an account next to your friends, to pick them for a menu instead of typing their names again
 - [ ] Pages for all of this in the web app
 
-## 6. Mobile app
+## 7. Mobile app
 
 One app for Android and iOS, with .NET MAUI and `PieceOfCake.Client`. Why, and what it shares with the web app, is in section 3.
 
@@ -198,7 +209,6 @@ Android can be built and tried on our own computer. iOS needs a Mac to build it,
   - Private products without an owner are left over in the same way. Editors can already see and delete those on `/products`
   - `canEdit` doesn't count for private dishes now, so this page needs an exception. Add it to [docs/users.md](docs/users.md#dishes) first
 - [ ] When there are about a thousand dishes: measure how long the list of public dishes takes. If it is slow, add an index on `(Visibility, Name)` to the dishes, and a simple condition on the name to `NamedRepository`, so the database can start at the right place
-- [ ] Menu summary and shopping list
 - [ ] Diet-based menus: high-protein, vegetarian, low-carb
 - [ ] Cache the lookups in `DishService`
 - [ ] Encrypt the keys that protect the logins, for example with Azure Key Vault. Now anyone who can read our database could use them to sign in as someone else
