@@ -306,6 +306,37 @@ public class WebAppMenuTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Owner_Should_Apply_A_Dish_To_Everyone_At_A_Meal()
+    {
+        // Each dish has one serving, so nobody eats the same on the first day.
+        var mealType = await NewMealType("Soup", "Pie", "Stew", "Salad");
+        var menu = await NewMenu(mealType, Today, Today.AddDays(1), null, User(_owner), Named("Maria"), Named("Ivan"));
+        var page = await OpenMenu(_owner, menu.Id);
+        await page.ShuffleCommand.ExecuteAsync(null);
+        var (today, tomorrow) = (Dishes(page.Days.Take(1)), Dishes(page.Days.Skip(1)));
+        Assert.Equal(["1", "2", "3"], today.Select(x => x.People));
+        today[0].Choice!.IsSelected = true;
+
+        page.ApplyToEveryoneCommand.Execute(today[1].ForEveryone);
+        var applied = Assert.Single(Dishes(page.Days.Take(1)));
+        Assert.Equal((today[1].Id, "Everyone", true, null), (applied.Id, applied.People, applied.Choice!.IsSelected, applied.ForEveryone));
+        Assert.Equal(tomorrow, Dishes(page.Days.Skip(1)));
+
+        await page.ShuffleCommand.ExecuteAsync(null);
+        Assert.Equal(applied, Assert.Single(Dishes(page.Days.Take(1))));
+
+        // The dish that it replaced isn't selected anymore when it comes back.
+        applied.Choice.IsSelected = false;
+        await page.ShuffleCommand.ExecuteAsync(null);
+        Assert.All(Dishes(page.Days), x => Assert.False(x.Choice!.IsSelected));
+
+        page.ApplyToEveryoneCommand.Execute(Dishes(page.Days)[0].ForEveryone);
+        await page.SaveDishesCommand.ExecuteAsync(null);
+        var saved = Dishes((await OpenMenu(_owner, menu.Id)).Days)[0];
+        Assert.Equal(("Everyone", null, null), (saved.People, saved.Choice, saved.ForEveryone));
+    }
+
+    [Fact]
     public async Task Shuffle_Should_Say_When_There_Are_No_Other_Dishes()
     {
         var menu = await NewMenu(await NewMealType("Soup"), Today, Today.AddDays(1), null, User(_owner), Named("Maria"));

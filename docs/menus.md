@@ -30,7 +30,8 @@ The rules:
 - People select a **dish on one day**. It stays in all its meals of that day, and can be replaced on the others.
 - The **leftovers** of a dish that stays are planned first, so they aren't wasted. This also counts for the days before today. So the dish can come back on the next day, although nobody selected it there. To get rid of it, people also clear it on the day it is cooked.
 - Leftovers go to the **first free meal** that suits them, and aren't saved for a later day. So when the same dish is also selected two days later, it is cooked again for that day.
-- Decided on 2027-01-02, for now. The other option was to replace the dish on all other days, and not plan its leftovers.
+- When people eat different dishes at a meal, the user can **apply one of them to everyone**. It is selected then. When it has fewer servings than there are people, it is cooked as often as needed, and the next shuffle plans what is left.
+- Decided on 2027-01-02, for now: how leftovers work. The other option was to replace the dish on all other days, and not plan its leftovers.
 - A dish that wasn't selected only **comes back** in the next shuffle when there are no other dishes left for that meal. Otherwise people keep seeing what they just refused. So each shuffle takes the dishes for a meal in this order, and starts again when all of them had their turn:
   1. dishes that aren't in the menu
   2. dishes that are in it anyway: the selected ones, and those of the days before today
@@ -58,7 +59,7 @@ Sometimes no menu follows all rules. The app then shows the closest one, and say
 
 ### Keep a meal together
 
-Everyone eats the same dish at a meal when possible. To decide: what happens when a dish has fewer servings than there are people, for example cooking it twice, and with leftovers that are not enough for everyone.
+Everyone eats the same dish at a meal when possible, without having to apply it to everyone each time. To decide: whether the app then also cooks a dish more than once when it has too few servings, and what happens with leftovers that are not enough for everyone.
 
 ### Variety, favourites and leftover ingredients
 

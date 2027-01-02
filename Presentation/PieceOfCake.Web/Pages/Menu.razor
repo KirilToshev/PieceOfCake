@@ -22,17 +22,21 @@
         @if (Model.IsChoosing)
         {
             <p>@Texts["ChooseDishesHelp"]</p>
+            @if (menu.NumberOfPeople > 1)
+            {
+                <p>@Texts["ApplyToEveryoneHelp"]</p>
+            }
         }
         @if (Model.EarlierDays.Count > 0)
         {
             <details>
                 <summary>@Texts["EarlierDays"]</summary>
-                <DayCards Days="Model.EarlierDays" />
+                <DayCards Days="Model.EarlierDays" AppliedToEveryone="ApplyToEveryone" />
             </details>
         }
         @if (Model.Days.Count > 0)
         {
-            <DayCards Days="Model.Days" />
+            <DayCards Days="Model.Days" AppliedToEveryone="ApplyToEveryone" />
         }
         else
         {
@@ -125,6 +129,8 @@
         Model.CancelDishesCommand.Execute(null);
         await _title.FocusAsync();
     }
+
+    private void ApplyToEveryone(DishForEveryone dish) => Model.ApplyToEveryoneCommand.Execute(dish);
 
     private Task ShuffleAsync() => IsBusy ? Task.CompletedTask : Model.ShuffleCommand.ExecuteAsync(null);
 

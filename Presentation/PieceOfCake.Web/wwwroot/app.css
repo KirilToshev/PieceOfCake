@@ -299,7 +299,7 @@ form p {
     grid-column: 1 / 3;
 }
 
-.cards small + .dish {
+.cards :is(small, .who) + .dish {
     grid-column-start: 2;
 }
 
@@ -411,6 +411,45 @@ form p {
 /* Above the checkbox, so it still opens the recipe. */
 .cards dd > input ~ a {
     position: relative;
+}
+
+/* The numbers of who eats the dish, when others eat something else. Pointing at them shows a button. */
+.who {
+    position: relative;
+}
+
+/* Up to the edges of the row, so it is easy to point at. */
+.who > small {
+    display: block;
+    margin: -0.4rem -0.5rem;
+    padding: 0.4rem 0.5rem;
+    cursor: pointer;
+}
+
+/* It stays for a moment after people point at something else, so they can reach it. */
+.who > button {
+    position: absolute;
+    bottom: calc(100% + 0.4rem);
+    left: -0.5rem;
+    z-index: 1;
+    padding: 0.3rem 0.6rem;
+    box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 30%);
+    font-size: 0.9rem;
+    white-space: nowrap;
+    visibility: hidden;
+    transition: visibility 0s 300ms;
+}
+
+/* Not at once, because people also pass over it on their way to something else. */
+.who:hover > button {
+    visibility: visible;
+    transition-delay: 500ms;
+}
+
+/* With the keyboard it comes after the checkbox of its row. */
+.cards dd:has(:focus-visible) > .who > button {
+    visibility: visible;
+    transition-delay: 0s;
 }
 
 /* High contrast themes remove the green. */

@@ -1,17 +1,26 @@
 @* The meals of one day: who eats which dish. *@
 <dl>
-    @foreach (var meal in Meals)
+    @foreach (var (mealIndex, meal) in Meals.Index())
     {
         <dt>@meal.Name</dt>
-        @foreach (var dish in meal.Dishes)
+        @foreach (var (row, dish) in meal.Dishes.Index())
         {
             <dd>
                 @if (dish.Choice is { } choice)
                 {
                     @* Invisible and as large as the row, so people can press anywhere in it. *@
-                    <input type="checkbox" aria-label="@dish.Name" @bind="choice.IsSelected" />
+                    <input type="checkbox" aria-label="@dish.Name" @ref="_checkboxes[(mealIndex, row)]" @bind="choice.IsSelected" />
                 }
-                @if (dish.People is not null)
+                @if (dish is { ForEveryone: { } forEveryone, Choice: { } rowChoice })
+                {
+                    <div class="who">
+                        @* Above the checkbox, so a click has to do the same. *@
+                        <small @onclick="() => rowChoice.IsSelected = !rowChoice.IsSelected">@dish.People</small>
+                        <button type="button" aria-label="@Texts["ApplyToEveryone"]: @dish.Name"
+                                @onclick="() => ApplyAsync(forEveryone, mealIndex)">@Texts["ApplyToEveryone"]</button>
+                    </div>
+                }
+                else if (dish.People is not null)
                 {
                     <small>@dish.People</small>
                 }
@@ -31,6 +40,21 @@
 </dl>
 
 @code {
+    private readonly Dictionary<(int Meal, int Row), ElementReference> _checkboxes = [];
+
     [Parameter, EditorRequired]
     public required IReadOnlyList<MenuMeal> Meals { get; set; }
+
+    /// <summary>
+    /// Only needed while the user chooses dishes.
+    /// </summary>
+    [Parameter]
+    public EventCallback<DishForEveryone> AppliedToEveryone { get; set; }
+
+    private async Task ApplyAsync(DishForEveryone dish, int mealIndex)
+    {
+        await AppliedToEveryone.InvokeAsync(dish);
+        // The button with the focus is gone, and the meal has only one row now.
+        await _checkboxes[(mealIndex, 0)].FocusAsync(preventScroll: true);
+    }
 }

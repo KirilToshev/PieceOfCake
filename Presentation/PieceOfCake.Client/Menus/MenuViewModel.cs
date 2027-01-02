@@ -175,6 +175,34 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
     }
 
     /// <summary>
+    /// Everyone eats this dish at the meal, and it is selected. When it has too few servings, it is cooked more than once.
+    /// </summary>
+    [RelayCommand]
+    private void ApplyToEveryone(DishForEveryone dish)
+    {
+        // The answer of the API is for the dishes that it got.
+        if (_menu is not { } menu || _proposal is not { } proposal || ShuffleCommand.IsRunning || SaveDishesCommand.IsRunning)
+            return;
+
+        _proposal =
+        [
+            .. proposal.Select(day => day.Date != dish.Date ? day : day with
+            {
+                MealOfTheDayTypeDtos = [.. day.MealOfTheDayTypeDtos.Select(meal => meal.Id != dish.MealTypeId ? meal : meal with
+                {
+                    Dishes = [.. meal.Dishes.Select(_ => meal.Dishes.First(x => x.Id == dish.DishId))]
+                })]
+            })
+        ];
+        // A dish that is gone from the day isn't selected anymore, also when a shuffle brings it back.
+        foreach (var gone in _choices.Keys.Except(DishesOf(_proposal)).ToList())
+            _choices.Remove(gone);
+        GetChoice(dish.Date, dish.DishId).IsSelected = true;
+        (CalendarError, CalendarStatus) = (null, null);
+        Show(menu);
+    }
+
+    /// <summary>
     /// Saves the dishes that the page shows, also the ones that aren't selected.
     /// </summary>
     [RelayCommand]
@@ -406,7 +434,8 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
                 x.Key.Id,
                 x.Key.Name,
                 dishes.Count > 1 ? string.Join(", ", x) : x.Count() > 1 ? texts["Everyone"].Value : null,
-                isChoosing ? GetChoice(date, x.Key.Id) : null))
+                isChoosing ? GetChoice(date, x.Key.Id) : null,
+                isChoosing && dishes.Count > 1 ? new DishForEveryone(date, meal.Id, x.Key.Id) : null))
         ];
     }
 

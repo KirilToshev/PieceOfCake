@@ -359,6 +359,24 @@ public class DefaultMenuCalculationStrategyTests : TestsBase
     }
 
     [Fact]
+    public void Kept_Dish_With_Too_Few_Servings_Should_Be_Cooked_Again ()
+    {
+        Dish NewLunch (string name, byte servingSize) =>
+            _dishFakes.Create(name, servingSize: servingSize, mealOfTheDayTypes: [_mealOfTheDayTypeFakes.Lunch]);
+        var (soup, pie, stew) = (NewLunch("Soup", 2), NewLunch("Pie", 1), NewLunch("Stew", 1));
+        var (period, lunch) = (_timePeriodFakes.TwoDays, _mealOfTheDayTypeFakes.Lunch);
+        var calendar = new MenuCalendar(period, 3, [lunch]);
+        foreach (var personIndex in Enumerable.Range(0, 3))
+            calendar[period.StartDate, lunch.Id, personIndex] = soup;
+
+        var days = new DefaultMenuCalculationStrategy(Resources, _sameOrder).Calculate(calendar, [soup, pie, stew], _nothingRefused).Value
+            .Select(day => day.MealOfTheDayTypes.Single().Dishes.Select(x => x.Id));
+
+        // Three of the four servings are eaten on the first day, so one is left.
+        Assert.Equal([[soup.Id, soup.Id, soup.Id], [soup.Id, pie.Id, stew.Id]], days);
+    }
+
+    [Fact]
     public void Order_Of_The_Dishes_Should_Be_Random ()
     {
         var dishes = Enumerable.Range(1, 9)

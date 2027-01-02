@@ -63,6 +63,12 @@
   <data name="AlreadyInMenu" xml:space="preserve">
     <value>Вече сте в това меню. Поканата е за друг човек.</value>
   </data>
+  <data name="ApplyToEveryone" xml:space="preserve">
+    <value>Приложи за всички</value>
+  </data>
+  <data name="ApplyToEveryoneHelp" xml:space="preserve">
+    <value>За да дадете едно ястие на всички в дадено хранене, задръжте мишката върху номерата му или ги натиснете, ако сте на телефон.</value>
+  </data>
   <data name="Approve" xml:space="preserve">
     <value>Одобряване</value>
   </data>
