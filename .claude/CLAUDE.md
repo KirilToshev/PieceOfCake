@@ -1,5 +1,7 @@
 # PieceOfCake
 
+**The main idea:** to free people from having to decide, every single day, what to eat.
+
 Backend for a meal planner. Users share a library of dishes, each generating their own menus from it: given a date range, a number of people and meal types, the app fills a calendar with what everyone eats. A dish's servings are used up before moving to the next dish, so leftovers carry into later meals.
 
 Next steps and known issues are in `TODO.md` (repo root). Check it when picking up work, and update it when something is finished or discovered.

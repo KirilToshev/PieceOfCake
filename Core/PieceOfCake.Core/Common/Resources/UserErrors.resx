@@ -207,11 +207,17 @@
   <data name="MealOfTheDayTypeAlreadyExists" xml:space="preserve">
     <value>Each meal can only be chosen once.</value>
   </data>
+  <data name="MenuDishesNotAvailable" xml:space="preserve">
+    <value>Some of these dishes are not available anymore. Shuffle again to replace them.</value>
+  </data>
   <data name="MenuExceedsMaxDays" xml:space="preserve">
     <value>A menu can't be longer than {0} days.</value>
   </data>
   <data name="MenuExceedsMaxPeople" xml:space="preserve">
     <value>A menu can't be for more than {0} people.</value>
+  </data>
+  <data name="MenuHasChanged" xml:space="preserve">
+    <value>The menu was changed in the meantime. Load the page again.</value>
   </data>
   <data name="MenuHasMorePeople" xml:space="preserve">
     <value>{0} people have a place in this menu. Remove {1} of them first.</value>

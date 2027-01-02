@@ -81,6 +81,7 @@ Agreed on 2026-12-31.
 ### Menus
 
 - A menu has an **owner**: the user who created it.
+- Only its owner and an administrator choose the dishes. The others see them after the owner saves, and not every attempt. The rules are in [menus.md](menus.md#shuffle-and-choose).
 - A menu can have a **name** of up to 50 characters, to tell menus apart. It is optional, and two menus can have the same one. A new name keeps the calendar. A change of the period, the number of people or the meal types empties it.
 - A new menu gets a list of the **people who eat from it**. Each of them is a registered **user**, or only a **name** for someone without an account, such as a child. The number of people is the length of that list, unless the owner asks for more places.
 - Meal types have an **order**, from the first meal of the day to the last. Someone with `canEdit` decides it for everyone, and a new one comes last. The apps show meals in this order, and a menu is planned in it, so what is left of lunch is for dinner. Moving a meal type later doesn't change the dishes in a calendar that is already there.
@@ -100,7 +101,7 @@ Agreed on 2026-12-31.
 - The number of people can't be lower than the number of people with a place. The message says how many have to be removed first.
 - A user, and also a name, can only be in a menu once. Two people called Maria need different names, such as "Maria B."
 - Someone with only a name can't sign in, so they don't see the menu. The others see their dishes in the calendar.
-- Menus are private. Only the owner, the users in it and an administrator can see one. They all see who is in it: users with their display name, or their email address when they have none, and others with their name. When two people have the same name, the web app adds their places, such as "Maria (2)".
+- Menus are private. Only the owner, the users in it and an administrator can see one. They all see who is in it: users with their display name, or their email address when they have none, and others with their name. The calendar shows only the **numbers of their places**, such as "1, 2", because a name can be as long as an email address. The list of people above it says who has which number. Where the owner changes who eats, two people with the same name get their places too, such as "Maria (2)".
 - The list of menus shows your own ones and the ones you eat from, also for administrators. They open a menu of someone else by its address.
 - Users can't change a menu of someone else, but they can always remove themselves from it.
 - A user can ask **what they eat on a given date**, in all menus they are in: `GET /api/meals?date=2026-01-31`. They only get their own dishes, not those of the other people. This also counts for administrators. Menus without a calendar have no meals yet. The first page of the web app shows this for today.
@@ -109,7 +110,7 @@ Agreed on 2026-12-31.
 
 ### Friends
 
-Not in the first version. It comes after the first version of the web app, see section 5 of [TODO.md](../TODO.md). Until then, the owner of a menu can add anyone by name, and everyone who has an account.
+Not in the first version. It comes after the first version of the web app, see section 6 of [TODO.md](../TODO.md). Until then, the owner of a menu can add anyone by name, and everyone who has an account.
 
 - Users can link to one another, as **friends**. The other person has to accept first.
 - You find a friend by their **exact email address**, so nobody can browse the users.

@@ -275,6 +275,48 @@ public class PersistenceTests(SqlServerFixture sqlServer) : DatabaseTests(sqlSer
     }
 
     [Fact]
+    public async Task Shuffled_Calendar_Should_Replace_The_Saved_One_And_Release_Its_Dishes ()
+    {
+        var (product, unit, lunch) = (await AddProduct("Carrot"), await AddMeasureUnit("bunch"), await AddMealType("Brunch"));
+        // Two people and two servings, so each of the two days gets its own dish.
+        Guid[] dishes = [await AddDish("Soup", product, unit, lunch), await AddDish("Salad", product, unit, lunch)];
+        var id = await AddMenu(lunch);
+        using (var service = new MenuService(Resources, NewUnitOfWork(), CurrentUser))
+            Assert.True((await service.GenerateDishesListAsync(id, None)).IsSuccess);
+        var secondDay = new DateOnly(2026, 1, 2);
+        var saved = await ReadLunches();
+        Assert.Equal(dishes.Order(), saved.Order());
+        var pie = await AddDish("Pie", product, unit, lunch);
+
+        CalendarItemDto[] proposal;
+        using (var service = new MenuService(Resources, NewUnitOfWork(), CurrentUser))
+            proposal = (await service.ShuffleCalendarAsync(id, new() { Today = secondDay }, None)).Value;
+        Assert.Equal([saved[0], pie], Lunches(proposal));
+        Assert.Equal(saved, await ReadLunches());
+
+        using (var service = new MenuService(Resources, NewUnitOfWork(), CurrentUser))
+            Assert.True((await service.UpdateCalendarAsync(id, new()
+            {
+                Today = secondDay,
+                Days = proposal.Select(day => new CalendarDayDto(day.Date, [new(lunch, [pie, pie])])).ToArray()
+            }, None)).IsSuccess);
+
+        // The first day is over, so it keeps its dish.
+        Assert.Equal([saved[0], pie], await ReadLunches());
+        Assert.Equal("Dish can't be deleted, because it is used in 1 menu.", (await DeleteDish(pie)).Error);
+        Assert.True((await DeleteDish(saved[1])).IsSuccess);
+
+        async Task<Guid[]> ReadLunches ()
+        {
+            using var service = new MenuService(Resources, NewUnitOfWork(), CurrentUser);
+            return Lunches((await service.GetByIdAsync(id, None)).Value.CalendarItems);
+        }
+
+        static Guid[] Lunches (IEnumerable<CalendarItemDto> calendar) =>
+            calendar.Select(day => Assert.Single(Assert.Single(day.MealOfTheDayTypeDtos).Dishes.Select(x => x.Id).Distinct())).ToArray();
+    }
+
+    [Fact]
     public async Task Delete_Should_Be_Refused_Only_While_In_Use ()
     {
         var product = await AddProduct("Carrot");

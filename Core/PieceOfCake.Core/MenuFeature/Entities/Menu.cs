@@ -304,34 +304,158 @@ public class Menu : GuidEntity, IOwned
     }
 
     /// <summary>
-    /// Plans the menu from the public dishes and the private ones of its owner, also when an administrator asks for it.
+    /// Plans the whole menu again, and replaces the calendar that it has.
     /// </summary>
-    public async Task<Result> GenerateCalendar(IDishRepository dishRepository, IResources resources, CancellationToken cancellationToken)
-    {
-        Specification<Dish> allowed = new DishIsPublicSpecification();
-        if (OwnerId is { } ownerId)
-            allowed = allowed.Or(new DishOwnedBySpecification(ownerId));
+    public async Task<Result> GenerateCalendar(IDishRepository dishRepository, IResources resources, CancellationToken cancellationToken) =>
+        Plan(NewCalendar(), new HashSet<Guid>(), await GetDishes(dishRepository, cancellationToken), resources)
+            .Tap(Use);
 
-        var dishes = await dishRepository.GetAsync(
-            new DishForMealOfTheDayTypesSpecification(MealOfTheDayTypes.Select(mt => mt.Id)).And(allowed),
+    /// <summary>
+    /// Proposes other dishes, and doesn't change the menu. So people can try until they like it, and then use <see cref="AcceptProposal"/>.
+    /// </summary>
+    /// <param name="shown">The proposal that people see now. When it is empty, they see the calendar that the menu has.</param>
+    /// <param name="selectedDishes">These stay on that day. The others are replaced, first with what is left of the dishes that stay.</param>
+    /// <param name="today">The date for the user. The days before it stay as they are.</param>
+    public Task<Result<MenuProposal>> Shuffle (
+        IReadOnlyCollection<CalendarItem> shown,
+        IReadOnlySet<(DateOnly Date, Guid DishId)> selectedDishes,
+        DateOnly today,
+        IDishRepository dishRepository,
+        IResources resources,
+        CancellationToken cancellationToken) =>
+        Replan(shown, (date, dishId) => selectedDishes.Contains((date, dishId)), false, today, dishRepository, resources, cancellationToken);
+
+    /// <summary>
+    /// Like <see cref="Shuffle"/>, but it only replaces this dish on this day, in all its meals there.
+    /// What is left of other dishes isn't planned first. Otherwise leftovers would come back each time.
+    /// </summary>
+    public Task<Result<MenuProposal>> ShuffleDish (
+        IReadOnlyCollection<CalendarItem> shown,
+        DateOnly date,
+        Guid dishId,
+        DateOnly today,
+        IDishRepository dishRepository,
+        IResources resources,
+        CancellationToken cancellationToken) =>
+        Replan(shown, (day, id) => day != date || id != dishId, true, today, dishRepository, resources, cancellationToken);
+
+    /// <param name="stays">Whether a dish stays on a day.</param>
+    /// <param name="isOneDish">All places that become empty get the same dish.</param>
+    private async Task<Result<MenuProposal>> Replan (
+        IReadOnlyCollection<CalendarItem> shown,
+        Func<DateOnly, Guid, bool> stays,
+        bool isOneDish,
+        DateOnly today,
+        IDishRepository dishRepository,
+        IResources resources,
+        CancellationToken cancellationToken)
+    {
+        var days = shown.Count > 0 ? AddEarlierDays(shown, today, resources) : Result.Success(Calendar.ToList());
+        if (days.IsFailure)
+            return days.ConvertFailure<MenuProposal>();
+        if (isOneDish && days.Value.Count == 0)
+            return Result.Failure<MenuProposal>(resources.GenereteSentence(x => x.UserErrors.MenuHasChanged));
+
+        var dishes = await GetDishes(dishRepository, cancellationToken);
+        // The menu keeps its own dishes, also when it could no longer be planned with them.
+        var known = dishes.UnionBy(_dishes, dish => dish.Id).ToDictionary(dish => dish.Id);
+        var hasCalendar = Calendar.Any();
+        var calendar = NewCalendar();
+        var refusedDishes = new HashSet<Guid>();
+        foreach (var day in days.Value)
+            foreach (var meal in day.MealOfTheDayTypes)
+                foreach (var (personIndex, dish) in meal.Dishes.Index())
+                    if ((hasCalendar && day.Date < today) || stays(day.Date, dish.Id))
+                        // Nothing when the dish is no longer available, so it gets replaced.
+                        calendar[day.Date, meal.Id, personIndex] = known.GetValueOrDefault(dish.Id);
+                    else
+                        refusedDishes.Add(dish.Id);
+
+        return Plan(calendar, refusedDishes, dishes, resources, isOneDish);
+    }
+
+    /// <summary>
+    /// Gives the menu a calendar that people chose, usually with <see cref="Shuffle"/>.
+    /// It can only have dishes that the menu has already or could be planned with. Otherwise people could open private dishes of others this way.
+    /// </summary>
+    /// <param name="today">The date for the user. The days before it stay as they are.</param>
+    public async Task<Result<Menu>> AcceptProposal (
+        IReadOnlyCollection<CalendarItem> proposal,
+        DateOnly today,
+        IDishRepository dishRepository,
+        IResources resources,
+        CancellationToken cancellationToken)
+    {
+        var days = AddEarlierDays(proposal, today, resources);
+        if (days.IsFailure)
+            return days.ConvertFailure<Menu>();
+
+        var ids = GetDishIds(days.Value);
+        var allowed = await dishRepository.GetAsync(new ByIdsSpecification<Dish>(ids).And(MayBePlanned()), cancellationToken);
+        var dishes = allowed.UnionBy(_dishes.Where(dish => ids.Contains(dish.Id)), dish => dish.Id).ToList();
+        if (dishes.Count < ids.Count)
+            return Result.Failure<Menu>(resources.GenereteSentence(x => x.UserErrors.MenuDishesNotAvailable));
+
+        Use(new MenuProposal(days.Value, dishes));
+        return this;
+    }
+
+    /// <summary>
+    /// The public dishes and the private ones of the owner, also when an administrator plans the menu.
+    /// </summary>
+    private Specification<Dish> MayBePlanned ()
+    {
+        var isPublic = new DishIsPublicSpecification();
+        return OwnerId is { } ownerId ? isPublic.Or(new DishOwnedBySpecification(ownerId)) : isPublic;
+    }
+
+    private Task<IReadOnlyCollection<Dish>> GetDishes (IDishRepository dishRepository, CancellationToken cancellationToken) =>
+        dishRepository.GetAsync(
+            new DishForMealOfTheDayTypesSpecification(MealOfTheDayTypes.Select(mt => mt.Id)).And(MayBePlanned()),
             cancellationToken);
 
-        // In the order of the day, so what is left of lunch is for dinner and not the other way around.
-        var calendar = new MenuCalendar(Duration, NumberOfPeople, MealOfTheDayTypes.InOrder());
-        var calculationStrategy = MenuCalculationFactory.GetStrategy(Type, resources);
-        var result = calculationStrategy.Calculate(calendar, dishes);
+    /// <summary>
+    /// In the order of the day, so what is left of lunch is for dinner and not the other way around.
+    /// </summary>
+    private MenuCalendar NewCalendar () => new(Duration, NumberOfPeople, MealOfTheDayTypes.InOrder());
 
-        if (result.IsFailure)
-            return result;
+    private Result<MenuProposal> Plan (
+        MenuCalendar calendar, IReadOnlySet<Guid> refusedDishes, IReadOnlyCollection<Dish> dishes, IResources resources, bool isOneDish = false)
+    {
+        var keptDishes = calendar.Dishes;
+        var strategy = MenuCalculationFactory.GetStrategy(Type, resources);
+        return (isOneDish ? strategy.Replace(calendar, dishes, refusedDishes) : strategy.Calculate(calendar, dishes, refusedDishes))
+            .Map(days =>
+            {
+                var ids = GetDishIds(days);
+                return new MenuProposal(days, dishes.UnionBy(keptDishes, dish => dish.Id).Where(dish => ids.Contains(dish.Id)).ToList());
+            });
+    }
 
-        Calendar = result.Value;
+    /// <summary>
+    /// Takes the days before today from the calendar that the menu has, and the others from a proposal.
+    /// A menu without a calendar has nothing to keep, so there a proposal can also be for days that are over.
+    /// </summary>
+    private Result<List<CalendarItem>> AddEarlierDays (IEnumerable<CalendarItem> proposal, DateOnly today, IResources resources)
+    {
+        var days = Calendar.Where(day => day.Date < today).UnionBy(proposal, day => day.Date).OrderBy(day => day.Date).ToList();
 
-        var dishesIds = Calendar.SelectMany(ci => ci.MealOfTheDayTypes.SelectMany(mt => mt.Dishes))
-                                .Select(dish => dish.Id).ToHashSet();
+        var mealTypeIds = MealOfTheDayTypes.Select(x => x.Id).Order().ToList();
+        var fits = days.Select(day => day.Date).SequenceEqual(Duration)
+            && days.All(day => day.MealOfTheDayTypes.Select(meal => meal.Id).Order().SequenceEqual(mealTypeIds)
+                && day.MealOfTheDayTypes.All(meal => meal.Dishes.Count() == NumberOfPeople));
+        return fits
+            ? days
+            : Result.Failure<List<CalendarItem>>(resources.GenereteSentence(x => x.UserErrors.MenuHasChanged));
+    }
 
-        _dishes = dishes.Where(dish => dishesIds.Contains(dish.Id)).ToList();
+    private static HashSet<Guid> GetDishIds (IEnumerable<CalendarItem> days) =>
+        days.SelectMany(day => day.MealOfTheDayTypes).SelectMany(meal => meal.Dishes).Select(dish => dish.Id).ToHashSet();
 
-        return result;
+    private void Use (MenuProposal proposal)
+    {
+        Calendar = proposal.Calendar;
+        _dishes = proposal.Dishes.ToList();
     }
 
     public void ClearCalendar()

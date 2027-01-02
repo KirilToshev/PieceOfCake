@@ -16,7 +16,13 @@ namespace PieceOfCake.Client.Menus;
 public partial class MenuViewModel(ApiClient api, Session session, IStringLocalizer<AppTexts> texts) : ObservableObject
 {
     private readonly Dictionary<ushort, string> _links = [];
+    private readonly Dictionary<(DateOnly Date, Guid DishId), DishChoice> _choices = [];
     private MenuGetDto? _menu;
+
+    /// <summary>
+    /// The calendar that the user is choosing, which isn't saved yet.
+    /// </summary>
+    private IReadOnlyList<CalendarItemDto>? _proposal;
 
     [ObservableProperty]
     public partial MenuOverview? Menu { get; private set; }
@@ -25,7 +31,7 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
     public partial string? Error { get; private set; }
 
     /// <summary>
-    /// Everyone who eats from the menu, and its free places.
+    /// Everyone who eats from the menu, and its free places. With their numbers, because the calendar only shows those.
     /// </summary>
     [ObservableProperty]
     public partial string People { get; private set; } = "";
@@ -69,8 +75,31 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
     [ObservableProperty]
     public partial bool CanFill { get; private set; }
 
+    /// <summary>
+    /// The menu has dishes that the user may still change: the ones from today on.
+    /// </summary>
     [ObservableProperty]
-    public partial string? FillError { get; private set; }
+    public partial bool CanChangeDishes { get; private set; }
+
+    /// <summary>
+    /// The page shows a proposal. The user selects dishes, shuffles the others, and saves or cancels it.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsChoosing { get; private set; }
+
+    /// <summary>
+    /// Waits for the API, so the dishes can't change now.
+    /// </summary>
+    public bool IsBusy => ShuffleCommand.IsRunning || ShuffleDishCommand.IsRunning || SaveDishesCommand.IsRunning;
+
+    [ObservableProperty]
+    public partial string? CalendarError { get; private set; }
+
+    /// <summary>
+    /// What the last shuffle did, or that the dishes are saved.
+    /// </summary>
+    [ObservableProperty]
+    public partial string? CalendarStatus { get; private set; }
 
     /// <summary>
     /// Empty when the user may not change the menu.
@@ -87,7 +116,8 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
     [RelayCommand]
     private async Task LoadAsync(Guid id, CancellationToken cancellationToken)
     {
-        (_menu, Menu, Error, FillError, Deletion, Leaving) = (null, null, null, null, null, null);
+        (_menu, Menu, Error, Deletion, Leaving) = (null, null, null, null, null);
+        StopChoosing();
         (Places, InviteError, PersonStatus) = ([], null, null);
         _links.Clear();
         var result = await api.GetAsync<MenuGetDto>(Url(id), cancellationToken);
@@ -98,25 +128,182 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
     }
 
     /// <summary>
-    /// Lets the API choose the dishes.
+    /// Starts with the dishes of the menu. All of them are selected, because people chose them before.
     /// </summary>
     [RelayCommand]
-    private async Task FillAsync()
+    private void ChangeDishes()
     {
-        if (_menu is not { } menu || !CanFill)
+        if (_menu is not { } menu || !CanChangeDishes)
             return;
 
-        FillError = null;
-        var result = await api.PostAsync<MenuGetDto>($"{Url(menu.Id)}/calendar", new { });
-        // People can have opened another menu in the meantime.
+        StopChoosing();
+        _proposal = [.. menu.CalendarItems];
+        foreach (var (date, dishId) in DishesOf(_proposal.Where(x => !IsOver(menu, x))))
+            GetChoice(date, dishId).IsSelected = true;
+        Show(menu);
+    }
+
+    /// <summary>
+    /// Lets the API propose dishes: for an empty menu, or in place of the ones that aren't selected.
+    /// </summary>
+    [RelayCommand]
+    private async Task ShuffleAsync()
+    {
+        if (!(CanFill || IsChoosing))
+            return;
+
+        var before = _proposal;
+        if (await ProposeAsync(onlyDish: null) is { } proposal && before is not null)
+            CalendarStatus = texts[
+                !DishesOf(before).SequenceEqual(DishesOf(proposal)) ? "Shuffled"
+                : DishesOf(proposal).Any(x => _choices.GetValueOrDefault(x) is { IsSelected: false }) ? "NoOtherDishes"
+                : "AllDishesSelected"];
+    }
+
+    /// <summary>
+    /// Replaces only this dish, on its day. Everything else stays, also what isn't selected.
+    /// </summary>
+    [RelayCommand]
+    private async Task ShuffleDishAsync(MenuDish dish)
+    {
+        if (_proposal is not { } before || dish.Choice is not { } choice)
+            return;
+
+        if (await ProposeAsync(new DishOnDayDto(choice.Date, choice.DishId)) is { } proposal)
+            CalendarStatus = DishesOf(before).SequenceEqual(DishesOf(proposal)) ? texts["NoOtherDish"] : texts["DishReplaced", dish.Name];
+    }
+
+    /// <summary>
+    /// Shows what the API proposes. Empty when it failed, or when people did something else in the meantime.
+    /// </summary>
+    private async Task<IReadOnlyList<CalendarItemDto>?> ProposeAsync(DishOnDayDto? onlyDish)
+    {
+        if (_menu is not { } menu)
+            return null;
+
+        (CalendarError, CalendarStatus) = (null, null);
+        var before = _proposal;
+        var result = await api.PostAsync<CalendarItemDto[]>($"{Url(menu.Id)}/calendar/shuffle", new CalendarShuffleDto
+        {
+            Today = Today,
+            Days = ToDays(before ?? []),
+            SelectedDishes = [.. _choices.Values.Where(x => x.IsSelected).Select(x => new DishOnDayDto(x.Date, x.DishId))],
+            OnlyDish = onlyDish
+        });
+        // People can have opened another menu or cancelled in the meantime.
+        if (_menu?.Id != menu.Id || _proposal != before)
+            return null;
+
+        if (result.IsFailure)
+        {
+            CalendarError = texts.ExplainMenuError(result.Error);
+            return null;
+        }
+
+        Use(result.Value);
+        Show(_menu);
+        return result.Value;
+    }
+
+    private void Use(IReadOnlyList<CalendarItemDto> proposal)
+    {
+        _proposal = proposal;
+        // A dish that is gone from a day isn't selected anymore, also when a shuffle brings it back.
+        foreach (var gone in _choices.Keys.Except(DishesOf(proposal)).ToList())
+            _choices.Remove(gone);
+    }
+
+    /// <summary>
+    /// Everyone eats this dish at the meal, and it is selected. When it has too few servings, it is cooked more than once.
+    /// </summary>
+    [RelayCommand]
+    private void ApplyToEveryone(DishForEveryone dish)
+    {
+        // The answer of the API is for the dishes that it got.
+        if (_menu is not { } menu || _proposal is not { } proposal || IsBusy)
+            return;
+
+        Use(
+        [
+            .. proposal.Select(day => day.Date != dish.Date ? day : day with
+            {
+                MealOfTheDayTypeDtos = [.. day.MealOfTheDayTypeDtos.Select(meal => meal.Id != dish.MealTypeId ? meal : meal with
+                {
+                    Dishes = [.. meal.Dishes.Select(_ => meal.Dishes.First(x => x.Id == dish.DishId))]
+                })]
+            })
+        ]);
+        GetChoice(dish.Date, dish.DishId).IsSelected = true;
+        (CalendarError, CalendarStatus) = (null, null);
+        Show(menu);
+    }
+
+    /// <summary>
+    /// Saves the dishes that the page shows, also the ones that aren't selected.
+    /// </summary>
+    [RelayCommand]
+    private async Task SaveDishesAsync()
+    {
+        if (_menu is not { } menu || _proposal is not { } proposal)
+            return;
+
+        (CalendarError, CalendarStatus) = (null, null);
+        var result = await api.PutAsync<MenuGetDto>(
+            $"{Url(menu.Id)}/calendar", new CalendarUpdateDto { Today = Today, Days = ToDays(proposal) });
         if (_menu?.Id != menu.Id)
             return;
 
-        if (result.IsSuccess)
-            Show(result.Value);
-        else
-            FillError = texts.ExplainMenuError(result.Error);
+        if (result.IsFailure)
+        {
+            CalendarError = texts.ExplainMenuError(result.Error);
+            return;
+        }
+
+        StopChoosing();
+        Show(result.Value);
+        CalendarStatus = texts["DishesSaved"];
     }
+
+    /// <summary>
+    /// Goes back to the dishes that are saved.
+    /// </summary>
+    [RelayCommand]
+    private void CancelDishes()
+    {
+        StopChoosing();
+        if (_menu is not null)
+            Show(_menu);
+    }
+
+    private void StopChoosing()
+    {
+        (_proposal, CalendarError, CalendarStatus) = (null, null, null);
+        _choices.Clear();
+    }
+
+    private DishChoice GetChoice(DateOnly date, Guid dishId)
+    {
+        if (!_choices.TryGetValue((date, dishId), out var choice))
+            _choices.Add((date, dishId), choice = new DishChoice(date, dishId));
+        return choice;
+    }
+
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
+
+    /// <summary>
+    /// What people ate already doesn't change anymore. A menu that never had dishes has nothing to keep.
+    /// </summary>
+    private static bool IsOver(MenuGetDto menu, CalendarItemDto day) => menu.CalendarItems.Any() && day.Date < Today;
+
+    private static CalendarDayDto[] ToDays(IEnumerable<CalendarItemDto> calendar) =>
+    [
+        .. calendar.Select(day => new CalendarDayDto(
+            day.Date,
+            [.. day.MealOfTheDayTypeDtos.Select(meal => new CalendarMealDto(meal.Id, [.. meal.Dishes.Select(x => x.Id)]))]))
+    ];
+
+    private static IEnumerable<(DateOnly Date, Guid DishId)> DishesOf(IEnumerable<CalendarItemDto> calendar) =>
+        calendar.SelectMany(day => day.MealOfTheDayTypeDtos.SelectMany(meal => meal.Dishes).Select(dish => (day.Date, dish.Id)));
 
     /// <summary>
     /// Adds who is in the field of a place. The API chooses the place, and that can be another one: the first that is free.
@@ -221,14 +408,19 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
             .Select(place => NameOf(place, menu.People.FirstOrDefault(x => x.Place == place))).ToList();
         // Users can have the same name. Then their places tell them apart.
         var people = names.Select((name, index) => names.Count(x => x == name) > 1 ? $"{name} ({index + 1})" : name).ToList();
-        var today = DateOnly.FromDateTime(DateTime.Now);
-        var days = menu.CalendarItems.Select(x => ToDay(x, people, today)).ToList();
+        var today = Today;
+        var days = (_proposal ?? menu.CalendarItems)
+            .Select(x => ToDay(x, today, isChoosing: _proposal is not null && !IsOver(menu, x))).ToList();
         var earlier = days.Where(x => x.Date < today).ToList();
 
         Menu = MenuOverview.Create(menu, session);
-        People = string.Join(", ", people);
+        // A free place has its number already, and one person doesn't need any.
+        People = string.Join(", ", names.Select((name, index) =>
+            names.Count > 1 && menu.People.Any(x => x.Place == index + 1) ? $"{index + 1}. {name}" : name));
         (EarlierDays, Days) = earlier.Count == days.Count ? ([], days) : (earlier, days[earlier.Count..]);
+        IsChoosing = _proposal is not null;
         CanFill = menu.CanChange && days.Count == 0;
+        CanChangeDishes = menu.CanChange && !IsChoosing && days.Count > 0 && menu.EndDate >= today;
 
         Places = !menu.CanChange ? [] : [.. people.Select((name, index) => ToPlace((ushort)(index + 1), name))];
         MenuPlace ToPlace(ushort number, string name)
@@ -258,25 +450,28 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
             : null;
     }
 
-    private MenuDay ToDay(CalendarItemDto day, IReadOnlyList<string> people, DateOnly today)
+    private MenuDay ToDay(CalendarItemDto day, DateOnly today, bool isChoosing)
     {
         var date = MenuDates.Day(day.Date);
         return new(
             day.Date,
             day.Date == today ? texts["Today", date] : MenuDates.WithCapital(date),
             day.Date == today,
-            [.. day.MealOfTheDayTypeDtos.Select(meal => new MenuMeal(meal.Name, ToDishes(meal, people)))]);
+            [.. day.MealOfTheDayTypeDtos.Select(meal => new MenuMeal(meal.Name, ToDishes(day.Date, meal, isChoosing)))]);
     }
 
-    private IReadOnlyList<MenuDish> ToDishes(MealOfTheDayTypeCalendarDto meal, IReadOnlyList<string> people)
+    private IReadOnlyList<MenuDish> ToDishes(DateOnly date, MealOfTheDayTypeCalendarDto meal, bool isChoosing)
     {
-        var dishes = meal.Dishes.Zip(people, (dish, person) => (dish, person)).GroupBy(x => x.dish, x => x.person).ToList();
+        // There is one for each place, in that order. Numbers, because a name can be as long as an email address.
+        var dishes = meal.Dishes.Select((dish, index) => (dish, place: index + 1)).GroupBy(x => x.dish, x => x.place).ToList();
         return
         [
             .. dishes.Select(x => new MenuDish(
                 x.Key.Id,
                 x.Key.Name,
-                people.Count == 1 ? null : dishes.Count == 1 ? texts["Everyone"].Value : string.Join(", ", x)))
+                dishes.Count > 1 ? string.Join(", ", x) : x.Count() > 1 ? texts["Everyone"].Value : null,
+                isChoosing ? GetChoice(date, x.Key.Id) : null,
+                isChoosing && dishes.Count > 1 ? new DishForEveryone(date, meal.Id, x.Key.Id) : null))
         ];
     }
 

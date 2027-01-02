@@ -366,6 +366,41 @@ public class MenuServiceTests : TestsBase
     }
 
     [Fact]
+    public async Task Shuffle_Should_Only_Be_Saved_After_The_User_Accepts_It()
+    {
+        //Arrange
+        var dish = _dishFakes.Breakfast();
+        _menuRepoMock.GetByIdAsync(Arg.Is(_menuFake.Id), Arg.Any<CancellationToken>())
+            .Returns(_menuFake);
+        _dishRepoMock.GetAsync(Arg.Any<Specification<Dish>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dish[] { dish });
+        var today = _menuFake.Duration.StartDate;
+
+        //Act
+        var sut = new MenuService(Resources, _uowMock, CurrentUser);
+        var proposal = await sut.ShuffleCalendarAsync(_menuFake.Id, new() { Today = today }, CancellationToken.None);
+
+        //Assert
+        var mealType = Assert.Single(Assert.Single(proposal.Value).MealOfTheDayTypeDtos);
+        Assert.Equal((_mealOfTheDayTypeFakes.Breakfast.Id, _mealOfTheDayTypeFakes.Breakfast.Name.Value), (mealType.Id, mealType.Name));
+        Assert.Equal((dish.Id, dish.Name.Value), Assert.Single(mealType.Dishes.Select(x => (x.Id, x.Name))));
+        Assert.Empty(_menuFake.Calendar);
+        await _uowMock.DidNotReceiveWithAnyArgs().SaveAsync(default);
+
+        //Act
+        var saved = await sut.UpdateCalendarAsync(
+            _menuFake.Id,
+            new() { Today = today, Days = [new(today, [new(mealType.Id, [dish.Id])])] },
+            CancellationToken.None);
+
+        //Assert
+        Assert.Equal(dish.Name.Value, Assert.Single(Assert.Single(Assert.Single(saved.Value.CalendarItems).MealOfTheDayTypeDtos).Dishes).Name);
+        Assert.Single(_menuFake.Calendar);
+        _menuRepoMock.Received(1).Update(_menuFake);
+        await _uowMock.Received(1).SaveAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Delete_Should_Return_Error_If_Id_Is_Not_Found()
     {
         //Arrange
@@ -421,6 +456,8 @@ public class MenuServiceTests : TestsBase
             (await sut.GetByIdAsync(id, CancellationToken.None)).Error,
             (await sut.UpdateAsync(updateDto, CancellationToken.None)).Error,
             (await sut.GenerateDishesListAsync(id, CancellationToken.None)).Error,
+            (await sut.ShuffleCalendarAsync(id, new() { Today = default }, CancellationToken.None)).Error,
+            (await sut.UpdateCalendarAsync(id, new() { Today = default, Days = [] }, CancellationToken.None)).Error,
             (await sut.DeleteAsync(id, CancellationToken.None)).Error
         };
 

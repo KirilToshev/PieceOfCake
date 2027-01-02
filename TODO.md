@@ -63,7 +63,7 @@ What users and roles can do is in [docs/users.md](docs/users.md).
 
 ## 3. Web app
 
-The first of two apps in .NET that use the Web API. The mobile app comes later, see section 6.
+The first of two apps in .NET that use the Web API. The mobile app comes later, see section 7.
 
 **Decided:** a [Blazor Web App](https://learn.microsoft.com/en-us/aspnet/core/blazor/) for the browser, and a native mobile app for Android and iOS with [.NET MAUI](https://learn.microsoft.com/en-us/dotnet/maui/what-is-maui). Each has its own pages, because MAUI can't make a web app. They share everything that doesn't draw a page: the DTOs, the code that calls the API, and the logic behind the pages. So when building the web app, keep that logic out of the `.razor` files, in a library that knows nothing about Blazor.
 
@@ -156,20 +156,38 @@ The rules are in [docs/users.md](docs/users.md#dishes), the last ones agreed on 
 - [x] Check it in Chrome: both languages, phone width and only the keyboard
 - [ ] Later: a reviewer can send a public dish to the editors, for a small mistake that needs no rejection. That is a new state next to `Active`, something like `AwaitingEditorReview`. Agree first on whether the dish stays public meanwhile, and who ends it. Until then a reviewer can only reject it, which makes it private
 
-## 5. Friends
+## 5. Menus people can follow
+
+The point of the app is that nobody has to decide every day what to eat. The calendar is filled now, but people still have to correct the plan in their head. What is missing, the rules and the open questions are in [docs/menus.md](docs/menus.md), agreed on 2027-01-01.
+
+**Decided:** this comes before friends, because it is the main idea of the app.
+
+- [x] Shuffle and choose: the app proposes random dishes, people select the ones they like, and shuffle the others again until the menu is right. The rules are in [docs/menus.md](docs/menus.md#shuffle-and-choose)
+- [ ] **This is the next step.** Keep a meal together: everyone eats the same dish when possible. Then also change the rule about places in [docs/users.md](docs/users.md#menus)
+- [ ] One algorithm with rules that can be switched on together, instead of a strategy for each `MenuType`. The first rule is variety: avoid what people ate in the last weeks
+- [ ] Rules for favourites, and for using up ingredients
+- [ ] Cooking time: on a dish, and how much of it a menu may take
+- [ ] Measure units that the app can convert to grams, also for "1 pcs" of a product
+- [ ] A shopping list for a menu: the products of all its dishes, added up. `MenuSummary` in Core is an empty start for this
+- [ ] Calories, protein, carbohydrates and fat of products, and menus that fit the calories of each user. People get different portions of the same dish
+- [ ] Budget: prices of products, and how much a menu may cost
+- To decide: whether friends, section 6, wait for all of these steps or only for the first ones
+- Only an idea, not to be built: allergies, diets and disliked food for each person
+
+## 6. Friends
 
 Users link to one another, and the owner of a menu can then only add their friends to it. The rules are in [docs/users.md](docs/users.md#friends).
 
-**Decided:** this is a large feature, so it comes after the first version of the web app. Until then the owner of a menu adds people as they can now: by name, or by email address when they have an account.
+**Decided:** this is a large feature, so it comes after the first version of the web app, and after section 5. Until then the owner of a menu adds people as they can now: by name, or by email address when they have an account.
 
-- [ ] **This is the next step.** Friend requests: ask someone by their exact email address (new table)
+- [ ] Friend requests: ask someone by their exact email address (new table)
 - [ ] Accept or refuse a request, and stop being friends. Agree first on which states a request can have, and whether someone can ask again after a refusal
 - [ ] A list of your friends with their user ids, which a new menu needs, and of the requests that wait for an answer
 - [ ] Only let the owner of a menu add friends to it, or people by name. Also when they create it. Everyone who is already in a menu keeps their place
 - [ ] Save family members without an account next to your friends, to pick them for a menu instead of typing their names again
 - [ ] Pages for all of this in the web app
 
-## 6. Mobile app
+## 7. Mobile app
 
 One app for Android and iOS, with .NET MAUI and `PieceOfCake.Client`. Why, and what it shares with the web app, is in section 3.
 
@@ -198,8 +216,6 @@ Android can be built and tried on our own computer. iOS needs a Mac to build it,
   - Private products without an owner are left over in the same way. Editors can already see and delete those on `/products`
   - `canEdit` doesn't count for private dishes now, so this page needs an exception. Add it to [docs/users.md](docs/users.md#dishes) first
 - [ ] When there are about a thousand dishes: measure how long the list of public dishes takes. If it is slow, add an index on `(Visibility, Name)` to the dishes, and a simple condition on the name to `NamedRepository`, so the database can start at the right place
-- [ ] Menu summary and shopping list
-- [ ] Diet-based menus: high-protein, vegetarian, low-carb
 - [ ] Cache the lookups in `DishService`
 - [ ] Encrypt the keys that protect the logins, for example with Azure Key Vault. Now anyone who can read our database could use them to sign in as someone else
 

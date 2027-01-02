@@ -72,6 +72,8 @@ public class MenuPeopleTests : TestsBase
         [
             await service.UpdateAsync(update, None),
             await service.GenerateDishesListAsync(_menu.Id, None),
+            await service.ShuffleCalendarAsync(_menu.Id, new() { Today = default }, None),
+            await service.UpdateCalendarAsync(_menu.Id, new() { Today = default, Days = [] }, None),
             await service.DeleteAsync(_menu.Id, None),
             await service.AddPersonAsync(_menu.Id, new(Name: "Maria"), None),
             await service.RemovePersonAsync(_menu.Id, 1, None),
@@ -143,13 +145,20 @@ public class MenuPeopleTests : TestsBase
         string lunchName = lunch.Name, dinnerName = dinner.Name;
         var owner = new UserNameDto(Owner.Id, "Owner");
 
+        // Chance decides who gets the soup and who the pie, but it is another dish for each place.
+        string LunchOf (Menu menu, int place)
+        {
+            var id = Assert.Single(menu.Calendar).MealOfTheDayTypes.Single(x => x.Id == lunch.Id).Dishes.ElementAt(place - 1).Id;
+            return $"{lunchName}: {menu.Dishes.Single(x => x.Id == id).Name.Value}";
+        }
+        Assert.NotEqual(LunchOf(_menu, 1), LunchOf(_menu, 2));
         Assert.Equal(
-            [(Title(_menu, owner), $"{lunchName}: Soup"), (Title(withoutOwner, null), $"{lunchName}: Soup")],
+            [(Title(_menu, owner), LunchOf(_menu, 1)), (Title(withoutOwner, null), LunchOf(withoutOwner, 1))],
             await Meals(Owner, today));
         Assert.Equal(
             [
-                (Title(_menu, owner), $"{lunchName}: Pie"),
-                (Title(forAnna, owner, "Holiday"), $"{lunchName}: Soup, {dinnerName}: Stew")
+                (Title(_menu, owner), LunchOf(_menu, 2)),
+                (Title(forAnna, owner, "Holiday"), $"{LunchOf(forAnna, 1)}, {dinnerName}: Stew")
             ],
             await Meals(Anna, today));
         Assert.Empty(await Meals(Anna, today.AddDays(1)));

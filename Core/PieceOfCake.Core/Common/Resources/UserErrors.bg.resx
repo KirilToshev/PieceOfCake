@@ -207,11 +207,17 @@
   <data name="MealOfTheDayTypeAlreadyExists" xml:space="preserve">
     <value>Всяко хранене може да бъде избрано само веднъж.</value>
   </data>
+  <data name="MenuDishesNotAvailable" xml:space="preserve">
+    <value>Някои от тези ястия вече не са достъпни. Разбъркайте отново, за да ги смените.</value>
+  </data>
   <data name="MenuExceedsMaxDays" xml:space="preserve">
     <value>Менюто не може да бъде за повече от {0} дни.</value>
   </data>
   <data name="MenuExceedsMaxPeople" xml:space="preserve">
     <value>Менюто не може да бъде за повече от {0} души.</value>
+  </data>
+  <data name="MenuHasChanged" xml:space="preserve">
+    <value>Междувременно менюто е било променено. Заредете страницата отново.</value>
   </data>
   <data name="MenuHasMorePeople" xml:space="preserve">
     <value>{0} души имат място в менюто. Първо премахнете {1} от тях.</value>
