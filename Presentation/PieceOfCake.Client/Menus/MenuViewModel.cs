@@ -31,7 +31,7 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
     public partial string? Error { get; private set; }
 
     /// <summary>
-    /// Everyone who eats from the menu, and its free places.
+    /// Everyone who eats from the menu, and its free places. With their numbers, because the calendar only shows those.
     /// </summary>
     [ObservableProperty]
     public partial string People { get; private set; } = "";
@@ -346,11 +346,13 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
         var people = names.Select((name, index) => names.Count(x => x == name) > 1 ? $"{name} ({index + 1})" : name).ToList();
         var today = Today;
         var days = (_proposal ?? menu.CalendarItems)
-            .Select(x => ToDay(x, people, today, isChoosing: _proposal is not null && !IsOver(menu, x))).ToList();
+            .Select(x => ToDay(x, today, isChoosing: _proposal is not null && !IsOver(menu, x))).ToList();
         var earlier = days.Where(x => x.Date < today).ToList();
 
         Menu = MenuOverview.Create(menu, session);
-        People = string.Join(", ", people);
+        // A free place has its number already, and one person doesn't need any.
+        People = string.Join(", ", names.Select((name, index) =>
+            names.Count > 1 && menu.People.Any(x => x.Place == index + 1) ? $"{index + 1}. {name}" : name));
         (EarlierDays, Days) = earlier.Count == days.Count ? ([], days) : (earlier, days[earlier.Count..]);
         IsChoosing = _proposal is not null;
         CanFill = menu.CanChange && days.Count == 0;
@@ -384,25 +386,26 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
             : null;
     }
 
-    private MenuDay ToDay(CalendarItemDto day, IReadOnlyList<string> people, DateOnly today, bool isChoosing)
+    private MenuDay ToDay(CalendarItemDto day, DateOnly today, bool isChoosing)
     {
         var date = MenuDates.Day(day.Date);
         return new(
             day.Date,
             day.Date == today ? texts["Today", date] : MenuDates.WithCapital(date),
             day.Date == today,
-            [.. day.MealOfTheDayTypeDtos.Select(meal => new MenuMeal(meal.Name, ToDishes(meal, people, isChoosing)))]);
+            [.. day.MealOfTheDayTypeDtos.Select(meal => new MenuMeal(meal.Name, ToDishes(meal, isChoosing)))]);
     }
 
-    private IReadOnlyList<MenuDish> ToDishes(MealOfTheDayTypeCalendarDto meal, IReadOnlyList<string> people, bool isChoosing)
+    private IReadOnlyList<MenuDish> ToDishes(MealOfTheDayTypeCalendarDto meal, bool isChoosing)
     {
-        var dishes = meal.Dishes.Zip(people, (dish, person) => (dish, person)).GroupBy(x => x.dish, x => x.person).ToList();
+        // There is one for each place, in that order. Numbers, because a name can be as long as an email address.
+        var dishes = meal.Dishes.Select((dish, index) => (dish, place: index + 1)).GroupBy(x => x.dish, x => x.place).ToList();
         return
         [
             .. dishes.Select(x => new MenuDish(
                 x.Key.Id,
                 x.Key.Name,
-                people.Count == 1 ? null : dishes.Count == 1 ? texts["Everyone"].Value : string.Join(", ", x),
+                dishes.Count > 1 ? string.Join(", ", x) : x.Count() > 1 ? texts["Everyone"].Value : null,
                 isChoosing ? GetChoice(x.Key.Id) : null))
         ];
     }

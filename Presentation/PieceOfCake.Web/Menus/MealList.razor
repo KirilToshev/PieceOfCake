@@ -1,4 +1,4 @@
-@* The meals of one day, with their dishes. *@
+@* The meals of one day: who eats which dish. *@
 <dl>
     @foreach (var meal in Meals)
     {
@@ -8,20 +8,22 @@
             <dd>
                 @if (dish.Choice is { } choice)
                 {
-                    <label class="choice">
-                        <input type="checkbox" @bind="choice.IsSelected" @bind:after="Chosen.InvokeAsync" />
-                        @dish.Name
-                    </label>
-                    @* In a new tab, because the proposal is gone when people leave the page. *@
-                    <a href="dishes/@dish.Id" target="_blank" aria-label="@Texts["Recipe"]: @dish.Name">@Texts["Recipe"]</a>
-                }
-                else
-                {
-                    <a href="dishes/@dish.Id">@dish.Name</a>
+                    @* Invisible and as large as the row, so people can press anywhere in it. *@
+                    <input type="checkbox" aria-label="@dish.Name" @bind="choice.IsSelected" @bind:after="Chosen.InvokeAsync" />
                 }
                 @if (dish.People is not null)
                 {
                     <small>@dish.People</small>
+                }
+                @if (dish.Choice is null)
+                {
+                    <a href="dishes/@dish.Id" class="dish">@dish.Name</a>
+                }
+                else
+                {
+                    <span class="dish">@dish.Name</span>
+                    @* In a new tab, because the proposal is gone when people leave the page. *@
+                    <a href="dishes/@dish.Id" target="_blank" aria-label="@Texts["Recipe"]: @dish.Name">@Texts["Recipe"]</a>
                 }
             </dd>
         }

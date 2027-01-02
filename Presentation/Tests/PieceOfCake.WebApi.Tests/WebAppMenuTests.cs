@@ -168,8 +168,7 @@ public class WebAppMenuTests(ApiFixture api) : IAsyncLifetime
 
         var page = await OpenMenu(_owner, menu.Id);
         Assert.Equal(("Holiday", null), (page.Menu!.Title, page.Menu.OtherOwner));
-        string[] people = ["You", "Maria", _guestEmail, "Free place 4"];
-        Assert.Equal(string.Join(", ", people), page.People);
+        Assert.Equal($"1. You, 2. Maria, 3. {_guestEmail}, Free place 4", page.People);
         Assert.Empty(page.Days);
         Assert.True(page.CanFill);
 
@@ -189,12 +188,12 @@ public class WebAppMenuTests(ApiFixture api) : IAsyncLifetime
             var dishes = Assert.Single(plannedDay.MealOfTheDayTypeDtos).Dishes.ToList();
             Assert.Equal(2, meal.Dishes.Count);
             Assert.All(meal.Dishes, dish =>
-                Assert.Equal(string.Join(", ", people.Where((_, index) => dishes[index].Id == dish.Id)), dish.People));
+                Assert.Equal(string.Join(", ", Enumerable.Range(1, 4).Where(place => dishes[place - 1].Id == dish.Id)), dish.People));
         }
     }
 
     [Fact]
-    public async Task Same_Dish_For_All_Should_Not_Repeat_The_Names()
+    public async Task Same_Dish_For_All_Should_Not_Repeat_The_Places()
     {
         var mealType = await NewMealType("Soup");
         var forTwo = await NewMenu(mealType, Today, Today, null, User(_owner), Named("Maria"));
@@ -206,6 +205,7 @@ public class WebAppMenuTests(ApiFixture api) : IAsyncLifetime
             await Fill(page);
             var dish = Assert.Single(Assert.Single(Assert.Single(page.Days).Meals).Dishes);
             Assert.Equal(("Soup", people), (dish.Name, dish.People));
+            Assert.Equal(people is null ? "You" : "1. You, 2. Maria", page.People);
         }
     }
 
@@ -374,8 +374,12 @@ public class WebAppMenuTests(ApiFixture api) : IAsyncLifetime
         Assert.Equal(2, (await OpenToday(_owner)).Menus.Count);
 
         // The same dish as in the calendar on the page of the menu.
-        async Task<Guid> OwnDishToday(IServiceProvider app, Guid id) =>
-            Assert.Single((await OpenMenu(app, id)).Days.Single(x => x.IsToday).Meals.Single().Dishes, x => x.People!.Contains("You")).Id;
+        async Task<Guid> OwnDishToday(IServiceProvider app, Guid id)
+        {
+            var page = await OpenMenu(app, id);
+            var place = Assert.Single(page.People.Split(", "), x => x.EndsWith(". You")).Split('.')[0];
+            return Assert.Single(page.Days.Single(x => x.IsToday).Meals.Single().Dishes, x => x.People!.Split(", ").Contains(place)).Id;
+        }
 
         Guid ReadDish(TodayMenu menu)
         {
@@ -401,13 +405,13 @@ public class WebAppMenuTests(ApiFixture api) : IAsyncLifetime
         Assert.Null(form.SaveError);
 
         var page = await OpenMenu(_owner, form.SavedId!.Value);
-        Assert.Equal(("Holiday", "You, Free place 2, Free place 3"), (page.Menu!.Title, page.People));
+        Assert.Equal(("Holiday", "1. You, Free place 2, Free place 3"), (page.Menu!.Title, page.People));
         await Fill(page);
 
         // The API gives the first free place, so what is already typed there moves to the other field.
         page.Places[1].NewPerson!.Text = "Ivan";
         await AddPerson(page, 3, $" {_guestEmail} ");
-        Assert.Equal(($"You, {_guestEmail}, Free place 3", $"“{_guestEmail}” is added."), (page.People, page.PersonStatus));
+        Assert.Equal(($"1. You, 2. {_guestEmail}, Free place 3", $"“{_guestEmail}” is added."), (page.People, page.PersonStatus));
         Assert.Equal([null, null, "Ivan"], page.Places.Select(x => x.NewPerson?.Text));
         Assert.Single(await OpenList(_guest));
 
@@ -418,11 +422,11 @@ public class WebAppMenuTests(ApiFixture api) : IAsyncLifetime
 
         Assert.True(page.HasFreePlace);
         await AddPerson(page, 3, "Maria");
-        Assert.Equal($"You, {_guestEmail}, Maria", page.People);
+        Assert.Equal($"1. You, 2. {_guestEmail}, 3. Maria", page.People);
         Assert.False(page.HasFreePlace);
 
         await Remove(page, 2);
-        Assert.Equal(("You, Free place 2, Maria", $"“{_guestEmail}” is removed."), (page.People, page.PersonStatus));
+        Assert.Equal(("1. You, Free place 2, 3. Maria", $"“{_guestEmail}” is removed."), (page.People, page.PersonStatus));
         Assert.Equal(("", null), (page.Places[1].NewPerson!.Text, page.Places[1].NewPerson!.Error));
         Assert.True(page.HasFreePlace);
         Assert.Empty(await OpenList(_guest));
@@ -496,7 +500,7 @@ public class WebAppMenuTests(ApiFixture api) : IAsyncLifetime
         form.NumberOfPeople = 3;
         await form.SaveCommand.ExecuteAsync(null);
         page = await OpenMenu(_owner, id);
-        Assert.Equal((0, true, "You, Maria, Free place 3"), (page.Days.Count, page.CanFill, page.People));
+        Assert.Equal((0, true, "1. You, 2. Maria, Free place 3"), (page.Days.Count, page.CanFill, page.People));
     }
 
     [Fact]
@@ -520,14 +524,14 @@ public class WebAppMenuTests(ApiFixture api) : IAsyncLifetime
         var menu = await NewMenu(await NewMealType("Soup"), Today, Today, null, User(_guest), Named("Ivan"), Named("Maria"), User(_owner));
         await Fill(await OpenMenu(_owner, menu.Id));
 
-        // Two others have the same name, so their places tell them apart.
+        // Two others have the same name, so their places tell them apart, also where the owner changes who eats.
         var forOwner = await OpenMenu(_owner, menu.Id);
-        Assert.Equal("Maria (1), Ivan, Maria (3), You", forOwner.People);
+        Assert.Equal("1. Maria, 2. Ivan, 3. Maria, 4. You", forOwner.People);
         Assert.Equal(["Maria (1)", "Ivan", "Maria (3)", "You"], forOwner.Places.Select(x => x.Name));
         Assert.Null(forOwner.Menu!.OtherOwner);
 
         var forGuest = await OpenMenu(_guest, menu.Id);
-        Assert.Equal(("Maria", "You, Ivan, Maria (3), Maria (4)"), (forGuest.Menu!.OtherOwner, forGuest.People));
+        Assert.Equal(("Maria", "1. You, 2. Ivan, 3. Maria, 4. Maria"), (forGuest.Menu!.OtherOwner, forGuest.People));
         Assert.Equal("Maria", Assert.Single((await OpenToday(_guest)).Menus).OtherOwner);
         foreach (var url in new[] { "api/menus", $"api/menus/{menu.Id}", $"api/meals?date={Today:O}" })
             Assert.DoesNotContain("@example.com", await _guest.GetRequiredService<HttpClient>().GetStringAsync(url));
@@ -571,7 +575,7 @@ public class WebAppMenuTests(ApiFixture api) : IAsyncLifetime
         await forGuest.JoinCommand.ExecuteAsync(null);
         Assert.Equal((null, true), (forGuest.JoinError, forGuest.IsJoined));
         var joined = await OpenMenu(_guest, menu.Id);
-        Assert.Equal($"{_ownerEmail}, You", joined.People);
+        Assert.Equal($"1. {_ownerEmail}, 2. You", joined.People);
         Assert.Single(joined.Days);
 
         var again = await OpenInvitation(_guest, invited.Link!);
@@ -596,7 +600,7 @@ public class WebAppMenuTests(ApiFixture api) : IAsyncLifetime
         await place.Invitation.Cancellation.DeleteCommand.ExecuteAsync(null);
         page.RemoveInvitationCommand.Execute(place);
         Assert.Equal((null, "The invitation for “Maria” is cancelled."), (page.Places[1].Invitation, page.PersonStatus));
-        Assert.Equal("You, Maria", page.People);
+        Assert.Equal("1. You, 2. Maria", page.People);
         Assert.NotNull((await OpenInvitation(_guest, second)).Error);
 
         // An invited place isn't free for others, and removing the person ends the invitation too.
@@ -605,7 +609,7 @@ public class WebAppMenuTests(ApiFixture api) : IAsyncLifetime
         Assert.Null(page.Places[1].Invitation);
         Assert.True(page.HasFreePlace);
         await page.InviteCommand.ExecuteAsync(page.Places[1]);
-        Assert.Equal((false, "You, Free place 2"), (page.HasFreePlace, page.People));
+        Assert.Equal((false, "1. You, Free place 2"), (page.HasFreePlace, page.People));
         Assert.Null((await OpenMenu(_owner, menu.Id)).Places[1].Invitation!.Link);
     }
 
@@ -615,7 +619,7 @@ public class WebAppMenuTests(ApiFixture api) : IAsyncLifetime
         var menu = await NewMenu(await NewMealType("Soup"), Today, Today, null, User(_owner), User(_guest));
 
         var page = await OpenMenu(_guest, menu.Id);
-        Assert.Equal((_ownerEmail, $"{_ownerEmail}, You"), (page.Menu!.OtherOwner, page.People));
+        Assert.Equal((_ownerEmail, $"1. {_ownerEmail}, 2. You"), (page.Menu!.OtherOwner, page.People));
         Assert.False(page.CanFill);
         Assert.Null(page.Deletion);
 
@@ -628,7 +632,7 @@ public class WebAppMenuTests(ApiFixture api) : IAsyncLifetime
         await page.LoadCommand.ExecuteAsync(menu.Id);
         Assert.StartsWith("This menu doesn't exist.", page.Error);
         Assert.Equal((null, null), (page.Menu, page.Leaving));
-        Assert.Equal("You, Free place 2", (await OpenMenu(_owner, menu.Id)).People);
+        Assert.Equal("1. You, Free place 2", (await OpenMenu(_owner, menu.Id)).People);
     }
 
     [Fact]

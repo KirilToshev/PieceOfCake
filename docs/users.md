@@ -101,7 +101,7 @@ Agreed on 2026-12-31.
 - The number of people can't be lower than the number of people with a place. The message says how many have to be removed first.
 - A user, and also a name, can only be in a menu once. Two people called Maria need different names, such as "Maria B."
 - Someone with only a name can't sign in, so they don't see the menu. The others see their dishes in the calendar.
-- Menus are private. Only the owner, the users in it and an administrator can see one. They all see who is in it: users with their display name, or their email address when they have none, and others with their name. When two people have the same name, the web app adds their places, such as "Maria (2)".
+- Menus are private. Only the owner, the users in it and an administrator can see one. They all see who is in it: users with their display name, or their email address when they have none, and others with their name. The calendar shows only the **numbers of their places**, such as "1, 2", because a name can be as long as an email address. The list of people above it says who has which number. Where the owner changes who eats, two people with the same name get their places too, such as "Maria (2)".
 - The list of menus shows your own ones and the ones you eat from, also for administrators. They open a menu of someone else by its address.
 - Users can't change a menu of someone else, but they can always remove themselves from it.
 - A user can ask **what they eat on a given date**, in all menus they are in: `GET /api/meals?date=2026-01-31`. They only get their own dishes, not those of the other people. This also counts for administrators. Menus without a calendar have no meals yet. The first page of the web app shows this for today.

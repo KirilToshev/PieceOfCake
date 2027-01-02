@@ -58,7 +58,7 @@
     <value>Administrators can't delete their account. Someone who can manage administrators has to take away your admin role first.</value>
   </data>
   <data name="AllDishesSelected" xml:space="preserve">
-    <value>All dishes are selected, so nothing changed. Clear the ones you want to replace.</value>
+    <value>All dishes are selected, so nothing changed. Press the ones you want to replace.</value>
   </data>
   <data name="AlreadyInMenu" xml:space="preserve">
     <value>You are already in this menu. The invitation is for someone else.</value>
@@ -130,7 +130,7 @@
     <value>Change password</value>
   </data>
   <data name="ChooseDishesHelp" xml:space="preserve">
-    <value>Select the dishes you like. They stay in all their meals, and a shuffle replaces the rest. Other people in this menu see nothing of it until you save.</value>
+    <value>Press a dish to select it, or to clear it. The selected ones are green and stay in all their meals, and a shuffle replaces the rest. Other people in this menu see nothing of it until you save.</value>
   </data>
   <data name="ChoosePassword" xml:space="preserve">
     <value>Choose a new password</value>

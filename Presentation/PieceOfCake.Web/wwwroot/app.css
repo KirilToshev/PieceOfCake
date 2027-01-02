@@ -6,7 +6,7 @@
     --card: light-dark(#fff, #2a2326);
     --border: light-dark(#e6d9d3, #453a3e);
     --error: light-dark(#b00020, #ff8a95);
-    --edit: light-dark(#2e7d32, #81c784);
+    --green: light-dark(#2e7d32, #81c784);
 }
 
 * {
@@ -238,6 +238,11 @@ form p {
     list-style: none;
 }
 
+/* Wide enough for who eats, the dish and its recipe on one line. */
+.cards:has(dl) {
+    grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
+}
+
 .cards :is(h2, h3) {
     margin: 0;
     font-size: 1.1rem;
@@ -265,8 +270,16 @@ form p {
     content: none;
 }
 
+/* The columns are who eats, the dish and its recipe. All rows of a card share them, so they are in line. */
 .cards dl {
+    display: grid;
+    grid-template-columns: fit-content(40%) minmax(0, 1fr) max-content;
+    column-gap: 0.75rem;
     margin: 0;
+}
+
+.cards :is(dt, dd) {
+    grid-column: 1 / -1;
 }
 
 .cards dt {
@@ -275,11 +288,19 @@ form p {
 }
 
 .cards dd {
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: baseline;
     margin: 0;
 }
 
-.cards small {
-    display: block;
+/* In a menu for one person, the dish also takes the place of who eats. */
+.cards .dish {
+    grid-column: 1 / 3;
+}
+
+.cards small + .dish {
+    grid-column-start: 2;
 }
 
 /* One dish per row. The widths are fixed, so the columns of the private and the public dishes are in line. */
@@ -354,22 +375,49 @@ form p {
     }
 }
 
-/* While choosing dishes, so the recipe and who eats it are below the name. */
-.cards dd:has(> .choice) {
+/* While choosing dishes, the whole row is a checkbox: invisible, but it gets the clicks and the focus. */
+.cards dd:has(> input) {
+    position: relative;
     margin-top: 0.25rem;
+    padding: 0.4rem 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
 }
 
-.cards dd > .choice {
-    padding: 0.25rem 0;
+.cards dd > input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
 }
 
-.cards dd > .choice input {
-    flex: none;
+.cards dd:has(> input:checked) {
+    border-color: var(--green);
+    background: color-mix(in srgb, var(--green) 35%, transparent);
 }
 
-.cards dd:has(> .choice) small {
-    display: inline;
-    margin-left: 0.5rem;
+/* The accent color is hard to read on green. */
+.cards dd > input:checked ~ a {
+    color: inherit;
+}
+
+.cards dd:has(> input:focus-visible) {
+    outline: 2px solid var(--accent);
+}
+
+/* Above the checkbox, so it still opens the recipe. */
+.cards dd > input ~ a {
+    position: relative;
+}
+
+/* High contrast themes remove the green. */
+@media (forced-colors: active) {
+    .cards dd:has(> input:checked) {
+        background: Highlight;
+    }
 }
 
 /* Stays in view below a long menu, because people shuffle several times. */
@@ -634,7 +682,7 @@ button.danger {
 }
 
 .edit {
-    background: var(--edit);
+    background: var(--green);
 }
 
 .icon {
