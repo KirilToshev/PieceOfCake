@@ -12,7 +12,8 @@ public class MenusController(IMenuService service, IResources resources)
     : CrudController<MenuGetDto, MenuCreateDto, MenuUpdateDto>(service, resources)
 {
     /// <summary>
-    /// Fills the calendar of the menu with dishes, replacing the current one.
+    /// Fills the whole calendar of the menu with random dishes and saves it, replacing the current one.
+    /// To choose the dishes first, shuffle it instead.
     /// </summary>
     [HttpPost("{id:guid}/calendar")]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -22,6 +23,39 @@ public class MenusController(IMenuService service, IResources resources)
     public async Task<ActionResult<MenuGetDto>> GenerateCalendar (Guid id, CancellationToken cancellationToken)
     {
         var result = await service.GenerateDishesListAsync(id, cancellationToken);
+        return result.IsSuccess
+            ? result.Value
+            : await FailureAsync(id, result.Error, StatusCodes.Status400BadRequest, cancellationToken);
+    }
+
+    /// <summary>
+    /// Proposes a calendar with other dishes, in place of the ones that weren't selected. This saves nothing.
+    /// Send the answer back to shuffle it again, or to save it.
+    /// </summary>
+    [HttpPost("{id:guid}/calendar/shuffle")]
+    [ProducesResponseType<CalendarItemDto[]>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<CalendarItemDto[]>> ShuffleCalendar (Guid id, CalendarShuffleDto dto, CancellationToken cancellationToken)
+    {
+        var result = await service.ShuffleCalendarAsync(id, dto, cancellationToken);
+        return result.IsSuccess
+            ? result.Value
+            : await FailureAsync(id, result.Error, StatusCodes.Status400BadRequest, cancellationToken);
+    }
+
+    /// <summary>
+    /// Saves a calendar, for example the last proposal. Everyone in the menu sees it then.
+    /// </summary>
+    [HttpPut("{id:guid}/calendar")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<MenuGetDto>> UpdateCalendar (Guid id, CalendarUpdateDto dto, CancellationToken cancellationToken)
+    {
+        var result = await service.UpdateCalendarAsync(id, dto, cancellationToken);
         return result.IsSuccess
             ? result.Value
             : await FailureAsync(id, result.Error, StatusCodes.Status400BadRequest, cancellationToken);

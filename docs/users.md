@@ -81,6 +81,7 @@ Agreed on 2026-12-31.
 ### Menus
 
 - A menu has an **owner**: the user who created it.
+- Only its owner and an administrator choose the dishes. The others see them after the owner saves, and not every attempt. The rules are in [menus.md](menus.md#shuffle-and-choose).
 - A menu can have a **name** of up to 50 characters, to tell menus apart. It is optional, and two menus can have the same one. A new name keeps the calendar. A change of the period, the number of people or the meal types empties it.
 - A new menu gets a list of the **people who eat from it**. Each of them is a registered **user**, or only a **name** for someone without an account, such as a child. The number of people is the length of that list, unless the owner asks for more places.
 - Meal types have an **order**, from the first meal of the day to the last. Someone with `canEdit` decides it for everyone, and a new one comes last. The apps show meals in this order, and a menu is planned in it, so what is left of lunch is for dinner. Moving a meal type later doesn't change the dishes in a calendar that is already there.

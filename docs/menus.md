@@ -1,20 +1,18 @@
 # Menus
 
-How the app plans a menu, and how it should get better at it. Agreed on 2027-01-01, and nothing of it is built yet. Add new questions here until they are answered. The steps are in [TODO.md](../TODO.md), and who can see and change a menu is in [users.md](users.md#menus).
+How the app plans a menu, and how it should get better at it. Agreed on 2027-01-01. Shuffle and choose is built, the rest is not. Add new questions here until they are answered. The steps are in [TODO.md](../TODO.md), and who can see and change a menu is in [users.md](users.md#menus).
 
 The main idea of the app is to free people from having to decide, every single day, what to eat. Every setting is one more decision, so people set things like their calories once, and each new menu uses them.
 
 ## How it works now
 
-`Menu.GenerateCalendar` loads the public dishes and the private ones of the menu's owner. `DefaultMenuCalculationStrategy` then goes through each day, meal and person, and gives out the servings of one dish before it takes the next. So leftovers carry into later meals.
+`Menu.Shuffle` loads the public dishes and the private ones of the menu's owner. `DefaultMenuCalculationStrategy` then goes through each day, meal and person that has no dish yet. They first get what is left of an earlier dish that suits the meal, the oldest first. Without leftovers, the next dish is cooked. Chance decides which one, see the order [below](#shuffle-and-choose).
 
 What people still have to correct themselves:
 
-- Nothing sets the order of the dishes, so in practice every menu starts with the same ones.
 - With 3 or 4 people, about 70% of the meals have two dishes, so someone has to cook twice. This was tried with the starting dishes.
-- Once the calendar is full, nobody can replace a dish they don't like.
 
-## First improvement: shuffle and choose
+## Shuffle and choose
 
 People build their menu by shuffling until they like all of it:
 
@@ -30,9 +28,19 @@ People build their menu by shuffling until they like all of it:
 The rules:
 
 - People select a **dish in the whole menu**, not a single meal. It stays in all its meals, also where its leftovers are eaten, on the same days.
-- A dish that wasn't selected only **comes back** in the next shuffle when there are no other dishes left for that meal. Otherwise people keep seeing what they just refused.
+- A dish that wasn't selected only **comes back** in the next shuffle when there are no other dishes left for that meal. Otherwise people keep seeing what they just refused. So each shuffle takes the dishes for a meal in this order, and starts again when all of them had their turn:
+  1. dishes that aren't in the menu
+  2. dishes that are in it anyway: the selected ones, and those of the days before today
+  3. the ones that people just refused. They do get a turn, because in a small library the same dish would otherwise be there all week.
 - The menu is only **saved when the user accepts it**, so the others in the menu don't see every attempt on their first page.
-- People can **shuffle again later**, also when the menu has already started. The days before today stay as they are.
+- People can **shuffle again later**, also when the menu has already started. The days before today stay as they are. All dishes are selected then, because people chose them before. So to replace one dish, they only clear that one.
+
+How it works:
+
+- `POST /api/menus/{id}/calendar/shuffle` answers with a proposal and saves nothing. The app sends back what it shows, with the selected dishes, for the next one. So the server doesn't have to remember proposals, but one is gone when people leave the page.
+- `PUT /api/menus/{id}/calendar` saves the proposal. It only accepts dishes that are public, belong to the owner, or are in the menu already. Otherwise someone could open the private recipes of others by adding them to a menu.
+- The app sends the date of today, because it can already be tomorrow for the server.
+- `POST /api/menus/{id}/calendar` fills and saves the whole menu at once. The web app doesn't use it anymore.
 
 ## Later: one algorithm with rules
 

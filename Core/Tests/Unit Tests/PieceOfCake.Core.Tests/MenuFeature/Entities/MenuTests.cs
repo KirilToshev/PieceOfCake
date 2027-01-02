@@ -400,13 +400,15 @@ public class MenuTests : TestsBase
 
         var meals = Assert.Single(menu.Calendar).MealOfTheDayTypes.ToList();
         Assert.Equal([lunch.Id, dinner.Id], meals.Select(x => x.Id));
-        Assert.Equal([soup.Id, soup.Id], meals[0].Dishes.Select(x => x.Id));
-        Assert.Equal([soup.Id, stew.Id], meals[1].Dishes.Select(x => x.Id));
+        // Chance decides which of them comes first.
+        var (first, second) = meals[0].Dishes.First().Id == soup.Id ? (soup, stew) : (stew, soup);
+        Assert.Equal([first.Id, first.Id], meals[0].Dishes.Select(x => x.Id));
+        Assert.Equal([first.Id, second.Id], meals[1].Dishes.Select(x => x.Id));
 
         // Another order later doesn't change who eats what.
         var today = DateOnly.FromDateTime(DateTime.Now);
-        Assert.Equal([(lunch, soup), (dinner, stew)], menu.GetMeals(people[1].UserId!.Value, today));
+        Assert.Equal([(lunch, first), (dinner, second)], menu.GetMeals(people[1].UserId!.Value, today));
         MealOfTheDayType.Arrange([dinner, lunch]);
-        Assert.Equal([(dinner, stew), (lunch, soup)], menu.GetMeals(people[1].UserId!.Value, today));
+        Assert.Equal([(dinner, second), (lunch, first)], menu.GetMeals(people[1].UserId!.Value, today));
     }
 }

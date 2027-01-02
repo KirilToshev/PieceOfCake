@@ -175,9 +175,18 @@ Authorization: Bearer {{login.response.body.$.accessToken}}
 POST {{host}}/api/invitations/{{invitation.response.body.$.code}}/accept
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
-### Fill the calendar of the menu
+### Fill the calendar of the menu with random dishes, and save it
 POST {{host}}/api/menus/{{id}}/calendar
 Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Propose other dishes from this date on. Saves nothing. To keep some, add their ids as "selectedDishes"
+POST {{host}}/api/menus/{{id}}/calendar/shuffle
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "today": "2026-01-01"
+}
 
 ### What you eat on a date, in all menus you are in
 GET {{host}}/api/meals?date=2026-01-02

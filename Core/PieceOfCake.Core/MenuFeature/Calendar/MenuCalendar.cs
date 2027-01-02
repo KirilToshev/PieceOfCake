@@ -1,73 +1,68 @@
 ﻿using PieceOfCake.Core.DishFeature.Entities;
 using PieceOfCake.Core.MenuFeature.ValueObjects;
-using System.Collections;
 
 namespace PieceOfCake.Core.MenuFeature.Calendar;
-public class MenuCalendar : IEnumerable<KeyValuePair<DateOnly, IDictionary<MealOfTheDayType, Dish[]>>>
-{
-    private readonly Dictionary<DateOnly, IDictionary<MealOfTheDayType, Dish[]>> _calendar;
 
+/// <summary>
+/// The calendar of a menu while it is planned: a dish for each day, meal and person, or nothing yet.
+/// </summary>
+public class MenuCalendar
+{
+    private readonly TimePeriod _duration;
+    private readonly Dictionary<(DateOnly Date, Guid MealOfTheDayTypeId), Dish?[]> _meals = [];
+
+    /// <param name="mealOfTheDayTypes">In the order of the day, because they are planned in it.</param>
     public MenuCalendar (
         TimePeriod duration,
         ushort numberOfPeople,
         IEnumerable<MealOfTheDayType> mealOfTheDayTypes)
     {
-        _calendar = new Dictionary<DateOnly, IDictionary<MealOfTheDayType, Dish[]>>(duration.DaysDifference);
-        foreach (var day in duration)
-        {
-            _calendar.Add(day, new Dictionary<MealOfTheDayType, Dish[]>(mealOfTheDayTypes.Count()));
-            foreach (var mealType in mealOfTheDayTypes)
-            {
-
-                _calendar[day].Add(mealType, new Dish[numberOfPeople]);
-            }
-        }
-
-        MealOfTheDayTypes = mealOfTheDayTypes.ToHashSet();
+        _duration = duration;
         NumberOfPeople = numberOfPeople;
+        MealOfTheDayTypes = mealOfTheDayTypes.ToList();
+        foreach (var date in duration)
+            foreach (var mealType in MealOfTheDayTypes)
+                _meals.Add((date, mealType.Id), new Dish?[numberOfPeople]);
     }
 
     public ushort NumberOfPeople { get; }
 
-    public HashSet<MealOfTheDayType> MealOfTheDayTypes { get; }
+    public IReadOnlyList<MealOfTheDayType> MealOfTheDayTypes { get; }
 
-    public Dish this[DateOnly date, MealOfTheDayType mealOfTheDayType, ushort personIndex]
+    public Dish? this[DateOnly date, Guid mealOfTheDayTypeId, int personIndex]
     {
-        get => _calendar[date][mealOfTheDayType][personIndex];
-        set => _calendar[date][mealOfTheDayType][personIndex] = value;
+        get => _meals[(date, mealOfTheDayTypeId)][personIndex];
+        set => _meals[(date, mealOfTheDayTypeId)][personIndex] = value;
     }
 
-    public IEnumerable<CalendarItem> Calendar
-    {
-        get
+    /// <summary>
+    /// The dishes it has already, each of them once.
+    /// </summary>
+    public IReadOnlySet<Dish> Dishes => _meals.Values.SelectMany(x => x).OfType<Dish>().ToHashSet();
+
+    /// <summary>
+    /// The places that still need a dish, in the order in which people eat.
+    /// </summary>
+    public IReadOnlyList<(DateOnly Date, MealOfTheDayType MealOfTheDayType, int PersonIndex)> EmptyPlaces =>
+    [
+        .. from date in _duration
+           from mealType in MealOfTheDayTypes
+           from personIndex in Enumerable.Range(0, NumberOfPeople)
+           where this[date, mealType.Id, personIndex] is null
+           select (date, mealType, personIndex)
+    ];
+
+    /// <summary>
+    /// What a menu stores. Only for a calendar without empty places.
+    /// </summary>
+    public IReadOnlyCollection<CalendarItem> Calendar =>
+        _duration.Select(date => new CalendarItem
         {
-            var selection = _calendar.Select(kv => new CalendarItem
+            Date = date,
+            MealOfTheDayTypes = MealOfTheDayTypes.Select(mealType => new MealOfTheDayTypeInCalendar
             {
-                Date = kv.Key,
-                MealOfTheDayTypes = kv.Value.Select(x => new MealOfTheDayTypeInCalendar()
-                {
-                    Id = x.Key.Id,
-                    Dishes = x.Value.Select(y => new DishInCalendar()
-                    {
-                        Id = y.Id
-                    }).ToList()
-                }).ToList()
-            }).ToList();
-
-            return selection;
-        }
-    }
-
-    public IEnumerator<KeyValuePair<DateOnly, IDictionary<MealOfTheDayType, Dish[]>>> GetEnumerator ()
-    {
-        foreach (var kvPair in _calendar)
-        {
-            yield return kvPair;
-        }
-    }
-
-    IEnumerator IEnumerable.GetEnumerator ()
-    {
-        return GetEnumerator();
-    }
+                Id = mealType.Id,
+                Dishes = _meals[(date, mealType.Id)].Select(dish => new DishInCalendar { Id = dish!.Id }).ToList()
+            }).ToList()
+        }).ToList();
 }

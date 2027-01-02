@@ -1,3 +1,5 @@
+using NSubstitute;
+using PieceOfCake.Core.DishFeature.Entities;
 using PieceOfCake.Core.MenuFeature.CalculationStrategies;
 using PieceOfCake.Core.MenuFeature.Calendar;
 using PieceOfCake.Tests.Common;
@@ -10,6 +12,12 @@ public class DefaultMenuCalculationStrategyTests : TestsBase
     private IDishFakes _dishFakes;
     private ITimePeriodFakes _timePeriodFakes;
     private IMealOfTheDayTypeFakes _mealOfTheDayTypeFakes;
+
+    /// <summary>
+    /// Always gives 0, so the dishes stay in the order of the test.
+    /// </summary>
+    private readonly Random _sameOrder = Substitute.For<Random>();
+    private readonly HashSet<Guid> _nothingRefused = [];
 
     public DefaultMenuCalculationStrategyTests() 
     {
@@ -36,8 +44,8 @@ public class DefaultMenuCalculationStrategyTests : TestsBase
                 _mealOfTheDayTypeFakes.Dinner
             });
 
-        var sut = new DefaultMenuCalculationStrategy(Resources);
-        var result = sut.Calculate(menuCalendar, dishes);
+        var sut = new DefaultMenuCalculationStrategy(Resources, _sameOrder);
+        var result = sut.Calculate(menuCalendar, dishes, _nothingRefused);
 
         Assert.True(result.IsFailure);
         Assert.Equal($"Add a dish for these meals first: {_mealOfTheDayTypeFakes.Lunch.Name}, {_mealOfTheDayTypeFakes.Dinner.Name}.", result.Error);
@@ -52,8 +60,8 @@ public class DefaultMenuCalculationStrategyTests : TestsBase
             numberOfPeople,
             new[] { _mealOfTheDayTypeFakes.Lunch });
 
-        var sut = new DefaultMenuCalculationStrategy(Resources);
-        var result = sut.Calculate(menuCalendar, []);
+        var sut = new DefaultMenuCalculationStrategy(Resources, _sameOrder);
+        var result = sut.Calculate(menuCalendar, [], _nothingRefused);
 
         Assert.True(result.IsFailure);
         Assert.Equal($"Add a dish for these meals first: {_mealOfTheDayTypeFakes.Lunch.Name}.", result.Error);
@@ -75,8 +83,8 @@ public class DefaultMenuCalculationStrategyTests : TestsBase
                 _mealOfTheDayTypeFakes.Breakfast
             });
 
-        var sut = new DefaultMenuCalculationStrategy(Resources);
-        var result = sut.Calculate(menuCalendar, dishes);
+        var sut = new DefaultMenuCalculationStrategy(Resources, _sameOrder);
+        var result = sut.Calculate(menuCalendar, dishes, _nothingRefused);
 
         Assert.Single(result.Value);
         var calendarItem = result.Value.FirstOrDefault()!;
@@ -139,8 +147,8 @@ public class DefaultMenuCalculationStrategyTests : TestsBase
             dinnerDish
         };
 
-        var sut = new DefaultMenuCalculationStrategy(Resources);
-        var result = sut.Calculate(menuCalendar, dishes);
+        var sut = new DefaultMenuCalculationStrategy(Resources, _sameOrder);
+        var result = sut.Calculate(menuCalendar, dishes, _nothingRefused);
 
         Assert.Equal(2, result.Value.Count());
         foreach ( var calendarItem in result.Value )
@@ -168,12 +176,12 @@ public class DefaultMenuCalculationStrategyTests : TestsBase
     /// 1|  lunchAndDinnerDish3Servings|  lunchAndDinnerDish2Servings|
     /// -|------------Lunch------------|-----------Dinner------------|
     /// D|1.Person 1                   |1.Person 1                   |
-    /// a|  lunchAndDinnerDish2Servings|  dinnerDish                 |
+    /// a|  lunchAndDinnerDish2Servings|  lunchAndDinnerDish3Servings|
     /// y|2.Person 2                   |2.Person 2                   |
     /// 2|  lunchAndDinnerDish3Servings|  lunchAndDinnerDish3Servings|
     /// -|------------Lunch------------|-----------Dinner------------|
     /// D|1.Person 1                   |1.Person 1                   |
-    /// a|  lunchAndDinnerDish3Servings|  lunchAndDinnerDish2Servings|
+    /// a|  lunchAndDinnerDish2Servings|  dinnerDish                 |
     /// y|2.Person 2                   |2.Person 2                   |
     /// 3|  lunchAndDinnerDish2Servings|  dinnerDish                 |
     /// -|-----------------------------|-----------------------------|
@@ -196,8 +204,8 @@ public class DefaultMenuCalculationStrategyTests : TestsBase
                 _mealOfTheDayTypeFakes.Dinner
             });
 
-        var sut = new DefaultMenuCalculationStrategy(Resources);
-        var result = sut.Calculate(menuCalendar, dishes);
+        var sut = new DefaultMenuCalculationStrategy(Resources, _sameOrder);
+        var result = sut.Calculate(menuCalendar, dishes, _nothingRefused);
         int dishesServingsIndex = 0;
         var expectedServings = new[]
         {
@@ -207,11 +215,11 @@ public class DefaultMenuCalculationStrategyTests : TestsBase
             lunchAndDinnerDish2Servings,
             lunchAndDinnerDish2Servings,
             lunchAndDinnerDish3Servings,
+            lunchAndDinnerDish3Servings,
+            lunchAndDinnerDish3Servings,
+            lunchAndDinnerDish2Servings,
+            lunchAndDinnerDish2Servings,
             dinnerDish,
-            lunchAndDinnerDish3Servings,
-            lunchAndDinnerDish3Servings,
-            lunchAndDinnerDish2Servings,
-            lunchAndDinnerDish2Servings,
             dinnerDish,
         };
 
@@ -259,8 +267,8 @@ public class DefaultMenuCalculationStrategyTests : TestsBase
                 _mealOfTheDayTypeFakes.Dinner
             });
 
-        var sut = new DefaultMenuCalculationStrategy(Resources);
-        var result = sut.Calculate(menuCalendar, dishes);
+        var sut = new DefaultMenuCalculationStrategy(Resources, _sameOrder);
+        var result = sut.Calculate(menuCalendar, dishes, _nothingRefused);
         int dishesServingsIndex = 0;
         var expectedServings = new[]
         {
@@ -286,5 +294,52 @@ public class DefaultMenuCalculationStrategyTests : TestsBase
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// One person, one meal a day and one serving for each dish, so the result is a dish for each of the three days.
+    /// </summary>
+    private string PlanThreeLunches (Dish? onFirstDay, Dish[] dishes, params Dish[] refused)
+    {
+        var (period, lunch) = (_timePeriodFakes.ThreeDays, _mealOfTheDayTypeFakes.Lunch);
+        var calendar = new MenuCalendar(period, 1, [lunch]);
+        calendar[period.StartDate, lunch.Id, 0] = onFirstDay;
+
+        var result = new DefaultMenuCalculationStrategy(Resources, _sameOrder)
+            .Calculate(calendar, dishes, refused.Select(x => x.Id).ToHashSet());
+
+        var names = dishes.Append(onFirstDay).OfType<Dish>().DistinctBy(x => x.Id).ToDictionary(x => x.Id, x => x.Name.Value);
+        return string.Join(", ", result.Value.Select(day => names[Assert.Single(Assert.Single(day.MealOfTheDayTypes).Dishes).Id]));
+    }
+
+    [Fact]
+    public void Kept_Dishes_Should_Stay_And_Refused_Ones_Should_Come_Last ()
+    {
+        Dish NewLunch (string name) => _dishFakes.Create(name, servingSize: 1, mealOfTheDayTypes: [_mealOfTheDayTypeFakes.Lunch]);
+        var (soup, pie, stew, salad) = (NewLunch("Soup"), NewLunch("Pie"), NewLunch("Stew"), NewLunch("Salad"));
+
+        // New dishes come before the kept one and the refused one.
+        Assert.Equal("Soup, Stew, Salad", PlanThreeLunches(soup, [pie, soup, stew, salad], refused: pie));
+        // The kept one is another dish for this meal, so it also comes before the refused one.
+        Assert.Equal("Soup, Stew, Soup", PlanThreeLunches(soup, [pie, soup, stew], refused: pie));
+        // After all others had their turn the refused one is back, so nobody eats the same all week.
+        Assert.Equal("Soup, Soup, Pie", PlanThreeLunches(soup, [pie, soup], refused: pie));
+        Assert.Equal("Stew, Pie, Soup", PlanThreeLunches(null, [pie, soup, stew], refused: [pie, soup]));
+        Assert.Equal("Pie, Pie, Pie", PlanThreeLunches(null, [pie], refused: pie));
+        // A menu can have a dish that it may no longer be planned with.
+        Assert.Equal("Soup, Pie, Stew", PlanThreeLunches(soup, [pie, stew]));
+    }
+
+    [Fact]
+    public void Order_Of_The_Dishes_Should_Be_Random ()
+    {
+        var dishes = Enumerable.Range(1, 9)
+            .Select(x => _dishFakes.Create($"Dish {x}", servingSize: 1, mealOfTheDayTypes: [_mealOfTheDayTypeFakes.Lunch])).ToArray();
+        string Plan (int seed) => string.Join(", ", new DefaultMenuCalculationStrategy(Resources, new Random(seed))
+            .Calculate(new MenuCalendar(_timePeriodFakes.ThreeDays, 3, [_mealOfTheDayTypeFakes.Lunch]), dishes, _nothingRefused).Value
+            .SelectMany(day => day.MealOfTheDayTypes).SelectMany(meal => meal.Dishes).Select(dish => dish.Id));
+
+        Assert.Equal(Plan(1), Plan(1));
+        Assert.Equal(5, Enumerable.Range(1, 5).Select(Plan).Distinct().Count());
     }
 }

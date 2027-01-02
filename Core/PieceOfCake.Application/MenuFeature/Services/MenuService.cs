@@ -163,6 +163,36 @@ public class MenuService : BaseService<IMenuRepository, Menu>, IMenuService
     }
 
     /// <summary>
+    /// Proposes other dishes. Saves nothing, so the other people in the menu don't see every attempt.
+    /// </summary>
+    public async Task<Result<CalendarItemDto[]>> ShuffleCalendarAsync (Guid id, CalendarShuffleDto dto, CancellationToken cancellationToken)
+    {
+        var menuResult = await GetEntityAsync(id, cancellationToken).Bind(CheckOwner);
+        if (menuResult.IsFailure)
+            return menuResult.ConvertFailure<CalendarItemDto[]>();
+        var menu = menuResult.Value;
+
+        return await menu.Shuffle(dto.Days.MapToCalendar(), dto.SelectedDishes, dto.Today, UnitOfWork.DishRepository, I18N, cancellationToken)
+            .Map(proposal => proposal.Calendar.Select(day => day.MapToDto(menu.MealOfTheDayTypes, proposal.Dishes)).ToArray());
+    }
+
+    /// <summary>
+    /// Saves the calendar that the owner chose.
+    /// </summary>
+    public async Task<Result<MenuGetDto>> UpdateCalendarAsync (Guid id, CalendarUpdateDto dto, CancellationToken cancellationToken)
+    {
+        return await GetEntityAsync(id, cancellationToken)
+            .Bind(CheckOwner)
+            .Bind(menu => menu.AcceptProposal(dto.Days.MapToCalendar(), dto.Today, UnitOfWork.DishRepository, I18N, cancellationToken))
+            .Map(async menu =>
+            {
+                Repository.Update(menu);
+                await UnitOfWork.SaveAsync(cancellationToken);
+                return MapToGetDto(menu, menu.MealOfTheDayTypes, menu.Dishes, await GetNames(cancellationToken, menu));
+            });
+    }
+
+    /// <summary>
     /// Adds a user by their exact email address, or someone without an account by name, when the menu has a free place.
     /// </summary>
     public async Task<Result<MenuGetDto>> AddPersonAsync (Guid id, MenuPersonAddDto dto, CancellationToken cancellationToken)

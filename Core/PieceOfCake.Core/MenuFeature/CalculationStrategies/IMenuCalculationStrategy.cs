@@ -5,5 +5,13 @@ using PieceOfCake.Core.MenuFeature.Calendar;
 namespace PieceOfCake.Core.MenuFeature.CalculationStrategies;
 public interface IMenuCalculationStrategy
 {
-    Result<IEnumerable<CalendarItem>> Calculate (MenuCalendar calendar, IEnumerable<Dish> dishes);
+    /// <summary>
+    /// Fills the empty places of a calendar. The dishes that it has already stay where they are.
+    /// </summary>
+    /// <param name="dishes">What the menu may be planned from.</param>
+    /// <param name="refusedDishes">The ids of the dishes that people just chose to replace.</param>
+    Result<IReadOnlyCollection<CalendarItem>> Calculate (
+        MenuCalendar calendar,
+        IReadOnlyCollection<Dish> dishes,
+        IReadOnlySet<Guid> refusedDishes);
 }

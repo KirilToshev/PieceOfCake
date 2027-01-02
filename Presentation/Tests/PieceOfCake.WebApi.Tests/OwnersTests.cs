@@ -207,6 +207,39 @@ public class OwnersTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Calendar_Should_Not_Open_Private_Dishes_Of_Others ()
+    {
+        var created = await _admin.PostAsJsonAsync("/api/meal-of-the-day-types", new { name = $"Meal {Guid.NewGuid():N}"[..20] });
+        var mealTypeId = (await Read<MealOfTheDayTypeDto>(created, HttpStatusCode.Created)).Id;
+        var secret = await Read<DishDto>(await _owner.PostAsJsonAsync("/api/dishes", await api.NewDish("Secret", mealTypeId)), HttpStatusCode.Created);
+        var soup = await Read<DishDto>(await _someoneElse.PostAsJsonAsync("/api/dishes", await api.NewDish("Soup", mealTypeId)), HttpStatusCode.Created);
+        var menu = await Read<MenuGetDto>(await _someoneElse.PostAsJsonAsync("/api/menus", new
+        {
+            startDate = "2026-01-01", endDate = "2026-01-01", mealOfTheDayTypes = new[] { mealTypeId }, people = new[] { new { name = "Maria" } }
+        }), HttpStatusCode.Created);
+        var url = $"/api/menus/{menu.Id}/calendar";
+        object Calendar (params object?[] meals) =>
+            new { today = "2026-01-01", selectedDishes = new[] { secret.Id }, days = new[] { new { date = "2026-01-01", meals } } };
+        object Lunch (Guid dishId) => new { mealOfTheDayTypeId = mealTypeId, dishes = new[] { dishId } };
+
+        var refused = await Read<ProblemDetails>(await _someoneElse.PutAsJsonAsync(url, Calendar(Lunch(secret.Id))), HttpStatusCode.BadRequest);
+        Assert.Equal("Some of these dishes are not available anymore. Shuffle again to replace them.", refused.Detail);
+        await Read<ProblemDetails>(await _someoneElse.GetAsync($"/api/dishes/{secret.Id}"), HttpStatusCode.NotFound);
+
+        // An incomplete calendar is refused too, and isn't an error of the server.
+        foreach (var wrong in new[] { Calendar(), Calendar([null]) })
+            foreach (var response in new[] { await _someoneElse.PutAsJsonAsync(url, wrong), await _someoneElse.PostAsJsonAsync($"{url}/shuffle", wrong) })
+                Assert.Contains("The menu was changed", (await Read<ProblemDetails>(response, HttpStatusCode.BadRequest)).Detail);
+
+        // The answer has no secret dish, although it was sent as a selected one.
+        var proposal = await Read<CalendarItemDto[]>(await _someoneElse.PostAsJsonAsync($"{url}/shuffle", Calendar(Lunch(secret.Id))), HttpStatusCode.OK);
+        Assert.Equal((soup.Id, "Soup"), Assert.Single(proposal.SelectMany(x => x.MealOfTheDayTypeDtos).SelectMany(x => x.Dishes).Select(x => (x.Id, x.Name))));
+        Assert.Empty((await _someoneElse.GetFromJsonAsync<MenuGetDto>($"/api/menus/{menu.Id}"))!.CalendarItems);
+        var saved = await Read<MenuGetDto>(await _someoneElse.PutAsJsonAsync(url, Calendar(Lunch(soup.Id))), HttpStatusCode.OK);
+        Assert.Single(saved.CalendarItems);
+    }
+
+    [Fact]
     public async Task Starting_Dish_Should_Only_Be_Changed_With_The_Claim ()
     {
         var id = await api.FindStartingDish();
@@ -231,7 +264,9 @@ public class OwnersTests(ApiFixture api) : IAsyncLifetime
         foreach (var refused in new[]
         {
             await someoneElse.GetAsync(url), await someoneElse.PutAsJsonAsync(url, update),
-            await someoneElse.PostAsync($"{url}/calendar", null), await someoneElse.DeleteAsync(url)
+            await someoneElse.PostAsync($"{url}/calendar", null), await someoneElse.DeleteAsync(url),
+            await someoneElse.PostAsJsonAsync($"{url}/calendar/shuffle", new { today = "2026-01-01" }),
+            await someoneElse.PutAsJsonAsync($"{url}/calendar", new { today = "2026-01-01", days = Array.Empty<object>() })
         })
             await Read<ProblemDetails>(refused, HttpStatusCode.NotFound);
         Assert.DoesNotContain(menu.Id, (await someoneElse.GetFromJsonAsync<MenuGetDto[]>("/api/menus"))!.Select(x => x.Id));
@@ -266,6 +301,8 @@ public class OwnersTests(ApiFixture api) : IAsyncLifetime
         {
             await _someoneElse.PutAsJsonAsync(url, WithId(body, menu.Id)), await _someoneElse.DeleteAsync(url),
             await _someoneElse.PostAsync($"{url}/calendar", null), await _someoneElse.DeleteAsync($"{url}/people/2"),
+            await _someoneElse.PostAsJsonAsync($"{url}/calendar/shuffle", new { today = "2026-01-01" }),
+            await _someoneElse.PutAsJsonAsync($"{url}/calendar", new { today = "2026-01-01", days = Array.Empty<object>() }),
             await _someoneElse.PostAsJsonAsync($"{url}/people", new { name = "Ivan" })
         })
             await Read<ProblemDetails>(refused, HttpStatusCode.Forbidden);
