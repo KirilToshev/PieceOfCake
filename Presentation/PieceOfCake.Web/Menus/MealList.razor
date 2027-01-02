@@ -11,14 +11,14 @@
                     @* Invisible and as large as the row, so people can press anywhere in it. *@
                     <input type="checkbox" aria-label="@dish.Name" @ref="_checkboxes[(mealIndex, row)]" @bind="choice.IsSelected" />
                 }
-                @if (dish is { ForEveryone: { } forEveryone, Choice: { } rowChoice })
+                @if (dish.ForEveryone is { } forEveryone)
                 {
-                    <div class="who">
-                        @* Above the checkbox, so a click has to do the same. *@
-                        <small @onclick="() => rowChoice.IsSelected = !rowChoice.IsSelected">@dish.People</small>
+                    @* The name lets the browser close the others. The key closes it when a shuffle brings another dish. *@
+                    <details class="who" name="who" @key="forEveryone">
+                        <summary>@dish.People</summary>
                         <button type="button" aria-label="@Texts["ApplyToEveryone"]: @dish.Name"
                                 @onclick="() => ApplyAsync(forEveryone, mealIndex)">@Texts["ApplyToEveryone"]</button>
-                    </div>
+                    </details>
                 }
                 else if (dish.People is not null)
                 {

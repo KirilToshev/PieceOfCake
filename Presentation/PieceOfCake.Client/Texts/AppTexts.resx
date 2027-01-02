@@ -67,7 +67,7 @@
     <value>Apply to everyone</value>
   </data>
   <data name="ApplyToEveryoneHelp" xml:space="preserve">
-    <value>To give a dish to everyone at a meal, point at its numbers, or press them on a phone.</value>
+    <value>To give a dish to everyone at a meal, press its numbers.</value>
   </data>
   <data name="Approve" xml:space="preserve">
     <value>Approve</value>

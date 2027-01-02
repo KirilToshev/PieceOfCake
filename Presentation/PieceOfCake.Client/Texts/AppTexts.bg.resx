@@ -67,7 +67,7 @@
     <value>Приложи за всички</value>
   </data>
   <data name="ApplyToEveryoneHelp" xml:space="preserve">
-    <value>За да дадете едно ястие на всички в дадено хранене, задръжте мишката върху номерата му или ги натиснете, ако сте на телефон.</value>
+    <value>За да дадете едно ястие на всички в дадено хранене, натиснете номерата му.</value>
   </data>
   <data name="Approve" xml:space="preserve">
     <value>Одобряване</value>
