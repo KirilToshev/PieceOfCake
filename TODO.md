@@ -162,8 +162,8 @@ The point of the app is that nobody has to decide every day what to eat. The cal
 
 **Decided:** this comes before friends, because it is the main idea of the app.
 
-- [ ] **This is the next step.** Shuffle and choose: the app proposes random dishes, people select the ones they like, and shuffle the others again until the menu is right. The rules are in [docs/menus.md](docs/menus.md#first-improvement-shuffle-and-choose)
-- [ ] Keep a meal together: everyone eats the same dish when possible. Then also change the rule about places in [docs/users.md](docs/users.md#menus)
+- [x] Shuffle and choose: the app proposes random dishes, people select the ones they like, and shuffle the others again until the menu is right. The rules are in [docs/menus.md](docs/menus.md#shuffle-and-choose)
+- [ ] **This is the next step.** Keep a meal together: everyone eats the same dish when possible. Then also change the rule about places in [docs/users.md](docs/users.md#menus)
 - [ ] One algorithm with rules that can be switched on together, instead of a strategy for each `MenuType`. The first rule is variety: avoid what people ate in the last weeks
 - [ ] Rules for favourites, and for using up ingredients
 - [ ] Cooking time: on a dish, and how much of it a menu may take

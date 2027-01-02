@@ -57,6 +57,9 @@
   <data name="AdminKeepsAccount" xml:space="preserve">
     <value>Administrators can't delete their account. Someone who can manage administrators has to take away your admin role first.</value>
   </data>
+  <data name="AllDishesSelected" xml:space="preserve">
+    <value>All dishes are selected, so nothing changed. Clear the ones you want to replace.</value>
+  </data>
   <data name="AlreadyInMenu" xml:space="preserve">
     <value>You are already in this menu. The invitation is for someone else.</value>
   </data>
@@ -111,6 +114,9 @@
   <data name="ChangeDish" xml:space="preserve">
     <value>Change the dish</value>
   </data>
+  <data name="ChangeDishes" xml:space="preserve">
+    <value>Change the dishes</value>
+  </data>
   <data name="ChangeEndsApproval" xml:space="preserve">
     <value>This dish is public. When you change the recipe or add a picture, it becomes private, and you have to ask for approval again.</value>
   </data>
@@ -122,6 +128,9 @@
   </data>
   <data name="ChangePassword" xml:space="preserve">
     <value>Change password</value>
+  </data>
+  <data name="ChooseDishesHelp" xml:space="preserve">
+    <value>Select the dishes you like. They stay in all their meals, and a shuffle replaces the rest. Other people in this menu see nothing of it until you save.</value>
   </data>
   <data name="ChoosePassword" xml:space="preserve">
     <value>Choose a new password</value>
@@ -182,6 +191,9 @@
   </data>
   <data name="Dish" xml:space="preserve">
     <value>Dish</value>
+  </data>
+  <data name="DishesSaved" xml:space="preserve">
+    <value>The dishes are saved.</value>
   </data>
   <data name="DishNotFound" xml:space="preserve">
     <value>This dish doesn't exist. Maybe someone deleted it.</value>
@@ -366,6 +378,9 @@
   <data name="NoDishesToReview" xml:space="preserve">
     <value>No dish waits for approval.</value>
   </data>
+  <data name="NoOtherDishes" xml:space="preserve">
+    <value>There are no other dishes for these meals yet, so nothing changed.</value>
+  </data>
   <data name="NoOwner" xml:space="preserve">
     <value>Without an owner</value>
   </data>
@@ -486,6 +501,9 @@
   <data name="Quantity" xml:space="preserve">
     <value>Quantity</value>
   </data>
+  <data name="Recipe" xml:space="preserve">
+    <value>Recipe</value>
+  </data>
   <data name="Reject" xml:space="preserve">
     <value>Reject</value>
   </data>
@@ -551,6 +569,12 @@
   </data>
   <data name="ShownInLists" xml:space="preserve">
     <value>Shown in lists</value>
+  </data>
+  <data name="Shuffle" xml:space="preserve">
+    <value>Shuffle</value>
+  </data>
+  <data name="Shuffled" xml:space="preserve">
+    <value>The dishes you didn’t select are shuffled.</value>
   </data>
   <data name="SignIn" xml:space="preserve">
     <value>Sign in</value>

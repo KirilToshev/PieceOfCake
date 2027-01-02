@@ -6,7 +6,19 @@
         @foreach (var dish in meal.Dishes)
         {
             <dd>
-                <a href="dishes/@dish.Id">@dish.Name</a>
+                @if (dish.Choice is { } choice)
+                {
+                    <label class="choice">
+                        <input type="checkbox" @bind="choice.IsSelected" @bind:after="Chosen.InvokeAsync" />
+                        @dish.Name
+                    </label>
+                    @* In a new tab, because the proposal is gone when people leave the page. *@
+                    <a href="dishes/@dish.Id" target="_blank" aria-label="@Texts["Recipe"]: @dish.Name">@Texts["Recipe"]</a>
+                }
+                else
+                {
+                    <a href="dishes/@dish.Id">@dish.Name</a>
+                }
                 @if (dish.People is not null)
                 {
                     <small>@dish.People</small>
@@ -19,4 +31,10 @@
 @code {
     [Parameter, EditorRequired]
     public required IReadOnlyList<MenuMeal> Meals { get; set; }
+
+    /// <summary>
+    /// The user selected or cleared a dish, which can also be in other meals.
+    /// </summary>
+    [Parameter]
+    public EventCallback Chosen { get; set; }
 }

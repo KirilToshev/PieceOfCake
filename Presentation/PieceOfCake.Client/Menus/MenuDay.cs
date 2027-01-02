@@ -8,4 +8,5 @@ public record MenuDay(DateOnly Date, string Title, bool IsToday, IReadOnlyList<M
 public record MenuMeal(string Name, IReadOnlyList<MenuDish> Dishes);
 
 /// <param name="People">Who eats it. Empty in a menu for one person.</param>
-public record MenuDish(Guid Id, string Name, string? People);
+/// <param name="Choice">Only while the user chooses the dishes of a menu.</param>
+public record MenuDish(Guid Id, string Name, string? People, DishChoice? Choice = null);

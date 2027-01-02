@@ -57,6 +57,9 @@
   <data name="AdminKeepsAccount" xml:space="preserve">
     <value>Администраторите не могат да изтрият профила си. Първо някой, който може да управлява администраторите, трябва да отнеме администраторската Ви роля.</value>
   </data>
+  <data name="AllDishesSelected" xml:space="preserve">
+    <value>Всички ястия са избрани, затова нищо не се промени. Махнете отметката на тези, които искате да смените.</value>
+  </data>
   <data name="AlreadyInMenu" xml:space="preserve">
     <value>Вече сте в това меню. Поканата е за друг човек.</value>
   </data>
@@ -111,6 +114,9 @@
   <data name="ChangeDish" xml:space="preserve">
     <value>Промяна на ястието</value>
   </data>
+  <data name="ChangeDishes" xml:space="preserve">
+    <value>Смяна на ястията</value>
+  </data>
   <data name="ChangeEndsApproval" xml:space="preserve">
     <value>Това ястие е публично. Когато промените рецептата или добавите снимка, то става лично и трябва отново да поискате одобрение.</value>
   </data>
@@ -122,6 +128,9 @@
   </data>
   <data name="ChangePassword" xml:space="preserve">
     <value>Смяна на паролата</value>
+  </data>
+  <data name="ChooseDishesHelp" xml:space="preserve">
+    <value>Изберете ястията, които харесвате. Те остават във всичките си хранения, а разбъркването сменя останалите. Другите хора в менюто не виждат нищо от това, докато не запазите.</value>
   </data>
   <data name="ChoosePassword" xml:space="preserve">
     <value>Изберете нова парола</value>
@@ -182,6 +191,9 @@
   </data>
   <data name="Dish" xml:space="preserve">
     <value>Ястие</value>
+  </data>
+  <data name="DishesSaved" xml:space="preserve">
+    <value>Ястията са запазени.</value>
   </data>
   <data name="DishNotFound" xml:space="preserve">
     <value>Това ястие не съществува. Може би някой го е изтрил.</value>
@@ -366,6 +378,9 @@
   <data name="NoDishesToReview" xml:space="preserve">
     <value>Няма ястия, които чакат одобрение.</value>
   </data>
+  <data name="NoOtherDishes" xml:space="preserve">
+    <value>Все още няма други ястия за тези хранения, затова нищо не се промени.</value>
+  </data>
   <data name="NoOwner" xml:space="preserve">
     <value>Без собственик</value>
   </data>
@@ -486,6 +501,9 @@
   <data name="Quantity" xml:space="preserve">
     <value>Количество</value>
   </data>
+  <data name="Recipe" xml:space="preserve">
+    <value>Рецепта</value>
+  </data>
   <data name="Reject" xml:space="preserve">
     <value>Отхвърляне</value>
   </data>
@@ -551,6 +569,12 @@
   </data>
   <data name="ShownInLists" xml:space="preserve">
     <value>Показва се в списъците</value>
+  </data>
+  <data name="Shuffle" xml:space="preserve">
+    <value>Разбъркване</value>
+  </data>
+  <data name="Shuffled" xml:space="preserve">
+    <value>Ястията, които не сте избрали, са разбъркани.</value>
   </data>
   <data name="SignIn" xml:space="preserve">
     <value>Вход</value>

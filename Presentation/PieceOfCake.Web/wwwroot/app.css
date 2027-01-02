@@ -354,6 +354,39 @@ form p {
     }
 }
 
+/* While choosing dishes, so the recipe and who eats it are below the name. */
+.cards dd:has(> .choice) {
+    margin-top: 0.25rem;
+}
+
+.cards dd > .choice {
+    padding: 0.25rem 0;
+}
+
+.cards dd > .choice input {
+    flex: none;
+}
+
+.cards dd:has(> .choice) small {
+    display: inline;
+    margin-left: 0.5rem;
+}
+
+/* Stays in view below a long menu, because people shuffle several times. */
+.choosing {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.choosing > p {
+    flex-basis: 100%;
+    margin: 0;
+}
+
 .today {
     border-color: var(--accent);
 }
