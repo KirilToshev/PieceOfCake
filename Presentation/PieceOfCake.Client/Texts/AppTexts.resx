@@ -136,7 +136,7 @@
     <value>Change password</value>
   </data>
   <data name="ChooseDishesHelp" xml:space="preserve">
-    <value>Press a dish to select it, or to clear it. The selected ones are green and stay on that day, and a shuffle replaces the rest. What is left of a dish that stays is eaten first, so it can also be there on the next days. Other people in this menu see nothing of it until you save.</value>
+    <value>Press a dish to select it, or to clear it. The selected ones are green and stay on that day, and a shuffle replaces the rest. “Shuffle” next to a dish replaces only that one. What is left of a dish that stays is eaten first, so it can also be there on the next days. Other people in this menu see nothing of it until you save.</value>
   </data>
   <data name="ChoosePassword" xml:space="preserve">
     <value>Choose a new password</value>
@@ -197,6 +197,9 @@
   </data>
   <data name="Dish" xml:space="preserve">
     <value>Dish</value>
+  </data>
+  <data name="DishReplaced" xml:space="preserve">
+    <value>“{0}” is replaced.</value>
   </data>
   <data name="DishesSaved" xml:space="preserve">
     <value>The dishes are saved.</value>
@@ -384,8 +387,11 @@
   <data name="NoDishesToReview" xml:space="preserve">
     <value>No dish waits for approval.</value>
   </data>
+  <data name="NoOtherDish" xml:space="preserve">
+    <value>There is no other dish for this meal yet.</value>
+  </data>
   <data name="NoOtherDishes" xml:space="preserve">
-    <value>Nothing changed. These meals are for the leftovers of a dish that stays, or there are no other dishes for them yet. To replace leftovers, also clear the dish on the day you cook it.</value>
+    <value>Nothing changed. These meals are for the leftovers of a dish that stays, or there are no other dishes for them yet. To replace leftovers, press “Shuffle” next to them.</value>
   </data>
   <data name="NoOwner" xml:space="preserve">
     <value>Without an owner</value>
@@ -506,9 +512,6 @@
   </data>
   <data name="Quantity" xml:space="preserve">
     <value>Quantity</value>
-  </data>
-  <data name="Recipe" xml:space="preserve">
-    <value>Recipe</value>
   </data>
   <data name="Reject" xml:space="preserve">
     <value>Reject</value>

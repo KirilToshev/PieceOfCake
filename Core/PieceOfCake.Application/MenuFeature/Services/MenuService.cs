@@ -172,8 +172,12 @@ public class MenuService : BaseService<IMenuRepository, Menu>, IMenuService
             return menuResult.ConvertFailure<CalendarItemDto[]>();
         var menu = menuResult.Value;
 
-        var selectedDishes = dto.SelectedDishes.OfType<SelectedDishDto>().Select(x => (x.Date, x.DishId)).ToHashSet();
-        return await menu.Shuffle(dto.Days.MapToCalendar(), selectedDishes, dto.Today, UnitOfWork.DishRepository, I18N, cancellationToken)
+        var shown = dto.Days.MapToCalendar();
+        var selectedDishes = dto.SelectedDishes.OfType<DishOnDayDto>().Select(x => (x.Date, x.DishId)).ToHashSet();
+        var proposed = dto.OnlyDish is { } dish
+            ? menu.ShuffleDish(shown, dish.Date, dish.DishId, dto.Today, UnitOfWork.DishRepository, I18N, cancellationToken)
+            : menu.Shuffle(shown, selectedDishes, dto.Today, UnitOfWork.DishRepository, I18N, cancellationToken);
+        return await proposed
             .Map(proposal => proposal.Calendar.Select(day => day.MapToDto(menu.MealOfTheDayTypes, proposal.Dishes)).ToArray());
     }
 

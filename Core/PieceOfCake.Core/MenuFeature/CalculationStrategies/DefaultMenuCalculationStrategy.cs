@@ -16,21 +16,12 @@ public class DefaultMenuCalculationStrategy (IResources resources, Random random
         IReadOnlyCollection<Dish> dishes,
         IReadOnlySet<Guid> refusedDishes)
     {
-        // New dishes come first, then the ones that are in the menu anyway, and what people refused comes last.
-        var alreadyPlanned = calendar.Dishes;
-        var inOrder = dishes
-            .OrderBy(dish => refusedDishes.Contains(dish.Id) ? 2 : alreadyPlanned.Contains(dish) ? 1 : 0)
-            .ThenBy(_ => random.Next())
-            .ToList();
-
         var places = calendar.Places;
-        var mealTypes = places.Where(x => x.Dish is null).Select(x => x.MealOfTheDayType).Distinct().ToList();
-        var withoutDishes = mealTypes.Where(mealType => !inOrder.Any(dish => IsFor(dish, mealType))).ToList();
-        if (withoutDishes.Count > 0)
-            return Result.Failure<IReadOnlyCollection<CalendarItem>>(resources.GenereteSentence(
-                x => x.UserErrors.MealsWithoutDishes,
-                x => string.Join(", ", withoutDishes.Select(mealType => mealType.Name.Value))));
+        var order = PutInOrder(calendar, dishes, refusedDishes);
+        if (order.IsFailure)
+            return order.ConvertFailure<IReadOnlyCollection<CalendarItem>>();
 
+        var inOrder = order.Value;
         var timesCooked = dishes.ToDictionary(dish => dish.Id, _ => 0);
         // The servings that nobody has eaten yet, the oldest first.
         var leftovers = new List<Dish>();
@@ -53,6 +44,38 @@ public class DefaultMenuCalculationStrategy (IResources resources, Random random
         }
 
         return Result.Success(calendar.Calendar);
+    }
+
+    public Result<IReadOnlyCollection<CalendarItem>> Replace (
+        MenuCalendar calendar,
+        IReadOnlyCollection<Dish> dishes,
+        IReadOnlySet<Guid> refusedDishes) =>
+        PutInOrder(calendar, dishes, refusedDishes).Map(inOrder =>
+        {
+            foreach (var (date, mealType, personIndex, _) in calendar.Places.Where(x => x.Dish is null))
+                calendar[date, mealType.Id, personIndex] = inOrder.First(dish => IsFor(dish, mealType));
+            return calendar.Calendar;
+        });
+
+    /// <summary>
+    /// New dishes come first, then the ones that are in the menu anyway, and what people refused comes last.
+    /// Fails when there is no dish for an empty place.
+    /// </summary>
+    private Result<List<Dish>> PutInOrder (MenuCalendar calendar, IReadOnlyCollection<Dish> dishes, IReadOnlySet<Guid> refusedDishes)
+    {
+        var alreadyPlanned = calendar.Dishes;
+        var inOrder = dishes
+            .OrderBy(dish => refusedDishes.Contains(dish.Id) ? 2 : alreadyPlanned.Contains(dish) ? 1 : 0)
+            .ThenBy(_ => random.Next())
+            .ToList();
+
+        var mealTypes = calendar.Places.Where(x => x.Dish is null).Select(x => x.MealOfTheDayType).Distinct();
+        var withoutDishes = mealTypes.Where(mealType => !inOrder.Any(dish => IsFor(dish, mealType))).ToList();
+        return withoutDishes.Count == 0
+            ? inOrder
+            : Result.Failure<List<Dish>>(resources.GenereteSentence(
+                x => x.UserErrors.MealsWithoutDishes,
+                x => string.Join(", ", withoutDishes.Select(mealType => mealType.Name.Value))));
     }
 
     private static bool IsFor (Dish dish, MealOfTheDayType mealType) =>

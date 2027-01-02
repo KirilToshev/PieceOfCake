@@ -136,7 +136,7 @@
     <value>Смяна на паролата</value>
   </data>
   <data name="ChooseDishesHelp" xml:space="preserve">
-    <value>Натиснете ястие, за да го изберете или да откажете избора. Избраните са зелени и остават за този ден, а разбъркването сменя останалите. Каквото остане от ястие, което не се сменя, се изяжда първо, затова то може да е и в следващите дни. Другите хора в менюто не виждат нищо от това, докато не запазите.</value>
+    <value>Натиснете ястие, за да го изберете или да откажете избора. Избраните са зелени и остават за този ден, а разбъркването сменя останалите. „Разбъркване“ до едно ястие сменя само него. Каквото остане от ястие, което не се сменя, се изяжда първо, затова то може да е и в следващите дни. Другите хора в менюто не виждат нищо от това, докато не запазите.</value>
   </data>
   <data name="ChoosePassword" xml:space="preserve">
     <value>Изберете нова парола</value>
@@ -197,6 +197,9 @@
   </data>
   <data name="Dish" xml:space="preserve">
     <value>Ястие</value>
+  </data>
+  <data name="DishReplaced" xml:space="preserve">
+    <value>„{0}“ е сменено.</value>
   </data>
   <data name="DishesSaved" xml:space="preserve">
     <value>Ястията са запазени.</value>
@@ -384,8 +387,11 @@
   <data name="NoDishesToReview" xml:space="preserve">
     <value>Няма ястия, които чакат одобрение.</value>
   </data>
+  <data name="NoOtherDish" xml:space="preserve">
+    <value>Все още няма друго ястие за това хранене.</value>
+  </data>
   <data name="NoOtherDishes" xml:space="preserve">
-    <value>Нищо не се промени. Тези хранения са за остатъците от ястие, което не се сменя, или все още няма други ястия за тях. За да смените остатъците, откажете избора и в деня, в който готвите ястието.</value>
+    <value>Нищо не се промени. Тези хранения са за остатъците от ястие, което не се сменя, или все още няма други ястия за тях. За да смените остатъците, натиснете „Разбъркване“ до тях.</value>
   </data>
   <data name="NoOwner" xml:space="preserve">
     <value>Без собственик</value>
@@ -506,9 +512,6 @@
   </data>
   <data name="Quantity" xml:space="preserve">
     <value>Количество</value>
-  </data>
-  <data name="Recipe" xml:space="preserve">
-    <value>Рецепта</value>
   </data>
   <data name="Reject" xml:space="preserve">
     <value>Отхвърляне</value>

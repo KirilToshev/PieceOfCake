@@ -22,14 +22,15 @@ People build their menu by shuffling until they like all of it:
 4. They repeat this until the menu is what they want.
 
 - Without any selected dish, a shuffle makes a whole new menu.
-- To replace only one dish, they select all the others. So this needs no separate button to swap a dish. Leftovers are the exception, see below.
+- To replace **only one dish on one day**, they press "Shuffle" next to it. Everything else stays, also what isn't selected.
 - It gets better with a larger library. There are only two starting dishes for breakfast, so a shuffle can't change much there.
 
 The rules:
 
 - People select a **dish on one day**. It stays in all its meals of that day, and can be replaced on the others.
-- The **leftovers** of a dish that stays are planned first, so they aren't wasted. This also counts for the days before today. So the dish can come back on the next day, although nobody selected it there. To get rid of it, people also clear it on the day it is cooked.
+- The **leftovers** of a dish that stays are planned first, so they aren't wasted. This also counts for the days before today. So the dish can come back on the next day, although nobody selected it there. To get rid of it, people press "Shuffle" next to it.
 - Leftovers go to the **first free meal** that suits them, and aren't saved for a later day. So when the same dish is also selected two days later, it is cooked again for that day.
+- "Shuffle" next to a dish replaces it in all its meals of that day. Everyone who ate it gets the same new dish, unless that doesn't suit one of the meals. Leftovers of other dishes don't come first there, because the same dish would then come back each time. The new dish isn't selected, so people can press again.
 - When people eat different dishes at a meal, the user can **apply one of them to everyone**. It is selected then. When it has fewer servings than there are people, it is cooked as often as needed, and the next shuffle plans what is left.
 - Decided on 2027-01-02, for now: how leftovers work. The other option was to replace the dish on all other days, and not plan its leftovers.
 - A dish that wasn't selected only **comes back** in the next shuffle when there are no other dishes left for that meal. Otherwise people keep seeing what they just refused. So each shuffle takes the dishes for a meal in this order, and starts again when all of them had their turn:
@@ -37,11 +38,11 @@ The rules:
   2. dishes that are in it anyway: the selected ones, and those of the days before today
   3. the ones that people just refused, also when they stay on another day. They do get a turn, because in a small library the same dish would otherwise be there all week.
 - The menu is only **saved when the user accepts it**, so the others in the menu don't see every attempt on their first page.
-- People can **shuffle again later**, also when the menu has already started. The days before today stay as they are. All dishes are selected then, because people chose them before. So to replace one dish, they only clear that one on that day.
+- People can **shuffle again later**, also when the menu has already started. The days before today stay as they are. All dishes are selected then, because people chose them before. So they only clear what they don't want.
 
 How it works:
 
-- `POST /api/menus/{id}/calendar/shuffle` answers with a proposal and saves nothing. The app sends back what it shows, with the selected dishes, for the next one. So the server doesn't have to remember proposals, but one is gone when people leave the page.
+- `POST /api/menus/{id}/calendar/shuffle` answers with a proposal and saves nothing. The app sends back what it shows, with the selected dishes or the only one to replace, for the next one. So the server doesn't have to remember proposals, but one is gone when people leave the page.
 - `PUT /api/menus/{id}/calendar` saves the proposal. It only accepts dishes that are public, belong to the owner, or are in the menu already. Otherwise someone could open the private recipes of others by adding them to a menu.
 - The app sends the date of today, because it can already be tomorrow for the server.
 - `POST /api/menus/{id}/calendar` fills and saves the whole menu at once. The web app doesn't use it anymore.

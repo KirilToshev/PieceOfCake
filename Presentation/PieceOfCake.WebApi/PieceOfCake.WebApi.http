@@ -179,7 +179,7 @@ Authorization: Bearer {{login.response.body.$.accessToken}}
 POST {{host}}/api/menus/{{id}}/calendar
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
-### Propose other dishes from this date on. Saves nothing. To keep a dish on a day, add "selectedDishes": [{ "date": "2026-01-01", "dishId": "..." }]
+### Propose other dishes from this date on. Saves nothing. To keep a dish on a day, add "selectedDishes": [{ "date": "2026-01-01", "dishId": "..." }]. To replace only one, add it as "onlyDish"
 POST {{host}}/api/menus/{{id}}/calendar/shuffle
 Authorization: Bearer {{login.response.body.$.accessToken}}
 Content-Type: application/json

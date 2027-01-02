@@ -306,6 +306,32 @@ public class WebAppMenuTests(ApiFixture api) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Owner_Should_Shuffle_Only_One_Dish()
+    {
+        UseLanguage("en-US");
+        // For one person, so each day has one dish. Two dishes are left after the first proposal.
+        var menu = await NewMenu(await NewMealType("Soup", "Pie", "Stew", "Salad", "Rice"), Today, Today.AddDays(2), null, User(_owner));
+        var page = await OpenMenu(_owner, menu.Id);
+        await page.ShuffleCommand.ExecuteAsync(null);
+        var first = Dishes(page.Days);
+        first[1].Choice!.IsSelected = true;
+
+        await page.ShuffleDishCommand.ExecuteAsync(first[1]);
+        var second = Dishes(page.Days);
+        // Nothing else changes, although it isn't selected.
+        Assert.Equal([first[0], first[2]], [second[0], second[2]]);
+        Assert.DoesNotContain(second[1].Id, first.Select(x => x.Id));
+        Assert.False(second[1].Choice!.IsSelected);
+        Assert.Equal((null, $"“{first[1].Name}” is replaced."), (page.CalendarError, page.CalendarStatus));
+
+        menu = await NewMenu(await NewMealType("Soup"), Today, Today, null, User(_owner));
+        page = await OpenMenu(_owner, menu.Id);
+        await page.ShuffleCommand.ExecuteAsync(null);
+        await page.ShuffleDishCommand.ExecuteAsync(Dishes(page.Days)[0]);
+        Assert.Equal("There is no other dish for this meal yet.", page.CalendarStatus);
+    }
+
+    [Fact]
     public async Task Owner_Should_Apply_A_Dish_To_Everyone_At_A_Meal()
     {
         // Each dish has one serving, so nobody eats the same on the first day.

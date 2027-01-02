@@ -19,10 +19,15 @@ public record CalendarShuffleDto
     /// The dishes that stay, each on one day. What is left of them is planned first on the other days.
     /// Without any, the whole menu gets other dishes.
     /// </summary>
-    public IReadOnlyCollection<SelectedDishDto> SelectedDishes { get; init; } = [];
+    public IReadOnlyCollection<DishOnDayDto> SelectedDishes { get; init; } = [];
+
+    /// <summary>
+    /// To replace nothing but this dish. Everything else stays then, also what isn't selected.
+    /// </summary>
+    public DishOnDayDto? OnlyDish { get; init; }
 }
 
 /// <summary>
-/// A dish that stays on this day, in all its meals there.
+/// A dish on one day, in all its meals there.
 /// </summary>
-public record SelectedDishDto(DateOnly Date, Guid DishId);
+public record DishOnDayDto(DateOnly Date, Guid DishId);

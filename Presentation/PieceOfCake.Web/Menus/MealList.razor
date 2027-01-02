@@ -31,8 +31,8 @@
                 else
                 {
                     <span class="dish">@dish.Name</span>
-                    @* In a new tab, because the proposal is gone when people leave the page. *@
-                    <a href="dishes/@dish.Id" target="_blank" aria-label="@Texts["Recipe"]: @dish.Name">@Texts["Recipe"]</a>
+                    <button type="button" class="quiet" aria-label="@Texts["Shuffle"]: @dish.Name"
+                            @onclick="() => Shuffled.InvokeAsync(dish)">@Texts["Shuffle"]</button>
                 }
             </dd>
         }
@@ -46,10 +46,16 @@
     public required IReadOnlyList<MenuMeal> Meals { get; set; }
 
     /// <summary>
-    /// Only needed while the user chooses dishes.
+    /// Only needed while the user chooses dishes, as the next one.
     /// </summary>
     [Parameter]
     public EventCallback<DishForEveryone> AppliedToEveryone { get; set; }
+
+    /// <summary>
+    /// The user wants another dish in place of this one.
+    /// </summary>
+    [Parameter]
+    public EventCallback<MenuDish> Shuffled { get; set; }
 
     private async Task ApplyAsync(DishForEveryone dish, int mealIndex)
     {

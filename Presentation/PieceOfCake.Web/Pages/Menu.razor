@@ -31,12 +31,12 @@
         {
             <details>
                 <summary>@Texts["EarlierDays"]</summary>
-                <DayCards Days="Model.EarlierDays" AppliedToEveryone="ApplyToEveryone" />
+                <DayCards Days="Model.EarlierDays" AppliedToEveryone="ApplyToEveryone" Shuffled="ShuffleDishAsync" />
             </details>
         }
         @if (Model.Days.Count > 0)
         {
-            <DayCards Days="Model.Days" AppliedToEveryone="ApplyToEveryone" />
+            <DayCards Days="Model.Days" AppliedToEveryone="ApplyToEveryone" Shuffled="ShuffleDishAsync" />
         }
         else
         {
@@ -61,8 +61,8 @@
             @if (Model.IsChoosing)
             {
                 @* Not disabled, because then the button loses the focus, and people often shuffle several times. *@
-                <button type="button" aria-disabled="@(IsBusy ? "true" : null)" @onclick="ShuffleAsync">@Texts["Shuffle"]</button>
-                <button type="button" aria-disabled="@(IsBusy ? "true" : null)" @onclick="SaveDishesAsync">@Texts["Save"]</button>
+                <button type="button" aria-disabled="@(Model.IsBusy ? "true" : null)" @onclick="ShuffleAsync">@Texts["Shuffle"]</button>
+                <button type="button" aria-disabled="@(Model.IsBusy ? "true" : null)" @onclick="SaveDishesAsync">@Texts["Save"]</button>
                 <button type="button" class="quiet" @onclick="CancelDishesAsync">@Texts["Cancel"]</button>
             }
         </div>
@@ -98,8 +98,6 @@
 
     private Task LoadAsync() => Model.LoadCommand.ExecuteAsync(Id);
 
-    private bool IsBusy => Model.ShuffleCommand.IsRunning || Model.SaveDishesCommand.IsRunning;
-
     // In all of these, the button with the focus is gone afterwards, and the dishes come after the title.
     private async Task FillAsync()
     {
@@ -116,7 +114,7 @@
 
     private async Task SaveDishesAsync()
     {
-        if (IsBusy)
+        if (Model.IsBusy)
             return;
 
         await Model.SaveDishesCommand.ExecuteAsync(null);
@@ -132,7 +130,9 @@
 
     private void ApplyToEveryone(DishForEveryone dish) => Model.ApplyToEveryoneCommand.Execute(dish);
 
-    private Task ShuffleAsync() => IsBusy ? Task.CompletedTask : Model.ShuffleCommand.ExecuteAsync(null);
+    private Task ShuffleAsync() => Model.IsBusy ? Task.CompletedTask : Model.ShuffleCommand.ExecuteAsync(null);
+
+    private Task ShuffleDishAsync(MenuDish dish) => Model.IsBusy ? Task.CompletedTask : Model.ShuffleDishCommand.ExecuteAsync(dish);
 
     // In place of the menu that is gone, so the back button doesn't open it again.
     private void OpenList() => Navigation.NavigateTo("menus", replace: true);

@@ -114,6 +114,29 @@ public class MenuShuffleTests : TestsBase
     }
 
     [Fact]
+    public async Task One_Dish_Should_Be_Replaced_On_One_Day ()
+    {
+        var bigSoup = NewDish("Big soup", _ownerId, servingSize: 4);
+        _library.Add(bigSoup);
+        var (soup, pie) = (bigSoup.Id, _library[0].Id);
+        var calendar = NewCalendar(soup, soup, pie, pie);
+        Task<Result<MenuProposal>> ShuffleDish (IReadOnlyCollection<CalendarItem> shown, int dayIndex, Guid dishId, int todayIndex = 0) => _menu.ShuffleDish(
+            shown, FirstDay.AddDays(dayIndex), dishId, FirstDay.AddDays(todayIndex), _dishRepository, Resources, None);
+
+        // Without a calendar there is no dish to replace.
+        Assert.Equal("The menu was changed in the meantime. Load the page again.", (await ShuffleDish([], 1, soup)).Error);
+
+        // Not by the soup that is left of the first day.
+        var lunches = Lunches((await ShuffleDish(calendar, 1, soup)).Value.Calendar);
+        Assert.Equal([soup, pie, pie], [lunches[0], lunches[2], lunches[3]]);
+        Assert.DoesNotContain(lunches[1], new[] { soup, pie });
+
+        // A day that is over stays as it is.
+        Assert.True((await Accept(calendar, FirstDay)).IsSuccess);
+        Assert.Equal(Lunches(calendar), Lunches((await ShuffleDish([], 0, soup, todayIndex: 1)).Value.Calendar));
+    }
+
+    [Fact]
     public async Task Days_Before_Today_Should_Stay_As_They_Are ()
     {
         var today = FirstDay.AddDays(2);

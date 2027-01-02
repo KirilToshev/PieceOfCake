@@ -87,6 +87,11 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
     [ObservableProperty]
     public partial bool IsChoosing { get; private set; }
 
+    /// <summary>
+    /// Waits for the API, so the dishes can't change now.
+    /// </summary>
+    public bool IsBusy => ShuffleCommand.IsRunning || ShuffleDishCommand.IsRunning || SaveDishesCommand.IsRunning;
+
     [ObservableProperty]
     public partial string? CalendarError { get; private set; }
 
@@ -144,8 +149,37 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
     [RelayCommand]
     private async Task ShuffleAsync()
     {
-        if (_menu is not { } menu || !(CanFill || IsChoosing))
+        if (!(CanFill || IsChoosing))
             return;
+
+        var before = _proposal;
+        if (await ProposeAsync(onlyDish: null) is { } proposal && before is not null)
+            CalendarStatus = texts[
+                !DishesOf(before).SequenceEqual(DishesOf(proposal)) ? "Shuffled"
+                : DishesOf(proposal).Any(x => _choices.GetValueOrDefault(x) is { IsSelected: false }) ? "NoOtherDishes"
+                : "AllDishesSelected"];
+    }
+
+    /// <summary>
+    /// Replaces only this dish, on its day. Everything else stays, also what isn't selected.
+    /// </summary>
+    [RelayCommand]
+    private async Task ShuffleDishAsync(MenuDish dish)
+    {
+        if (_proposal is not { } before || dish.Choice is not { } choice)
+            return;
+
+        if (await ProposeAsync(new DishOnDayDto(choice.Date, choice.DishId)) is { } proposal)
+            CalendarStatus = DishesOf(before).SequenceEqual(DishesOf(proposal)) ? texts["NoOtherDish"] : texts["DishReplaced", dish.Name];
+    }
+
+    /// <summary>
+    /// Shows what the API proposes. Empty when it failed, or when people did something else in the meantime.
+    /// </summary>
+    private async Task<IReadOnlyList<CalendarItemDto>?> ProposeAsync(DishOnDayDto? onlyDish)
+    {
+        if (_menu is not { } menu)
+            return null;
 
         (CalendarError, CalendarStatus) = (null, null);
         var before = _proposal;
@@ -153,25 +187,30 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
         {
             Today = Today,
             Days = ToDays(before ?? []),
-            SelectedDishes = [.. _choices.Values.Where(x => x.IsSelected).Select(x => new SelectedDishDto(x.Date, x.DishId))]
+            SelectedDishes = [.. _choices.Values.Where(x => x.IsSelected).Select(x => new DishOnDayDto(x.Date, x.DishId))],
+            OnlyDish = onlyDish
         });
         // People can have opened another menu or cancelled in the meantime.
         if (_menu?.Id != menu.Id || _proposal != before)
-            return;
+            return null;
 
         if (result.IsFailure)
         {
             CalendarError = texts.ExplainMenuError(result.Error);
-            return;
+            return null;
         }
 
-        _proposal = result.Value;
+        Use(result.Value);
         Show(_menu);
-        if (before is not null)
-            CalendarStatus = texts[
-                !DishesOf(before).SequenceEqual(DishesOf(_proposal)) ? "Shuffled"
-                : DishesOf(_proposal).Any(x => _choices.GetValueOrDefault(x) is { IsSelected: false }) ? "NoOtherDishes"
-                : "AllDishesSelected"];
+        return result.Value;
+    }
+
+    private void Use(IReadOnlyList<CalendarItemDto> proposal)
+    {
+        _proposal = proposal;
+        // A dish that is gone from a day isn't selected anymore, also when a shuffle brings it back.
+        foreach (var gone in _choices.Keys.Except(DishesOf(proposal)).ToList())
+            _choices.Remove(gone);
     }
 
     /// <summary>
@@ -181,10 +220,10 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
     private void ApplyToEveryone(DishForEveryone dish)
     {
         // The answer of the API is for the dishes that it got.
-        if (_menu is not { } menu || _proposal is not { } proposal || ShuffleCommand.IsRunning || SaveDishesCommand.IsRunning)
+        if (_menu is not { } menu || _proposal is not { } proposal || IsBusy)
             return;
 
-        _proposal =
+        Use(
         [
             .. proposal.Select(day => day.Date != dish.Date ? day : day with
             {
@@ -193,10 +232,7 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
                     Dishes = [.. meal.Dishes.Select(_ => meal.Dishes.First(x => x.Id == dish.DishId))]
                 })]
             })
-        ];
-        // A dish that is gone from the day isn't selected anymore, also when a shuffle brings it back.
-        foreach (var gone in _choices.Keys.Except(DishesOf(_proposal)).ToList())
-            _choices.Remove(gone);
+        ]);
         GetChoice(dish.Date, dish.DishId).IsSelected = true;
         (CalendarError, CalendarStatus) = (null, null);
         Show(menu);

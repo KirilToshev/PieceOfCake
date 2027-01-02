@@ -238,7 +238,7 @@ form p {
     list-style: none;
 }
 
-/* Wide enough for who eats, the dish and its recipe on one line. */
+/* Wide enough for who eats, the dish and its button on one line. */
 .cards:has(dl) {
     grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
 }
@@ -270,7 +270,7 @@ form p {
     content: none;
 }
 
-/* The columns are who eats, the dish and its recipe. All rows of a card share them, so they are in line. */
+/* The columns are who eats, the dish and its button. All rows of a card share them, so they are in line. */
 .cards dl {
     display: grid;
     grid-template-columns: fit-content(40%) minmax(0, 1fr) max-content;
@@ -399,18 +399,15 @@ form p {
     background: color-mix(in srgb, var(--green) 35%, transparent);
 }
 
-/* The accent color is hard to read on green. */
-.cards dd > input:checked ~ a {
-    color: inherit;
-}
-
 .cards dd:has(> input:focus-visible) {
     outline: 2px solid var(--accent);
 }
 
-/* Above the checkbox, so it still opens the recipe. */
-.cards dd > input ~ a {
+/* Above the checkbox, so it gets its own clicks. */
+.cards dd > button {
     position: relative;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.9rem;
 }
 
 /* The numbers of who eats the dish, when others eat something else. Pressing them shows or hides a button. */

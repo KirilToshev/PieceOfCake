@@ -29,7 +29,7 @@ public class MenusController(IMenuService service, IResources resources)
     }
 
     /// <summary>
-    /// Proposes a calendar with other dishes, in place of the ones that weren't selected. This saves nothing.
+    /// Proposes a calendar with other dishes, in place of the ones that weren't selected, or of only one dish. This saves nothing.
     /// Send the answer back to shuffle it again, or to save it.
     /// </summary>
     [HttpPost("{id:guid}/calendar/shuffle")]

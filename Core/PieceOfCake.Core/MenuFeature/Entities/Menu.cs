@@ -316,9 +316,35 @@ public class Menu : GuidEntity, IOwned
     /// <param name="shown">The proposal that people see now. When it is empty, they see the calendar that the menu has.</param>
     /// <param name="selectedDishes">These stay on that day. The others are replaced, first with what is left of the dishes that stay.</param>
     /// <param name="today">The date for the user. The days before it stay as they are.</param>
-    public async Task<Result<MenuProposal>> Shuffle (
+    public Task<Result<MenuProposal>> Shuffle (
         IReadOnlyCollection<CalendarItem> shown,
         IReadOnlySet<(DateOnly Date, Guid DishId)> selectedDishes,
+        DateOnly today,
+        IDishRepository dishRepository,
+        IResources resources,
+        CancellationToken cancellationToken) =>
+        Replan(shown, (date, dishId) => selectedDishes.Contains((date, dishId)), false, today, dishRepository, resources, cancellationToken);
+
+    /// <summary>
+    /// Like <see cref="Shuffle"/>, but it only replaces this dish on this day, in all its meals there.
+    /// What is left of other dishes isn't planned first. Otherwise leftovers would come back each time.
+    /// </summary>
+    public Task<Result<MenuProposal>> ShuffleDish (
+        IReadOnlyCollection<CalendarItem> shown,
+        DateOnly date,
+        Guid dishId,
+        DateOnly today,
+        IDishRepository dishRepository,
+        IResources resources,
+        CancellationToken cancellationToken) =>
+        Replan(shown, (day, id) => day != date || id != dishId, true, today, dishRepository, resources, cancellationToken);
+
+    /// <param name="stays">Whether a dish stays on a day.</param>
+    /// <param name="isOneDish">All places that become empty get the same dish.</param>
+    private async Task<Result<MenuProposal>> Replan (
+        IReadOnlyCollection<CalendarItem> shown,
+        Func<DateOnly, Guid, bool> stays,
+        bool isOneDish,
         DateOnly today,
         IDishRepository dishRepository,
         IResources resources,
@@ -327,6 +353,8 @@ public class Menu : GuidEntity, IOwned
         var days = shown.Count > 0 ? AddEarlierDays(shown, today, resources) : Result.Success(Calendar.ToList());
         if (days.IsFailure)
             return days.ConvertFailure<MenuProposal>();
+        if (isOneDish && days.Value.Count == 0)
+            return Result.Failure<MenuProposal>(resources.GenereteSentence(x => x.UserErrors.MenuHasChanged));
 
         var dishes = await GetDishes(dishRepository, cancellationToken);
         // The menu keeps its own dishes, also when it could no longer be planned with them.
@@ -337,13 +365,13 @@ public class Menu : GuidEntity, IOwned
         foreach (var day in days.Value)
             foreach (var meal in day.MealOfTheDayTypes)
                 foreach (var (personIndex, dish) in meal.Dishes.Index())
-                    if ((hasCalendar && day.Date < today) || selectedDishes.Contains((day.Date, dish.Id)))
+                    if ((hasCalendar && day.Date < today) || stays(day.Date, dish.Id))
                         // Nothing when the dish is no longer available, so it gets replaced.
                         calendar[day.Date, meal.Id, personIndex] = known.GetValueOrDefault(dish.Id);
                     else
                         refusedDishes.Add(dish.Id);
 
-        return Plan(calendar, refusedDishes, dishes, resources);
+        return Plan(calendar, refusedDishes, dishes, resources, isOneDish);
     }
 
     /// <summary>
@@ -392,11 +420,11 @@ public class Menu : GuidEntity, IOwned
     private MenuCalendar NewCalendar () => new(Duration, NumberOfPeople, MealOfTheDayTypes.InOrder());
 
     private Result<MenuProposal> Plan (
-        MenuCalendar calendar, IReadOnlySet<Guid> refusedDishes, IReadOnlyCollection<Dish> dishes, IResources resources)
+        MenuCalendar calendar, IReadOnlySet<Guid> refusedDishes, IReadOnlyCollection<Dish> dishes, IResources resources, bool isOneDish = false)
     {
         var keptDishes = calendar.Dishes;
-        return MenuCalculationFactory.GetStrategy(Type, resources)
-            .Calculate(calendar, dishes, refusedDishes)
+        var strategy = MenuCalculationFactory.GetStrategy(Type, resources);
+        return (isOneDish ? strategy.Replace(calendar, dishes, refusedDishes) : strategy.Calculate(calendar, dishes, refusedDishes))
             .Map(days =>
             {
                 var ids = GetDishIds(days);

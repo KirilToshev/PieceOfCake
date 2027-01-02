@@ -377,6 +377,32 @@ public class DefaultMenuCalculationStrategyTests : TestsBase
     }
 
     [Fact]
+    public void Replaced_Dish_Should_Make_Room_For_One_Other_Dish ()
+    {
+        var (lunch, dinner) = (_mealOfTheDayTypeFakes.Lunch, _mealOfTheDayTypeFakes.Dinner);
+        Dish NewDish (string name, params MealOfTheDayType[] mealTypes) => _dishFakes.Create(name, servingSize: 1, mealOfTheDayTypes: mealTypes);
+        var (soup, stew, rice, pie) =
+            (NewDish("Soup", lunch, dinner), NewDish("Stew", lunch, dinner), NewDish("Rice", dinner), NewDish("Pie", lunch));
+        string Replace (params Dish[] dishes)
+        {
+            // The second person eats rice for dinner. All other places need another dish.
+            var period = _timePeriodFakes.OneDay;
+            var calendar = new MenuCalendar(period, 2, [lunch, dinner]);
+            calendar[period.StartDate, dinner.Id, 1] = rice;
+            var result = new DefaultMenuCalculationStrategy(Resources, _sameOrder).Replace(calendar, dishes, new HashSet<Guid> { soup.Id });
+            return result.IsFailure ? result.Error : string.Join(", ", result.Value.Single().MealOfTheDayTypes
+                .SelectMany(meal => meal.Dishes).Select(dish => new[] { soup, stew, rice, pie }.Single(x => x.Id == dish.Id).Name.Value));
+        }
+
+        // The same for everyone, although it has only one serving.
+        Assert.Equal("Stew, Stew, Stew, Rice", Replace(soup, stew, pie));
+        // It doesn't suit dinner, so that gets another one. The refused one only comes when there is nothing else.
+        Assert.Equal("Pie, Pie, Stew, Rice", Replace(pie, stew, soup));
+        Assert.Equal("Pie, Pie, Soup, Rice", Replace(soup, pie));
+        Assert.Equal($"Add a dish for these meals first: {dinner.Name}.", Replace(pie));
+    }
+
+    [Fact]
     public void Order_Of_The_Dishes_Should_Be_Random ()
     {
         var dishes = Enumerable.Range(1, 9)
