@@ -27,12 +27,12 @@
         {
             <details>
                 <summary>@Texts["EarlierDays"]</summary>
-                <DayCards Days="Model.EarlierDays" Chosen="StateHasChanged" />
+                <DayCards Days="Model.EarlierDays" />
             </details>
         }
         @if (Model.Days.Count > 0)
         {
-            <DayCards Days="Model.Days" Chosen="StateHasChanged" />
+            <DayCards Days="Model.Days" />
         }
         else
         {

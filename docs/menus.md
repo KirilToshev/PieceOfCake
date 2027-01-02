@@ -18,22 +18,25 @@ People build their menu by shuffling until they like all of it:
 
 1. The app proposes a menu with random dishes.
 2. The user selects the dishes they like.
-3. They shuffle again. The selected dishes stay, and random ones replace all the others.
+3. They shuffle again. The selected dishes stay on their day, and others replace the rest.
 4. They repeat this until the menu is what they want.
 
 - Without any selected dish, a shuffle makes a whole new menu.
-- To replace only one dish, they select all the others. So this needs no separate button to swap a dish.
+- To replace only one dish, they select all the others. So this needs no separate button to swap a dish. Leftovers are the exception, see below.
 - It gets better with a larger library. There are only two starting dishes for breakfast, so a shuffle can't change much there.
 
 The rules:
 
-- People select a **dish in the whole menu**, not a single meal. It stays in all its meals, also where its leftovers are eaten, on the same days.
+- People select a **dish on one day**. It stays in all its meals of that day, and can be replaced on the others.
+- The **leftovers** of a dish that stays are planned first, so they aren't wasted. This also counts for the days before today. So the dish can come back on the next day, although nobody selected it there. To get rid of it, people also clear it on the day it is cooked.
+- Leftovers go to the **first free meal** that suits them, and aren't saved for a later day. So when the same dish is also selected two days later, it is cooked again for that day.
+- Decided on 2027-01-02, for now. The other option was to replace the dish on all other days, and not plan its leftovers.
 - A dish that wasn't selected only **comes back** in the next shuffle when there are no other dishes left for that meal. Otherwise people keep seeing what they just refused. So each shuffle takes the dishes for a meal in this order, and starts again when all of them had their turn:
   1. dishes that aren't in the menu
   2. dishes that are in it anyway: the selected ones, and those of the days before today
-  3. the ones that people just refused. They do get a turn, because in a small library the same dish would otherwise be there all week.
+  3. the ones that people just refused, also when they stay on another day. They do get a turn, because in a small library the same dish would otherwise be there all week.
 - The menu is only **saved when the user accepts it**, so the others in the menu don't see every attempt on their first page.
-- People can **shuffle again later**, also when the menu has already started. The days before today stay as they are. All dishes are selected then, because people chose them before. So to replace one dish, they only clear that one.
+- People can **shuffle again later**, also when the menu has already started. The days before today stay as they are. All dishes are selected then, because people chose them before. So to replace one dish, they only clear that one on that day.
 
 How it works:
 

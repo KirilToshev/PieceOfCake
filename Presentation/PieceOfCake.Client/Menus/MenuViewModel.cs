@@ -16,7 +16,7 @@ namespace PieceOfCake.Client.Menus;
 public partial class MenuViewModel(ApiClient api, Session session, IStringLocalizer<AppTexts> texts) : ObservableObject
 {
     private readonly Dictionary<ushort, string> _links = [];
-    private readonly Dictionary<Guid, DishChoice> _choices = [];
+    private readonly Dictionary<(DateOnly Date, Guid DishId), DishChoice> _choices = [];
     private MenuGetDto? _menu;
 
     /// <summary>
@@ -133,8 +133,8 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
 
         StopChoosing();
         _proposal = [.. menu.CalendarItems];
-        foreach (var dish in _proposal.Where(x => !IsOver(menu, x)).SelectMany(x => x.MealOfTheDayTypeDtos).SelectMany(x => x.Dishes))
-            GetChoice(dish.Id).IsSelected = true;
+        foreach (var (date, dishId) in DishesOf(_proposal.Where(x => !IsOver(menu, x))))
+            GetChoice(date, dishId).IsSelected = true;
         Show(menu);
     }
 
@@ -153,7 +153,7 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
         {
             Today = Today,
             Days = ToDays(before ?? []),
-            SelectedDishes = [.. _choices.Values.Where(x => x.IsSelected).Select(x => x.Id)]
+            SelectedDishes = [.. _choices.Values.Where(x => x.IsSelected).Select(x => new SelectedDishDto(x.Date, x.DishId))]
         });
         // People can have opened another menu or cancelled in the meantime.
         if (_menu?.Id != menu.Id || _proposal != before)
@@ -169,8 +169,8 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
         Show(_menu);
         if (before is not null)
             CalendarStatus = texts[
-                !DishIds(before).SequenceEqual(DishIds(_proposal)) ? "Shuffled"
-                : DishIds(_proposal).Any(id => _choices.GetValueOrDefault(id) is { IsSelected: false }) ? "NoOtherDishes"
+                !DishesOf(before).SequenceEqual(DishesOf(_proposal)) ? "Shuffled"
+                : DishesOf(_proposal).Any(x => _choices.GetValueOrDefault(x) is { IsSelected: false }) ? "NoOtherDishes"
                 : "AllDishesSelected"];
     }
 
@@ -217,10 +217,10 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
         _choices.Clear();
     }
 
-    private DishChoice GetChoice(Guid dishId)
+    private DishChoice GetChoice(DateOnly date, Guid dishId)
     {
-        if (!_choices.TryGetValue(dishId, out var choice))
-            _choices.Add(dishId, choice = new DishChoice(dishId));
+        if (!_choices.TryGetValue((date, dishId), out var choice))
+            _choices.Add((date, dishId), choice = new DishChoice(date, dishId));
         return choice;
     }
 
@@ -238,8 +238,8 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
             [.. day.MealOfTheDayTypeDtos.Select(meal => new CalendarMealDto(meal.Id, [.. meal.Dishes.Select(x => x.Id)]))]))
     ];
 
-    private static IEnumerable<Guid> DishIds(IEnumerable<CalendarItemDto> calendar) =>
-        calendar.SelectMany(x => x.MealOfTheDayTypeDtos).SelectMany(x => x.Dishes).Select(x => x.Id);
+    private static IEnumerable<(DateOnly Date, Guid DishId)> DishesOf(IEnumerable<CalendarItemDto> calendar) =>
+        calendar.SelectMany(day => day.MealOfTheDayTypeDtos.SelectMany(meal => meal.Dishes).Select(dish => (day.Date, dish.Id)));
 
     /// <summary>
     /// Adds who is in the field of a place. The API chooses the place, and that can be another one: the first that is free.
@@ -393,10 +393,10 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
             day.Date,
             day.Date == today ? texts["Today", date] : MenuDates.WithCapital(date),
             day.Date == today,
-            [.. day.MealOfTheDayTypeDtos.Select(meal => new MenuMeal(meal.Name, ToDishes(meal, isChoosing)))]);
+            [.. day.MealOfTheDayTypeDtos.Select(meal => new MenuMeal(meal.Name, ToDishes(day.Date, meal, isChoosing)))]);
     }
 
-    private IReadOnlyList<MenuDish> ToDishes(MealOfTheDayTypeCalendarDto meal, bool isChoosing)
+    private IReadOnlyList<MenuDish> ToDishes(DateOnly date, MealOfTheDayTypeCalendarDto meal, bool isChoosing)
     {
         // There is one for each place, in that order. Numbers, because a name can be as long as an email address.
         var dishes = meal.Dishes.Select((dish, index) => (dish, place: index + 1)).GroupBy(x => x.dish, x => x.place).ToList();
@@ -406,7 +406,7 @@ public partial class MenuViewModel(ApiClient api, Session session, IStringLocali
                 x.Key.Id,
                 x.Key.Name,
                 dishes.Count > 1 ? string.Join(", ", x) : x.Count() > 1 ? texts["Everyone"].Value : null,
-                isChoosing ? GetChoice(x.Key.Id) : null))
+                isChoosing ? GetChoice(date, x.Key.Id) : null))
         ];
     }
 

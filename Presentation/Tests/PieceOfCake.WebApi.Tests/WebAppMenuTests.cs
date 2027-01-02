@@ -312,12 +312,11 @@ public class WebAppMenuTests(ApiFixture api) : IAsyncLifetime
         var page = await OpenMenu(_owner, menu.Id);
         await page.ShuffleCommand.ExecuteAsync(null);
 
-        // The same dish at two meals has one choice.
-        var (today, tomorrow) = (Dishes(page.Days)[0].Choice!, Dishes(page.Days)[1].Choice!);
-        Assert.Same(today, tomorrow);
-
+        // The same dish on two days, and people only select it on one of them.
+        Dishes(page.Days)[0].Choice!.IsSelected = true;
         await page.ShuffleCommand.ExecuteAsync(null);
-        Assert.StartsWith("There are no other dishes", page.CalendarStatus);
+        Assert.Equal([true, false], Dishes(page.Days).Select(x => x.Choice!.IsSelected));
+        Assert.StartsWith("Nothing changed.", page.CalendarStatus);
 
         // Another browser changed the menu in the meantime.
         var update = new { id = menu.Id, menu.StartDate, menu.EndDate, numberOfPeople = 3, mealOfTheDayTypes = menu.MealOfTheDayTypes.Select(x => x.Id) };

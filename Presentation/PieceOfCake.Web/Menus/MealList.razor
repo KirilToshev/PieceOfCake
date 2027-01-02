@@ -9,7 +9,7 @@
                 @if (dish.Choice is { } choice)
                 {
                     @* Invisible and as large as the row, so people can press anywhere in it. *@
-                    <input type="checkbox" aria-label="@dish.Name" @bind="choice.IsSelected" @bind:after="Chosen.InvokeAsync" />
+                    <input type="checkbox" aria-label="@dish.Name" @bind="choice.IsSelected" />
                 }
                 @if (dish.People is not null)
                 {
@@ -33,10 +33,4 @@
 @code {
     [Parameter, EditorRequired]
     public required IReadOnlyList<MenuMeal> Meals { get; set; }
-
-    /// <summary>
-    /// The user selected or cleared a dish, which can also be in other meals.
-    /// </summary>
-    [Parameter]
-    public EventCallback Chosen { get; set; }
 }

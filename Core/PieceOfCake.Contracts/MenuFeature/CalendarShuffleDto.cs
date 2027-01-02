@@ -16,7 +16,13 @@ public record CalendarShuffleDto
     public IReadOnlyCollection<CalendarDayDto> Days { get; init; } = [];
 
     /// <summary>
-    /// The ids of the dishes that stay, in all their meals. Without any, the whole menu gets other dishes.
+    /// The dishes that stay, each on one day. What is left of them is planned first on the other days.
+    /// Without any, the whole menu gets other dishes.
     /// </summary>
-    public IReadOnlyCollection<Guid> SelectedDishes { get; init; } = [];
+    public IReadOnlyCollection<SelectedDishDto> SelectedDishes { get; init; } = [];
 }
+
+/// <summary>
+/// A dish that stays on this day, in all its meals there.
+/// </summary>
+public record SelectedDishDto(DateOnly Date, Guid DishId);

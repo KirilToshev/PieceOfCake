@@ -35,11 +35,13 @@ public class MenuShuffleTests : TestsBase
             _ownerId, Start, Start.AddDays(3), [MenuPerson.ForUser(_ownerId)], [_lunch], Resources, numberOfPeople: 2).Value;
     }
 
-    private Dish NewDish (string name, Guid? ownerId) =>
-        Dish.Create(ownerId, name, "Description", 2, [_lunch], GetRequiredService<IDishFakes>().Lunch().Ingredients, Resources).Value;
+    private Dish NewDish (string name, Guid? ownerId, byte servingSize = 2) =>
+        Dish.Create(ownerId, name, "Description", servingSize, [_lunch], GetRequiredService<IDishFakes>().Lunch().Ingredients, Resources).Value;
 
-    private Task<Result<MenuProposal>> Shuffle (IReadOnlyCollection<CalendarItem> shown, DateOnly today, params Guid[] selected) =>
-        _menu.Shuffle(shown, selected, today, _dishRepository, Resources, None);
+    private Task<Result<MenuProposal>> Shuffle (
+        IReadOnlyCollection<CalendarItem> shown, DateOnly today, params (int DayIndex, Guid DishId)[] selected) =>
+        _menu.Shuffle(
+            shown, selected.Select(x => (FirstDay.AddDays(x.DayIndex), x.DishId)).ToHashSet(), today, _dishRepository, Resources, None);
 
     private Task<Result<Menu>> Accept (IReadOnlyCollection<CalendarItem> proposal, DateOnly today) =>
         _menu.AcceptProposal(proposal, today, _dishRepository, Resources, None);
@@ -65,7 +67,7 @@ public class MenuShuffleTests : TestsBase
         Assert.Equal(before.Order(), first.Dishes.Select(x => x.Id).Order());
 
         // Enough dishes are left for two more shuffles, so what was refused doesn't come back.
-        var second = Lunches((await Shuffle(first.Calendar, FirstDay, before[1], before[3])).Value.Calendar);
+        var second = Lunches((await Shuffle(first.Calendar, FirstDay, (1, before[1]), (3, before[3]))).Value.Calendar);
         Assert.Equal([before[1], before[3]], [second[1], second[3]]);
         Assert.Empty(before.Intersect([second[0], second[2]]));
 
@@ -78,14 +80,37 @@ public class MenuShuffleTests : TestsBase
     }
 
     [Fact]
-    public async Task Selected_Dish_Should_Stay_In_All_Its_Meals ()
+    public async Task Selected_Dish_Should_Only_Stay_On_That_Day ()
     {
         var (soup, pie) = (_library[0].Id, _library[1].Id);
 
-        var lunches = Lunches((await Shuffle(NewCalendar(soup, pie, soup, pie), FirstDay, soup)).Value.Calendar);
+        var lunches = Lunches((await Shuffle(NewCalendar(soup, pie, soup, pie), FirstDay, (2, soup))).Value.Calendar);
 
-        Assert.Equal([soup, soup], [lunches[0], lunches[2]]);
-        Assert.DoesNotContain(pie, lunches);
+        Assert.Equal(soup, lunches[2]);
+        Assert.Empty(lunches.Where((_, index) => index != 2).Intersect([soup, pie]));
+    }
+
+    [Fact]
+    public async Task Leftovers_Of_Dishes_That_Stay_Should_Be_Eaten_First ()
+    {
+        // Enough for two days. The other dishes are for one.
+        var bigSoup = NewDish("Big soup", _ownerId, servingSize: 4);
+        _library.Add(bigSoup);
+        var (soup, pie) = (bigSoup.Id, _library[0].Id);
+        var calendar = NewCalendar(soup, soup, pie, pie);
+
+        var lunches = Lunches((await Shuffle(calendar, FirstDay, (0, soup))).Value.Calendar);
+        Assert.Equal([soup, soup], lunches[..2]);
+        Assert.Empty(lunches[2..].Intersect([soup, pie]));
+
+        // On the day it is cooked it can be replaced, and then nothing is left of it.
+        Assert.DoesNotContain(soup, Lunches((await Shuffle(calendar, FirstDay)).Value.Calendar));
+
+        // The same for what is left of yesterday.
+        Assert.True((await Accept(calendar, FirstDay)).IsSuccess);
+        lunches = Lunches((await Shuffle([], FirstDay.AddDays(1))).Value.Calendar);
+        Assert.Equal([soup, soup], lunches[..2]);
+        Assert.Empty(lunches[2..].Intersect([soup, pie]));
     }
 
     [Fact]
@@ -150,7 +175,7 @@ public class MenuShuffleTests : TestsBase
             Assert.Equal("Some of these dishes are not available anymore. Shuffle again to replace them.", (await Accept(calendar, FirstDay)).Error);
 
             // A shuffle replaces it, also when it is selected.
-            var shuffled = (await Shuffle(calendar, FirstDay, own, unknown)).Value;
+            var shuffled = (await Shuffle(calendar, FirstDay, (0, own), (1, unknown))).Value;
             Assert.DoesNotContain(unknown, Lunches(shuffled.Calendar));
             Assert.True((await Accept(shuffled.Calendar, FirstDay)).IsSuccess);
         }
@@ -165,7 +190,7 @@ public class MenuShuffleTests : TestsBase
         var gone = _library[0];
         _library.Remove(gone);
 
-        var shuffled = (await Shuffle([], FirstDay, gone.Id)).Value;
+        var shuffled = (await Shuffle([], FirstDay, (0, gone.Id))).Value;
         Assert.Equal(gone.Id, Lunches(shuffled.Calendar)[0]);
         Assert.Contains(gone, shuffled.Dishes);
         Assert.True((await Accept(shuffled.Calendar, FirstDay)).IsSuccess);

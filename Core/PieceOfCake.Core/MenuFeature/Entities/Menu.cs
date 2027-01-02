@@ -314,11 +314,11 @@ public class Menu : GuidEntity, IOwned
     /// Proposes other dishes, and doesn't change the menu. So people can try until they like it, and then use <see cref="AcceptProposal"/>.
     /// </summary>
     /// <param name="shown">The proposal that people see now. When it is empty, they see the calendar that the menu has.</param>
-    /// <param name="selectedDishes">These stay in all their meals. The others are replaced.</param>
+    /// <param name="selectedDishes">These stay on that day. The others are replaced, first with what is left of the dishes that stay.</param>
     /// <param name="today">The date for the user. The days before it stay as they are.</param>
     public async Task<Result<MenuProposal>> Shuffle (
         IReadOnlyCollection<CalendarItem> shown,
-        IReadOnlyCollection<Guid> selectedDishes,
+        IReadOnlySet<(DateOnly Date, Guid DishId)> selectedDishes,
         DateOnly today,
         IDishRepository dishRepository,
         IResources resources,
@@ -337,7 +337,7 @@ public class Menu : GuidEntity, IOwned
         foreach (var day in days.Value)
             foreach (var meal in day.MealOfTheDayTypes)
                 foreach (var (personIndex, dish) in meal.Dishes.Index())
-                    if ((hasCalendar && day.Date < today) || selectedDishes.Contains(dish.Id))
+                    if ((hasCalendar && day.Date < today) || selectedDishes.Contains((day.Date, dish.Id)))
                         // Nothing when the dish is no longer available, so it gets replaced.
                         calendar[day.Date, meal.Id, personIndex] = known.GetValueOrDefault(dish.Id);
                     else

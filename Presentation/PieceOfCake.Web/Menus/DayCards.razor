@@ -4,7 +4,7 @@
     {
         <li class="card @(day.IsToday ? "today" : null)" aria-current="@(day.IsToday ? "date" : null)" @key="day.Date">
             <h2>@day.Title</h2>
-            <MealList Meals="day.Meals" Chosen="Chosen" />
+            <MealList Meals="day.Meals" />
         </li>
     }
 </ul>
@@ -12,10 +12,4 @@
 @code {
     [Parameter, EditorRequired]
     public required IReadOnlyList<MenuDay> Days { get; set; }
-
-    /// <summary>
-    /// The user selected or cleared a dish, which can also be in other meals.
-    /// </summary>
-    [Parameter]
-    public EventCallback Chosen { get; set; }
 }

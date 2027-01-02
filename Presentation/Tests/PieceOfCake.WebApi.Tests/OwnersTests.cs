@@ -219,7 +219,12 @@ public class OwnersTests(ApiFixture api) : IAsyncLifetime
         }), HttpStatusCode.Created);
         var url = $"/api/menus/{menu.Id}/calendar";
         object Calendar (params object?[] meals) =>
-            new { today = "2026-01-01", selectedDishes = new[] { secret.Id }, days = new[] { new { date = "2026-01-01", meals } } };
+            new
+            {
+                today = "2026-01-01",
+                selectedDishes = new object?[] { null, new { date = "2026-01-01", dishId = secret.Id } },
+                days = new[] { new { date = "2026-01-01", meals } }
+            };
         object Lunch (Guid dishId) => new { mealOfTheDayTypeId = mealTypeId, dishes = new[] { dishId } };
 
         var refused = await Read<ProblemDetails>(await _someoneElse.PutAsJsonAsync(url, Calendar(Lunch(secret.Id))), HttpStatusCode.BadRequest);

@@ -130,7 +130,7 @@
     <value>Change password</value>
   </data>
   <data name="ChooseDishesHelp" xml:space="preserve">
-    <value>Press a dish to select it, or to clear it. The selected ones are green and stay in all their meals, and a shuffle replaces the rest. Other people in this menu see nothing of it until you save.</value>
+    <value>Press a dish to select it, or to clear it. The selected ones are green and stay on that day, and a shuffle replaces the rest. What is left of a dish that stays is eaten first, so it can also be there on the next days. Other people in this menu see nothing of it until you save.</value>
   </data>
   <data name="ChoosePassword" xml:space="preserve">
     <value>Choose a new password</value>
@@ -379,7 +379,7 @@
     <value>No dish waits for approval.</value>
   </data>
   <data name="NoOtherDishes" xml:space="preserve">
-    <value>There are no other dishes for these meals yet, so nothing changed.</value>
+    <value>Nothing changed. These meals are for the leftovers of a dish that stays, or there are no other dishes for them yet. To replace leftovers, also clear the dish on the day you cook it.</value>
   </data>
   <data name="NoOwner" xml:space="preserve">
     <value>Without an owner</value>

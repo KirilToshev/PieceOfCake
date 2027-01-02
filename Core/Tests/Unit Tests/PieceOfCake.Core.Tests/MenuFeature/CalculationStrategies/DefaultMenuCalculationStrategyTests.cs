@@ -330,6 +330,34 @@ public class DefaultMenuCalculationStrategyTests : TestsBase
         Assert.Equal("Soup, Pie, Stew", PlanThreeLunches(soup, [pie, stew]));
     }
 
+    [Theory]
+    // Two servings. The second one is eaten on the next day, although the soup was refused there.
+    [InlineData(2, "Soup, -, -", "Soup, Soup, Pie")]
+    // Also when a later day kept the soup. It is cooked again then, and that gives leftovers too.
+    [InlineData(2, "Soup, -, Soup, -", "Soup, Soup, Soup, Soup")]
+    // When there is enough for the later day, it isn't cooked again.
+    [InlineData(3, "Soup, -, Soup, -", "Soup, Soup, Soup, Pie")]
+    // When the next day kept another dish, they are for the first day that is free.
+    [InlineData(2, "Soup, Pie, -, -", "Soup, Pie, Soup, Stew")]
+    [InlineData(1, "Soup, -, Soup, -", "Soup, Pie, Soup, Stew")]
+    public void Leftovers_Of_Kept_Dishes_Should_Be_Eaten_First (byte servings, string kept, string expected)
+    {
+        Dish NewLunch (string name, byte servingSize) =>
+            _dishFakes.Create(name, servingSize: servingSize, mealOfTheDayTypes: [_mealOfTheDayTypeFakes.Lunch]);
+        var (soup, pie, stew) = (NewLunch("Soup", servings), NewLunch("Pie", 1), NewLunch("Stew", 1));
+        var dishes = new[] { soup, pie, stew };
+        var days = kept.Split(", ");
+        var (period, lunch) = (_timePeriodFakes.Create(days.Length - 1), _mealOfTheDayTypeFakes.Lunch);
+        var calendar = new MenuCalendar(period, 1, [lunch]);
+        foreach (var (index, day) in days.Index())
+            calendar[period.StartDate.AddDays(index), lunch.Id, 0] = dishes.SingleOrDefault(x => x.Name == day);
+
+        var result = new DefaultMenuCalculationStrategy(Resources, _sameOrder).Calculate(calendar, dishes, new HashSet<Guid> { soup.Id });
+
+        var names = dishes.ToDictionary(x => x.Id, x => x.Name.Value);
+        Assert.Equal(expected, string.Join(", ", result.Value.Select(day => names[day.MealOfTheDayTypes.Single().Dishes.Single().Id])));
+    }
+
     [Fact]
     public void Order_Of_The_Dishes_Should_Be_Random ()
     {

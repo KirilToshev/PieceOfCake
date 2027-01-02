@@ -41,15 +41,14 @@ public class MenuCalendar
     public IReadOnlySet<Dish> Dishes => _meals.Values.SelectMany(x => x).OfType<Dish>().ToHashSet();
 
     /// <summary>
-    /// The places that still need a dish, in the order in which people eat.
+    /// All places in the order in which people eat, with the dish that each of them has already.
     /// </summary>
-    public IReadOnlyList<(DateOnly Date, MealOfTheDayType MealOfTheDayType, int PersonIndex)> EmptyPlaces =>
+    public IReadOnlyList<(DateOnly Date, MealOfTheDayType MealOfTheDayType, int PersonIndex, Dish? Dish)> Places =>
     [
         .. from date in _duration
            from mealType in MealOfTheDayTypes
            from personIndex in Enumerable.Range(0, NumberOfPeople)
-           where this[date, mealType.Id, personIndex] is null
-           select (date, mealType, personIndex)
+           select (date, mealType, personIndex, this[date, mealType.Id, personIndex])
     ];
 
     /// <summary>

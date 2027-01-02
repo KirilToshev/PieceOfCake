@@ -179,7 +179,7 @@ Authorization: Bearer {{login.response.body.$.accessToken}}
 POST {{host}}/api/menus/{{id}}/calendar
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
-### Propose other dishes from this date on. Saves nothing. To keep some, add their ids as "selectedDishes"
+### Propose other dishes from this date on. Saves nothing. To keep a dish on a day, add "selectedDishes": [{ "date": "2026-01-01", "dishId": "..." }]
 POST {{host}}/api/menus/{{id}}/calendar/shuffle
 Authorization: Bearer {{login.response.body.$.accessToken}}
 Content-Type: application/json
