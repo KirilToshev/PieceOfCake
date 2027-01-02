@@ -65,9 +65,13 @@ public class UserErrors : IUserErrors
 
     public string MenuMustHaveAtleastOnePerson => GetString(nameof(MenuMustHaveAtleastOnePerson));
 
+    public string MenuDishesNotAvailable => GetString(nameof(MenuDishesNotAvailable));
+
     public string MenuExceedsMaxDays => GetString(nameof(MenuExceedsMaxDays));
 
     public string MenuExceedsMaxPeople => GetString(nameof(MenuExceedsMaxPeople));
+
+    public string MenuHasChanged => GetString(nameof(MenuHasChanged));
 
     public string MenuHasMorePeople => GetString(nameof(MenuHasMorePeople));
 

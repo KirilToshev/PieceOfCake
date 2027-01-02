@@ -43,6 +43,7 @@ public class SleepingDatabaseTests
 
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/app.css")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/menus.js")).StatusCode);
         Assert.False(database.Pending(), "The web app needed the database.");
     }
 }

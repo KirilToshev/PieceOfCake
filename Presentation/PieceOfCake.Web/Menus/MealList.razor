@@ -1,15 +1,38 @@
-@* The meals of one day, with their dishes. *@
+@* The meals of one day: who eats which dish. *@
 <dl>
-    @foreach (var meal in Meals)
+    @foreach (var (mealIndex, meal) in Meals.Index())
     {
         <dt>@meal.Name</dt>
-        @foreach (var dish in meal.Dishes)
+        @foreach (var (row, dish) in meal.Dishes.Index())
         {
             <dd>
-                <a href="dishes/@dish.Id">@dish.Name</a>
-                @if (dish.People is not null)
+                @if (dish.Choice is { } choice)
+                {
+                    @* Invisible and as large as the row, so people can press anywhere in it. *@
+                    <input type="checkbox" aria-label="@dish.Name" @ref="_checkboxes[(mealIndex, row)]" @bind="choice.IsSelected" />
+                }
+                @if (dish.ForEveryone is { } forEveryone)
+                {
+                    @* The name lets the browser close the others. The key closes it when a shuffle brings another dish. *@
+                    <details class="who" name="who" @key="forEveryone">
+                        <summary>@dish.People</summary>
+                        <button type="button" aria-label="@Texts["ApplyToEveryone"]: @dish.Name"
+                                @onclick="() => ApplyAsync(forEveryone, mealIndex)">@Texts["ApplyToEveryone"]</button>
+                    </details>
+                }
+                else if (dish.People is not null)
                 {
                     <small>@dish.People</small>
+                }
+                @if (dish.Choice is null)
+                {
+                    <a href="dishes/@dish.Id" class="dish">@dish.Name</a>
+                }
+                else
+                {
+                    <span class="dish">@dish.Name</span>
+                    <button type="button" class="quiet" aria-label="@Texts["Shuffle"]: @dish.Name"
+                            @onclick="() => Shuffled.InvokeAsync(dish)">@Texts["Shuffle"]</button>
                 }
             </dd>
         }
@@ -17,6 +40,27 @@
 </dl>
 
 @code {
+    private readonly Dictionary<(int Meal, int Row), ElementReference> _checkboxes = [];
+
     [Parameter, EditorRequired]
     public required IReadOnlyList<MenuMeal> Meals { get; set; }
+
+    /// <summary>
+    /// Only needed while the user chooses dishes, as the next one.
+    /// </summary>
+    [Parameter]
+    public EventCallback<DishForEveryone> AppliedToEveryone { get; set; }
+
+    /// <summary>
+    /// The user wants another dish in place of this one.
+    /// </summary>
+    [Parameter]
+    public EventCallback<MenuDish> Shuffled { get; set; }
+
+    private async Task ApplyAsync(DishForEveryone dish, int mealIndex)
+    {
+        await AppliedToEveryone.InvokeAsync(dish);
+        // The button with the focus is gone, and the meal has only one row now.
+        await _checkboxes[(mealIndex, 0)].FocusAsync(preventScroll: true);
+    }
 }

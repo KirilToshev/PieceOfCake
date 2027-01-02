@@ -57,8 +57,17 @@
   <data name="AdminKeepsAccount" xml:space="preserve">
     <value>Administrators can't delete their account. Someone who can manage administrators has to take away your admin role first.</value>
   </data>
+  <data name="AllDishesSelected" xml:space="preserve">
+    <value>All dishes are selected, so nothing changed. Press the ones you want to replace.</value>
+  </data>
   <data name="AlreadyInMenu" xml:space="preserve">
     <value>You are already in this menu. The invitation is for someone else.</value>
+  </data>
+  <data name="ApplyToEveryone" xml:space="preserve">
+    <value>Apply to everyone</value>
+  </data>
+  <data name="ApplyToEveryoneHelp" xml:space="preserve">
+    <value>To give a dish to everyone at a meal, press its numbers.</value>
   </data>
   <data name="Approve" xml:space="preserve">
     <value>Approve</value>
@@ -111,6 +120,9 @@
   <data name="ChangeDish" xml:space="preserve">
     <value>Change the dish</value>
   </data>
+  <data name="ChangeDishes" xml:space="preserve">
+    <value>Change the dishes</value>
+  </data>
   <data name="ChangeEndsApproval" xml:space="preserve">
     <value>This dish is public. When you change the recipe or add a picture, it becomes private, and you have to ask for approval again.</value>
   </data>
@@ -122,6 +134,9 @@
   </data>
   <data name="ChangePassword" xml:space="preserve">
     <value>Change password</value>
+  </data>
+  <data name="ChooseDishesHelp" xml:space="preserve">
+    <value>Press a dish to select it, or to clear it. The selected ones are green and stay on that day, and a shuffle replaces the rest. “Shuffle” next to a dish replaces only that one. What is left of a dish that stays is eaten first, so it can also be there on the next days. Other people in this menu see nothing of it until you save.</value>
   </data>
   <data name="ChoosePassword" xml:space="preserve">
     <value>Choose a new password</value>
@@ -182,6 +197,12 @@
   </data>
   <data name="Dish" xml:space="preserve">
     <value>Dish</value>
+  </data>
+  <data name="DishReplaced" xml:space="preserve">
+    <value>“{0}” is replaced.</value>
+  </data>
+  <data name="DishesSaved" xml:space="preserve">
+    <value>The dishes are saved.</value>
   </data>
   <data name="DishNotFound" xml:space="preserve">
     <value>This dish doesn't exist. Maybe someone deleted it.</value>
@@ -365,6 +386,12 @@
   </data>
   <data name="NoDishesToReview" xml:space="preserve">
     <value>No dish waits for approval.</value>
+  </data>
+  <data name="NoOtherDish" xml:space="preserve">
+    <value>There is no other dish for this meal yet.</value>
+  </data>
+  <data name="NoOtherDishes" xml:space="preserve">
+    <value>Nothing changed. These meals are for the leftovers of a dish that stays, or there are no other dishes for them yet. To replace leftovers, press “Shuffle” next to them.</value>
   </data>
   <data name="NoOwner" xml:space="preserve">
     <value>Without an owner</value>
@@ -551,6 +578,12 @@
   </data>
   <data name="ShownInLists" xml:space="preserve">
     <value>Shown in lists</value>
+  </data>
+  <data name="Shuffle" xml:space="preserve">
+    <value>Shuffle</value>
+  </data>
+  <data name="Shuffled" xml:space="preserve">
+    <value>The dishes you didn’t select are shuffled.</value>
   </data>
   <data name="SignIn" xml:space="preserve">
     <value>Sign in</value>

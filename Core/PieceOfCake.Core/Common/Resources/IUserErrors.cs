@@ -42,8 +42,10 @@ public interface IUserErrors
     public string DishMustHaveMenuOfTheDayType { get; }
     public string MealOfTheDayTypeAlreadyExists { get; }
     public string MenuMustHaveAtleastOnePerson { get; }
+    public string MenuDishesNotAvailable { get; }
     public string MenuExceedsMaxDays { get; }
     public string MenuExceedsMaxPeople { get; }
+    public string MenuHasChanged { get; }
     public string MenuHasMorePeople { get; }
     public string MenuHasNoFreePlace { get; }
     public string MenuPeopleMustBeUnique { get; }

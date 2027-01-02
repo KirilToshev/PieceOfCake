@@ -34,4 +34,18 @@ public static class CalendarMapping
             })
         };
     }
+
+    /// <summary>
+    /// Leaves out empty entries. The menu then refuses the calendar, because it is incomplete.
+    /// </summary>
+    public static IReadOnlyCollection<CalendarItem> MapToCalendar(this IEnumerable<CalendarDayDto> days) =>
+        days.OfType<CalendarDayDto>().Select(day => new CalendarItem
+        {
+            Date = day.Date,
+            MealOfTheDayTypes = day.Meals.OfType<CalendarMealDto>().Select(meal => new MealOfTheDayTypeInCalendar
+            {
+                Id = meal.MealOfTheDayTypeId,
+                Dishes = meal.Dishes.Select(id => new DishInCalendar { Id = id }).ToList()
+            }).ToList()
+        }).ToList();
 }

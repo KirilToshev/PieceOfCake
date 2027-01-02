@@ -1,38 +1,51 @@
 # Menus
 
-How the app plans a menu, and how it should get better at it. Agreed on 2027-01-01, and nothing of it is built yet. Add new questions here until they are answered. The steps are in [TODO.md](../TODO.md), and who can see and change a menu is in [users.md](users.md#menus).
+How the app plans a menu, and how it should get better at it. Agreed on 2027-01-01. Shuffle and choose is built, the rest is not. Add new questions here until they are answered. The steps are in [TODO.md](../TODO.md), and who can see and change a menu is in [users.md](users.md#menus).
 
 The main idea of the app is to free people from having to decide, every single day, what to eat. Every setting is one more decision, so people set things like their calories once, and each new menu uses them.
 
 ## How it works now
 
-`Menu.GenerateCalendar` loads the public dishes and the private ones of the menu's owner. `DefaultMenuCalculationStrategy` then goes through each day, meal and person, and gives out the servings of one dish before it takes the next. So leftovers carry into later meals.
+`Menu.Shuffle` loads the public dishes and the private ones of the menu's owner. `DefaultMenuCalculationStrategy` then goes through each day, meal and person that has no dish yet. They first get what is left of an earlier dish that suits the meal, the oldest first. Without leftovers, the next dish is cooked. Chance decides which one, see the order [below](#shuffle-and-choose).
 
 What people still have to correct themselves:
 
-- Nothing sets the order of the dishes, so in practice every menu starts with the same ones.
 - With 3 or 4 people, about 70% of the meals have two dishes, so someone has to cook twice. This was tried with the starting dishes.
-- Once the calendar is full, nobody can replace a dish they don't like.
 
-## First improvement: shuffle and choose
+## Shuffle and choose
 
 People build their menu by shuffling until they like all of it:
 
 1. The app proposes a menu with random dishes.
 2. The user selects the dishes they like.
-3. They shuffle again. The selected dishes stay, and random ones replace all the others.
+3. They shuffle again. The selected dishes stay on their day, and others replace the rest.
 4. They repeat this until the menu is what they want.
 
 - Without any selected dish, a shuffle makes a whole new menu.
-- To replace only one dish, they select all the others. So this needs no separate button to swap a dish.
+- To replace **only one dish on one day**, they press "Shuffle" next to it. Everything else stays, also what isn't selected.
 - It gets better with a larger library. There are only two starting dishes for breakfast, so a shuffle can't change much there.
 
 The rules:
 
-- People select a **dish in the whole menu**, not a single meal. It stays in all its meals, also where its leftovers are eaten, on the same days.
-- A dish that wasn't selected only **comes back** in the next shuffle when there are no other dishes left for that meal. Otherwise people keep seeing what they just refused.
+- People select a **dish on one day**. It stays in all its meals of that day, and can be replaced on the others.
+- The **leftovers** of a dish that stays are planned first, so they aren't wasted. This also counts for the days before today. So the dish can come back on the next day, although nobody selected it there. To get rid of it, people press "Shuffle" next to it.
+- Leftovers go to the **first free meal** that suits them, and aren't saved for a later day. So when the same dish is also selected two days later, it is cooked again for that day.
+- "Shuffle" next to a dish replaces it in all its meals of that day. Everyone who ate it gets the same new dish, unless that doesn't suit one of the meals. Leftovers of other dishes don't come first there, because the same dish would then come back each time. The new dish isn't selected, so people can press again.
+- When people eat different dishes at a meal, the user can **apply one of them to everyone**. It is selected then. When it has fewer servings than there are people, it is cooked as often as needed, and the next shuffle plans what is left.
+- Decided on 2027-01-02, for now: how leftovers work. The other option was to replace the dish on all other days, and not plan its leftovers.
+- A dish that wasn't selected only **comes back** in the next shuffle when there are no other dishes left for that meal. Otherwise people keep seeing what they just refused. So each shuffle takes the dishes for a meal in this order, and starts again when all of them had their turn:
+  1. dishes that aren't in the menu
+  2. dishes that are in it anyway: the selected ones, and those of the days before today
+  3. the ones that people just refused, also when they stay on another day. They do get a turn, because in a small library the same dish would otherwise be there all week.
 - The menu is only **saved when the user accepts it**, so the others in the menu don't see every attempt on their first page.
-- People can **shuffle again later**, also when the menu has already started. The days before today stay as they are.
+- People can **shuffle again later**, also when the menu has already started. The days before today stay as they are. All dishes are selected then, because people chose them before. So they only clear what they don't want.
+
+How it works:
+
+- `POST /api/menus/{id}/calendar/shuffle` answers with a proposal and saves nothing. The app sends back what it shows, with the selected dishes or the only one to replace, for the next one. So the server doesn't have to remember proposals, but one is gone when people leave the page.
+- `PUT /api/menus/{id}/calendar` saves the proposal. It only accepts dishes that are public, belong to the owner, or are in the menu already. Otherwise someone could open the private recipes of others by adding them to a menu.
+- The app sends the date of today, because it can already be tomorrow for the server.
+- `POST /api/menus/{id}/calendar` fills and saves the whole menu at once. The web app doesn't use it anymore.
 
 ## Later: one algorithm with rules
 
@@ -47,7 +60,7 @@ Sometimes no menu follows all rules. The app then shows the closest one, and say
 
 ### Keep a meal together
 
-Everyone eats the same dish at a meal when possible. To decide: what happens when a dish has fewer servings than there are people, for example cooking it twice, and with leftovers that are not enough for everyone.
+Everyone eats the same dish at a meal when possible, without having to apply it to everyone each time. To decide: whether the app then also cooks a dish more than once when it has too few servings, and what happens with leftovers that are not enough for everyone.
 
 ### Variety, favourites and leftover ingredients
 

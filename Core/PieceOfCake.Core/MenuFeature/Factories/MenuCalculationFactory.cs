@@ -11,7 +11,7 @@ internal static class MenuCalculationFactory
         switch (type)
         {
             case MenuType.None:
-                return new DefaultMenuCalculationStrategy(resources);
+                return new DefaultMenuCalculationStrategy(resources, Random.Shared);
             case MenuType.HighProtein:
                 throw new NotImplementedException();
             case MenuType.Vegetarian:

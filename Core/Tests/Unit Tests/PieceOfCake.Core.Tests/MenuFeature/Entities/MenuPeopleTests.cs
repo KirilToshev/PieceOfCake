@@ -146,7 +146,7 @@ public class MenuPeopleTests : TestsBase
         var lunch = GetRequiredService<IMealOfTheDayTypeFakes>().Lunch;
         var dishFakes = GetRequiredService<IDishFakes>();
         var dishes = Substitute.For<IDishRepository>();
-        // Each dish is enough for one person, so the three places get Soup, Pie, Soup today and Pie, Soup, Pie tomorrow.
+        // Each dish is enough for one person, so the three places get for example Soup, Pie, Soup today and Pie, Soup, Pie tomorrow.
         dishes.GetAsync(default!, default).ReturnsForAnyArgs(
             [dishFakes.Create("Soup", servingSize: 1, mealOfTheDayTypes: [lunch]), dishFakes.Create("Pie", servingSize: 1, mealOfTheDayTypes: [lunch])]);
         var menu = Menu.Create(
@@ -162,10 +162,12 @@ public class MenuPeopleTests : TestsBase
         Assert.Empty(Meals(Anna, 0));
 
         Assert.True((await menu.GenerateCalendar(dishes, Resources, CancellationToken.None)).IsSuccess);
-        Assert.Equal(["Pie"], Meals(Anna, 0));
-        Assert.Equal(["Soup"], Meals(Anna, 1));
-        Assert.Equal(["Soup"], Meals(Boris, 0));
-        Assert.Equal(["Pie"], Meals(Boris, 1));
+        // Chance decides which of them comes first.
+        var (first, second) = Meals(Boris, 0).Single() == "Soup" ? ("Soup", "Pie") : ("Pie", "Soup");
+        Assert.Equal([second], Meals(Anna, 0));
+        Assert.Equal([first], Meals(Anna, 1));
+        Assert.Equal([first], Meals(Boris, 0));
+        Assert.Equal([second], Meals(Boris, 1));
         Assert.Empty(Meals(Anna, -1));
         Assert.Empty(Meals(Anna, 2));
         Assert.Empty(Meals(Owner, 0));
@@ -173,8 +175,8 @@ public class MenuPeopleTests : TestsBase
         // The others keep their dishes when someone leaves, and whoever takes the place gets its dishes.
         menu.RemovePerson(2);
         Assert.Empty(Meals(Anna, 0));
-        Assert.Equal(["Soup"], Meals(Boris, 0));
+        Assert.Equal([first], Meals(Boris, 0));
         menu.AddPerson(Owner, Resources);
-        Assert.Equal(["Pie"], Meals(Owner, 0));
+        Assert.Equal([second], Meals(Owner, 0));
     }
 }
